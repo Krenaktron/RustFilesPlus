@@ -396,6 +396,93 @@ impl Table {
         &self.pool[l.off as usize..(l.off + l.len) as usize]
     }
 
+    /// Krenaktron fork: the table as it is in memory, for the index kept on the Mac (an NTFS disk connected again is searchable at
+    /// once, while its MFT is read again). Little-endian, one section after another; [`Table::restore`] reads it back.
+    pub fn save(&self, out: &mut impl std::io::Write) -> std::io::Result<()> {
+        out.write_all(Self::SAVED)?;
+        for n in [self.entries.len(), self.links.len(), self.pool.len(), self.dir_security.len()] {
+            out.write_all(&(n as u64).to_le_bytes())?;
+        }
+        let mut b = Vec::with_capacity(self.entries.len() * Self::ENTRY);
+        for e in &self.entries {
+            b.extend_from_slice(&e.seq.to_le_bytes());
+            b.push(e.flags);
+            b.extend_from_slice(&e.attrs.to_le_bytes());
+            b.extend_from_slice(&e.size.to_le_bytes());
+            b.extend_from_slice(&e.modified.to_le_bytes());
+        }
+        out.write_all(&b)?;
+        b = Vec::with_capacity(self.links.len() * 16);
+        for l in &self.links {
+            for v in [l.record, l.parent, l.off, l.len] {
+                b.extend_from_slice(&v.to_le_bytes());
+            }
+        }
+        out.write_all(&b)?;
+        out.write_all(self.pool.as_bytes())?;
+        b = Vec::with_capacity(self.dir_security.len() * 8);
+        for (r, id) in &self.dir_security {
+            b.extend_from_slice(&r.to_le_bytes());
+            b.extend_from_slice(&id.to_le_bytes());
+        }
+        out.write_all(&b)
+    }
+
+    /// A table saved by [`Table::save`]. Anything else (another version, a cut file) is an error, never a wrong table.
+    pub fn restore(input: &mut impl std::io::Read) -> std::io::Result<Table> {
+        use std::io::{Error, ErrorKind};
+        let bad = |why: &str| Error::new(ErrorKind::InvalidData, format!("saved index: {why}"));
+        let mut magic = [0u8; 8];
+        input.read_exact(&mut magic)?;
+        if &magic != Self::SAVED {
+            return Err(bad("not this version"));
+        }
+        let mut counts = [0usize; 4];
+        for c in &mut counts {
+            let mut v = [0u8; 8];
+            input.read_exact(&mut v)?;
+            *c = usize::try_from(u64::from_le_bytes(v)).map_err(|_| bad("too large"))?;
+        }
+        let [entries, links, pool, dirs] = counts;
+        // a disk has at most a few hundred million records: larger counts mean a damaged file, not memory to ask for
+        if entries > 1 << 32 || links > 1 << 32 || pool > 1 << 36 || dirs > 1 << 32 {
+            return Err(bad("damaged"));
+        }
+        let mut read = |len: usize| -> std::io::Result<Vec<u8>> {
+            let mut v = vec![0u8; len];
+            input.read_exact(&mut v)?;
+            Ok(v)
+        };
+        let u16_at = |b: &[u8], i: usize| u16::from_le_bytes([b[i], b[i + 1]]);
+        let u32_at = |b: &[u8], i: usize| u32::from_le_bytes(b[i..i + 4].try_into().unwrap());
+        let u64_at = |b: &[u8], i: usize| u64::from_le_bytes(b[i..i + 8].try_into().unwrap());
+        let b = read(entries * Self::ENTRY)?;
+        let entries = b
+            .chunks_exact(Self::ENTRY)
+            .map(|c| Entry { seq: u16_at(c, 0), flags: c[2], attrs: u32_at(c, 3), size: u64_at(c, 7), modified: u64_at(c, 15) })
+            .collect();
+        let b = read(links * 16)?;
+        let links: Vec<Link> = b
+            .chunks_exact(16)
+            .map(|c| Link { record: u32_at(c, 0), parent: u32_at(c, 4), off: u32_at(c, 8), len: u32_at(c, 12) })
+            .collect();
+        let pool = String::from_utf8(read(pool)?).map_err(|_| bad("damaged names"))?;
+        // every name must be inside the pool and on a character boundary, or `name()` would fail later
+        if links.iter().any(|l| {
+            let (a, z) = (l.off as usize, l.off as usize + l.len as usize);
+            z > pool.len() || !pool.is_char_boundary(a) || !pool.is_char_boundary(z)
+        }) {
+            return Err(bad("damaged names"));
+        }
+        let b = read(dirs * 8)?;
+        let dir_security = b.chunks_exact(8).map(|c| (u32_at(c, 0), u32_at(c, 4))).collect();
+        Ok(Table { entries, links, pool, dir_security })
+    }
+
+    const SAVED: &'static [u8; 8] = b"RFMFTIX1";
+    /// seq 2 · flags 1 · attrs 4 · size 8 · modified 8
+    const ENTRY: usize = 23;
+
     /// The file reference (file id) of record `number`: the number with its sequence number on top.
     pub fn file_id(&self, number: u32) -> u64 {
         number as u64 | ((self.entries.get(number as usize).map_or(0, |e| e.seq) as u64) << 48)

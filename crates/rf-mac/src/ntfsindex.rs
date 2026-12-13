@@ -220,6 +220,29 @@ impl NtfsIndex {
         Ok(Arc::new(NtfsIndex::build(PathBuf::from(mount), table)))
     }
 
+    /// Krenaktron fork: the index kept on the Mac (`save`), for a disk connected again: searchable at once while its MFT is read
+    /// again. Under a mount path given now (the disk may come back under another name).
+    #[uniffi::constructor]
+    pub fn saved(mount: String, path: String) -> Result<Arc<Self>, NtfsError> {
+        let f = std::fs::File::open(&path)?;
+        let table = Table::restore(&mut BufReader::with_capacity(8 << 20, f))?;
+        Ok(Arc::new(NtfsIndex::build(PathBuf::from(mount), table)))
+    }
+
+    /// Keeps the index at `path`: written beside it first and put in place whole, so a crash never leaves half an index there.
+    pub fn save(&self, path: String) -> Result<(), NtfsError> {
+        let tmp = format!("{path}.part");
+        let f = std::fs::File::create(&tmp)?;
+        let mut out = std::io::BufWriter::with_capacity(8 << 20, f);
+        let written = self.table.save(&mut out).and_then(|_| out.flush());
+        drop(out);
+        if let Err(e) = written.and_then(|_| std::fs::rename(&tmp, &path)) {
+            let _ = std::fs::remove_file(&tmp);
+            return Err(e.into());
+        }
+        Ok(())
+    }
+
     /// Where the disk is mounted ("/Volumes/HD 6TB NTFS").
     pub fn mount(&self) -> String {
         self.mount.display().to_string()
@@ -337,11 +360,23 @@ mod stream_tests {
         let streamed = NtfsIndex::build("/Volumes/TEST".into(), table);
         eprintln!("streamed {} pieces in {:?}: {} files, {} folders", pieces.len(), t0.elapsed(), streamed.files(), streamed.folders());
         let direct = NtfsIndex::from_mft_file("/Volumes/TEST".into(), path).unwrap();
+        // kept on the Mac and read back: the same index
+        let kept = image_path.with_extension("idx").display().to_string();
+        let t1 = std::time::Instant::now();
+        direct.save(kept.clone()).unwrap();
+        let saved_in = t1.elapsed();
+        let t2 = std::time::Instant::now();
+        let again = NtfsIndex::saved("/Volumes/TEST".into(), kept.clone()).unwrap();
+        eprintln!("kept: {} MB, saved in {saved_in:?}, read back in {:?}", std::fs::metadata(&kept).unwrap().len() >> 20, t2.elapsed());
+        let _ = std::fs::remove_file(&kept);
+        assert_eq!((again.files(), again.folders()), (direct.files(), direct.folders()));
         assert_eq!((streamed.files(), streamed.folders()), (direct.files(), direct.folders()));
         let q = NameQuery::parse("*");
         let a: Vec<_> = streamed.hits(&q, None, true).into_iter().map(|(d, e)| d.join(&*e.name)).collect();
         let b: Vec<_> = direct.hits(&q, None, true).into_iter().map(|(d, e)| d.join(&*e.name)).collect();
         assert_eq!(a, b);
+        let c: Vec<_> = again.hits(&q, None, true).into_iter().map(|(d, e)| d.join(&*e.name)).collect();
+        assert_eq!(b, c);
         let _ = std::fs::remove_file(&image_path);
     }
 }

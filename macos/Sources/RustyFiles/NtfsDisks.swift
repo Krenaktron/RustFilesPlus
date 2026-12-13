@@ -27,6 +27,10 @@ final class NtfsDisks {
         let mount: URL
         let device: String
         var state: State
+        /// Searchable from the index kept on the Mac while the MFT is read again.
+        var updating = false
+        /// This reading's own mark: a reading the disk has outlived (removed, read again) changes nothing.
+        let token = UUID()
     }
 
     /// The NTFS disks connected now, by mount path.
@@ -62,15 +66,12 @@ final class NtfsDisks {
         scan()
     }
 
-    /// Indexes every NTFS disk not indexed yet (nothing without the service: it would only fail).
+    /// Indexes every NTFS disk not indexed yet. Without the service only the indexes kept on the Mac are there.
     func scan() {
-        guard serviceInstalled else {
-            NotificationCenter.default.post(name: .rfNtfsIndexChanged, object: nil)
-            return
-        }
         for (mount, device) in Self.ntfsVolumes() where disks[mount.path] == nil {
-            read(mount, device)
+            read(mount, device, fresh: serviceInstalled)
         }
+        NotificationCenter.default.post(name: .rfNtfsIndexChanged, object: nil)
     }
 
     /// Reads every disk again (Extras › Read NTFS Disks Again).
@@ -90,19 +91,49 @@ final class NtfsDisks {
         }
     }
 
-    private func read(_ mount: URL, _ device: String) {
-        disks[mount.path] = Disk(mount: mount, device: device, state: .reading)
-        NotificationCenter.default.post(name: .rfNtfsIndexChanged, object: nil)
-        let (path, dev) = (mount.path, device)
+    /// The index kept on the Mac comes first (a fraction of a second), so the disk is searchable at
+    /// once; then the MFT is read again (seconds: the disk may have changed on another computer)
+    /// and that index replaces it and is kept in its turn.
+    private func read(_ mount: URL, _ device: String, fresh: Bool) {
+        let disk = Disk(mount: mount, device: device, state: .reading)
+        disks[mount.path] = disk
+        let (path, dev, token) = (mount.path, device, disk.token)
+        let kept = Self.keptIndex(for: mount)
         Task.detached(priority: .utility) {
+            if let kept, FileManager.default.fileExists(atPath: kept.path), let index = try? NtfsIndex.saved(mount: path, path: kept.path) {
+                await MainActor.run {
+                    guard var d = NtfsDisks.shared.disks[path], d.token == token, case .reading = d.state else { return }
+                    d.state = .ready(index, seconds: 0)
+                    d.updating = fresh
+                    NtfsDisks.shared.disks[path] = d
+                    NotificationCenter.default.post(name: .rfNtfsIndexChanged, object: nil)
+                }
+            }
+            guard fresh else {
+                await MainActor.run {
+                    guard var d = NtfsDisks.shared.disks[path], d.token == token, case .reading = d.state else { return }
+                    d.state = .failed(String(localized: "the NTFS reading service is not installed"))
+                    NtfsDisks.shared.disks[path] = d
+                }
+                return
+            }
             let t0 = Date()
             let result: Result<NtfsIndex, Error> = Result { try NtfsIndex.load(mount: path, device: dev) }
             let seconds = Date().timeIntervalSince(t0)
+            if case .success(let index) = result, let kept {
+                try? FileManager.default.createDirectory(at: kept.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try? index.save(path: kept.path)
+            }
             await MainActor.run {
                 // the disk may have been removed (or read again) meanwhile
-                guard var d = NtfsDisks.shared.disks[path], d.device == dev, case .reading = d.state else { return }
+                guard var d = NtfsDisks.shared.disks[path], d.token == token else { return }
+                d.updating = false
+                var searchable = false
+                if case .ready = d.state { searchable = true }
                 switch result {
                 case .success(let index): d.state = .ready(index, seconds: seconds)
+                // the kept index stays when the disk cannot be read now
+                case .failure where searchable: break
                 case .failure(NtfsError.Failed(let message)): d.state = .failed(message)
                 case .failure(NtfsError.NoService): d.state = .failed(String(localized: "the NTFS reading service is not installed"))
                 case .failure(let e): d.state = .failed(e.localizedDescription)
@@ -111,6 +142,15 @@ final class NtfsDisks {
                 NotificationCenter.default.post(name: .rfNtfsIndexChanged, object: nil)
             }
         }
+    }
+
+    /// Where a disk's index is kept on the Mac (Caches, by the volume's UUID: the same disk under
+    /// another name finds it, another disk with the same name does not).
+    nonisolated static func keptIndex(for mount: URL) -> URL? {
+        guard let id = try? mount.resourceValues(forKeys: [.volumeUUIDStringKey]).volumeUUIDString,
+            let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
+        else { return nil }
+        return caches.appendingPathComponent("com.rustyfiles.mac/ntfs-index/\(id).idx")
     }
 
     /// The mounted NTFS volumes and their raw devices ("/dev/rdisk4s2"). Apple's NTFS reports
@@ -129,12 +169,12 @@ final class NtfsDisks {
 
     /// The search box's text while the instant search is on: what it searches, or why it cannot yet.
     var hint: String {
-        guard serviceInstalled else {
+        guard serviceInstalled || !ready.isEmpty else {
             return String(localized: "Instant search needs the NTFS reading service: Extras › Install NTFS Reading Service")
         }
         if disks.isEmpty { return String(localized: "Instant search · no NTFS disk connected") }
         let reading = disks.values.filter { if case .reading = $0.state { return true } else { return false } }
-        if let d = reading.first {
+        if ready.isEmpty, let d = reading.first {
             return String(localized: "Reading the MFT of “\(d.mount.lastPathComponent)”…")
         }
         // a disk the service could not read says why (macOS refuses it until the service has Full Disk Access)
@@ -148,7 +188,14 @@ final class NtfsDisks {
         }
         let items = ready.reduce(UInt64(0)) { $0 + $1.files() + $1.folders() }
         let count = ready.count
-        return String(localized: "Instant search · \(count.formatted()) NTFS disks · \(items.formatted()) items")
+        let line = String(localized: "Instant search · \(count.formatted()) NTFS disks · \(items.formatted()) items")
+        // a disk searched from its kept index (or not searchable yet) while its MFT is read
+        if let d = disks.values.sorted(by: { $0.mount.path < $1.mount.path }).first(where: {
+            if case .reading = $0.state { return true } else { return $0.updating }
+        }) {
+            return line + " · " + String(localized: "updating “\(d.mount.lastPathComponent)”…")
+        }
+        return line
     }
 
     // MARK: the reading service
