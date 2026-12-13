@@ -174,6 +174,8 @@ final class IconButton: HoverView {
     var ring: Double? { didSet { if ring != oldValue { needsDisplay = true } } }
     var tint: (Palette) -> NSColor = { $0.text }
     var action: ((IconButton) -> Void)?
+    /// Krenaktron fork: a right click's own action (e.g. the Compress button's formats)
+    var rightAction: ((IconButton) -> Void)?
     private var pressed = false { didSet { needsDisplay = true } }
     private let fixedSize: NSSize
     /// The glass under the button while the pointer is on it (in place of the hover fill).
@@ -288,6 +290,11 @@ final class IconButton: HoverView {
         guard isEnabled, pressed else { return }
         pressed = false
         if bounds.contains(convert(event.locationInWindow, from: nil)) { action?(self) }
+    }
+
+    override func rightMouseDown(with event: NSEvent) {
+        guard let rightAction else { return super.rightMouseDown(with: event) }
+        if isEnabled { rightAction(self) }
     }
 
     /// Opens `menu` under the button, held down while it is open.

@@ -1187,6 +1187,8 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         commandBar.tags.isEnabled = any && archive == nil
         commandBar.gather.isEnabled = any && writable && archive == nil && !inTrash
         commandBar.bulkRename.isEnabled = selectedRows.count > 1 && writable && archive == nil
+        commandBar.compress.isEnabled = any && writable && archive == nil && !inTrash
+        commandBar.compress.toolTip = ArchiveKinds.format(AppSettings.quickCompress).map { String(localized: "Compress to \($0.title)") } ?? String(localized: "Compress")
         commandBar.preview.isEnabled = !pageShown
         commandBar.preview.isOn = previewShown
         let um = FileUndo.shared.manager
@@ -1250,6 +1252,21 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         }
         b.gather.action = { [weak self] _ in self?.gatherIntoFolder() }
         b.bulkRename.action = { [weak self] _ in self?.bulkRename() }
+        // a click makes the quick format at once (Settings › Files); Option-click or a right click lists them all
+        b.compress.action = { [weak self] btn in
+            guard let self else { return }
+            let urls = self.selectedURLs
+            guard !urls.isEmpty else { return }
+            if !(NSApp.currentEvent?.modifierFlags.contains(.option) ?? false), let quick = ArchiveKinds.format(AppSettings.quickCompress) {
+                self.compressNow(urls, quick.format)
+            } else {
+                self.compressMenu(urls, from: btn)
+            }
+        }
+        b.compress.rightAction = { [weak self] btn in
+            guard let self, !self.selectedURLs.isEmpty else { return }
+            self.compressMenu(self.selectedURLs, from: btn)
+        }
         b.preview.action = { [weak self] _ in self?.togglePreviewPane(nil) }
         b.properties.action = { [weak self] _ in self?.showProperties() }
         b.delete.action = { [weak self] _ in self?.trashSelected() }
@@ -1583,6 +1600,26 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
                 self?.reloadSelecting([made.lastPathComponent], rename: true)
             }
         }
+    }
+
+    /// Krenaktron fork: the Compress button. The archive goes next to the first item, named as
+    /// the context menu's "Compress to …" names it.
+    func compressNow(_ urls: [URL], _ format: ArchiveFormat) {
+        let dest = FileOps.archiveName(for: urls, ext: archiveExtension(format: format))
+        run { try compress(sources: urls.map(\.path), dest: dest.path, format: format) } done: { [weak self] in
+            FileUndo.shared.record(.trash([dest]), title: String(localized: "Compress"))
+            if self?.isGathered == true { self?.onReveal?(dest) } else { self?.reloadSelecting([dest.lastPathComponent]) }
+        }
+    }
+
+    func compressMenu(_ urls: [URL], from btn: IconButton) {
+        let b = MenuBuilder()
+        for kind in ArchiveKinds.offered {
+            b.add(String(localized: "Compress to \(kind.title)"), "file-archive") { [weak self] in self?.compressNow(urls, kind.format) }
+        }
+        b.separator()
+        b.add(String(localized: "Create archive…"), "archive") { [weak self] in self?.createArchive(urls) }
+        btn.pop(b.menu)
     }
 
     /// Bulk rename for the selected items (those in the folder of the first one).
