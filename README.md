@@ -182,9 +182,11 @@ RustFilesPlus adapted it to the Mac. Checked in the code of **rustyfiles 1.2.1, 
 | **Opening the raw disk** | Needs administrator rights. Its own comment says an optional "fast index helper" does it, but that helper **is not in the public code** at this commit, and nothing outside the tests calls the MFT reading. Whether the released Windows app searches through the MFT today was not checked | New **read-only service** (`rf-mft-helper`, LaunchDaemon, about 100 lines): accepts only `/dev/rdiskNsM`, checks the NTFS signature, sends only the MFT's bytes over a socket only your account can use. The app parses them with no privilege |
 | **Interface** | GPUI app for Windows | Swift / AppKit: the lightning button, the instant search field, disk menu, System Access window |
 
-In short: **the knowledge of the format is his; the way to reach it on a Mac, safely and without
-privileges in the app, is what RustFilesPlus added.** If the engine is useful to you, he deserves the
-credit first.
+In short: **the knowledge of the format is his. Making it real on a Mac is what RustFilesPlus did**:
+reaching the raw disk safely with no privileges in the app, working with Apple's own NTFS mounts and
+privacy rules, searching every NTFS drive at once, keeping an index per drive that opens in 0.1 s,
+and measuring it all on real hardware: from a folder walk that had not finished after 7 min 27 s to
+a full index in 16 s and searches in milliseconds. Credit to Özer Güzel for the foundation.
 
 ## Built with
 

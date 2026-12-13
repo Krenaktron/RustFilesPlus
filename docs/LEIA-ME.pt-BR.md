@@ -97,8 +97,12 @@ RustFilesPlus o adaptou para o Mac. Conferido no código do **rustyfiles 1.2.1, 
   no Mac e reaberto em 0,1 s) e a interface (botão raio, campo de busca instantânea, menu de discos,
   janela Acessos do sistema). Ainda sem o diário USN: a tabela é relida em segundo plano.
 
-Em resumo: **o conhecimento do formato é dele; o jeito de chegar até ele no Mac, com segurança e sem
-privilégios no app, é o que o RustFilesPlus acrescentou.**
+Em resumo: **o conhecimento do formato é dele. Tornar isso real no Mac foi o que o RustFilesPlus
+fez**: chegar ao disco bruto com segurança e sem privilégios no app, funcionar com o NTFS da própria
+Apple e com as regras de privacidade do macOS, buscar em todos os discos NTFS de uma vez, guardar um
+índice por disco que abre em 0,1 s, e medir tudo em hardware real: de uma varredura que não tinha
+terminado em 7 min 27 s a um índice completo em 16 s e buscas em milissegundos. O crédito pela base é
+do Özer Güzel.
 
 ## Próximos passos: Linux e Windows
 
