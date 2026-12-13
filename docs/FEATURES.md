@@ -14,7 +14,7 @@ Code written for the fork is marked with the comment `Krenaktron fork`.
   with your password) opens the raw partition read-only, checks the NTFS signature and sends only the
   MFT bytes over a socket that only your account can open. Parsing, paths and the index are made in
   the app, without privileges.
-- **Index kept on the Mac** (`~/Library/Caches/com.rustyfiles.mac/ntfs-index/<volume UUID>.idx`): a
+- **Index kept on the Mac** (`~/Library/Caches/com.krenaktron.rustfilesplus/ntfs-index/<volume UUID>.idx`): a
   disk is searchable about 0.1 s after it is connected, and while it is plugged in again the MFT is
   read in the background and the index replaced ("updating…" in the box).
 - **No result limit**: everything that matches is listed, sorted (2 million items in 0.3 s).

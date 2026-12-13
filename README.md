@@ -116,8 +116,8 @@ macOS' own cache (tested: still there after a restart), so the next visit is ins
 
 ## Install
 
-1. Download `RustFilesPlus-1.0.0.dmg` from [releases/](releases/) (each version keeps its own folder,
-   with its SHA-256 and, when available, its VirusTotal report).
+1. Download `RustFilesPlus-1.0.0.dmg` from the [Releases page](https://github.com/Krenaktron/RustFilesPlus/releases). Its SHA-256 and, when
+   available, its VirusTotal report are in [releases/](releases/).
 2. Open the DMG and drag RustFilesPlus to Applications.
 3. The app is **not notarized by Apple** (it is signed with a local certificate). The first time,
    right-click it in Applications and choose **Open**, or allow it in System Settings › Privacy &

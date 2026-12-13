@@ -251,7 +251,7 @@ final class AccessSetup: NSObject, NSWindowDelegate {
                             Task { @MainActor in AccessSetup.shared.refreshNotifications() }
                         }
                     } else {
-                        AccessSetup.shared.open("x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=com.rustyfiles.mac")
+                        AccessSetup.shared.open("x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=" + LegacyID.current)
                     }
                 }
             }

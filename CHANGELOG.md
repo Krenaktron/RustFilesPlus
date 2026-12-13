@@ -19,3 +19,5 @@ First version of RustFilesPlus, a fork of rustyfiles 1.2.1 (commit `0b490c3`). S
 - Settings backup with bookmarks, Dock icon and scripts; DMG and install script; uninstall from the
   Extras menu.
 - Automatic updates from rustyfiles turned off.
+- Own bundle id, `com.krenaktron.rustfilesplus` (it can live next to rustyfiles). Settings and NTFS
+  indexes kept under rustyfiles' id by earlier builds of the fork come over on the first launch.

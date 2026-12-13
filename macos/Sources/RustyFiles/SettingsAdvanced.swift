@@ -533,7 +533,7 @@ enum ArchiveDefaults {
 /// Finder do it). Finder itself stays: the Dock, the desktop and the Open / Save panels are its.
 @MainActor
 enum DefaultFileManager {
-    private static var id: String { Bundle.main.bundleIdentifier ?? "com.rustyfiles.mac" }
+    private static var id: String { LegacyID.current }
 
     /// (Read from the global domain itself: `UserDefaults(suiteName: UserDefaults.globalDomain)`
     /// is nil, so this was always false, the button never turned into "Give it back to Finder"

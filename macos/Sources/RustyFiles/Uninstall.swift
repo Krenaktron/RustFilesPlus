@@ -7,7 +7,9 @@ import AppKit
 // folder (/Users/Shared) is the person's own files: never removed.
 @MainActor
 enum Uninstall {
-    static let bundleID = "com.rustyfiles.mac"
+    static var bundleID: String { LegacyID.current }
+    /// Before 1.0 the fork kept rustyfiles' id (com.rustyfiles.mac): its permissions and leftovers go too.
+    static var ids: [String] { [bundleID, LegacyID.old] }
 
     static func ask() {
         let alert = NSAlert()
@@ -37,25 +39,27 @@ enum Uninstall {
             let script = Bundle.main.url(forResource: "uninstall", withExtension: "sh", subdirectory: "ntfs-service") {
             root.append("/bin/bash " + NtfsDisks.shellQuoted(script.path))
         }
-        if resetPermissions { root.append("/usr/bin/tccutil reset All \(bundleID)") }
+        if resetPermissions { root += ids.map { "/usr/bin/tccutil reset All \($0)" } }
         if !root.isEmpty {
             guard NtfsDisks.shared.runAsAdmin(root.joined(separator: " ; "), failure: String(localized: "RustFilesPlus could not be uninstalled")) else { return }
         }
         // the account's own list of permissions (Desktop, notifications…)
         if resetPermissions {
-            let p = Process()
-            p.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")
-            p.arguments = ["reset", "All", bundleID]
-            try? p.run()
-            p.waitUntilExit()
+            for id in ids {
+                let p = Process()
+                p.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")
+                p.arguments = ["reset", "All", id]
+                try? p.run()
+                p.waitUntilExit()
+            }
         }
         if deleteData {
             let fm = FileManager.default
             let home = fm.homeDirectoryForCurrentUser
-            for rel in ["Library/Application Support/rustyfiles", "Library/Caches/\(bundleID)"] {
+            for rel in ["Library/Application Support/rustyfiles"] + ids.map({ "Library/Caches/\($0)" }) {
                 try? fm.removeItem(at: home.appendingPathComponent(rel))
             }
-            UserDefaults.standard.removePersistentDomain(forName: bundleID)
+            for id in ids { UserDefaults.standard.removePersistentDomain(forName: id) }
             UserDefaults.standard.synchronize()
         }
         NSWorkspace.shared.recycle([Bundle.main.bundleURL]) { _, _ in

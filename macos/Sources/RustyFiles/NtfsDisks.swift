@@ -201,7 +201,7 @@ final class NtfsDisks {
         guard let id = try? mount.resourceValues(forKeys: [.volumeUUIDStringKey]).volumeUUIDString,
             let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
         else { return nil }
-        return caches.appendingPathComponent("com.rustyfiles.mac/ntfs-index/\(id).idx")
+        return caches.appendingPathComponent("\(LegacyID.current)/ntfs-index/\(id).idx")
     }
 
     /// The mounted NTFS volumes and their raw devices ("/dev/rdisk4s2"). Apple's NTFS reports

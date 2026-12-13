@@ -26,7 +26,8 @@ echo "$DMG"
 [ "${1:-}" = "--dmg-only" ] && exit 0
 
 # Installs from the DMG: quits the app if it runs, replaces the copy in /Applications, opens it.
-osascript -e 'quit app id "com.rustyfiles.mac"' 2>/dev/null || true
+# (before 1.0 the app had rustyfiles' id, com.rustyfiles.mac)
+for id in com.krenaktron.rustfilesplus com.rustyfiles.mac; do osascript -e "quit app id \"$id\"" 2>/dev/null || true; done
 for _ in $(seq 1 20); do pgrep -f "\.app/Contents/MacOS/RustyFiles$" >/dev/null || break; sleep 0.5; done
 MNT="$(mktemp -d)"
 hdiutil attach -quiet -nobrowse -readonly -mountpoint "$MNT" "$DMG"
