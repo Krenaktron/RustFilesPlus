@@ -139,6 +139,16 @@ enum SettingsContent {
             return layoutRows()
         case .files:
             return [
+                // Krenaktron fork: how ⇧ and ⌘ select with the mouse
+                .section(String(localized: "Selecting")),
+                .card(
+                    title: String(localized: "Selecting with the mouse"),
+                    detail: String(localized: "Windows: ⇧-click selects everything from the last item clicked to this one, in place of the selection; ⌘⇧-click adds that range; ⌘-click adds or takes away one item (Ctrl on Windows). Mac: as Finder and rustyfiles do by default."),
+                    icon: "mouse-pointer-click",
+                    control: .choice(
+                        options: SelectionMode.allCases.map { ($0.rawValue, $0.title) },
+                        get: { AppSettings.selectionMode.rawValue },
+                        set: { AppSettings.selectionMode = SelectionMode(rawValue: $0) ?? .mac })),
                 .section(String(localized: "View")),
                 // Krenaktron fork: how long names are cut, in every view (Extras.swift)
                 .card(

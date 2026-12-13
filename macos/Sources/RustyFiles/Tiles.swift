@@ -370,7 +370,14 @@ final class TileCollectionView: NSCollectionView, NSServicesMenuRequestor {
             }
             return
         }
+        // Krenaktron fork: Windows mode, ⇧-click selects from the anchor to here (by default a
+        // grid's ⇧-click adds the one item, as Finder's icons do)
+        if let at = downItem, event.clickCount == 1, let list, list.windowsRangeClick(list.gridRow(at), mods: event.modifierFlags) {
+            window?.makeFirstResponder(self)
+            return
+        }
         super.mouseDown(with: event)
+        if let at = downItem, let list, !event.modifierFlags.contains(.shift) { list.clickAnchor = list.gridRow(at) }
         if event.clickCount == 2 {
             if indexPathForItem(at: convert(event.locationInWindow, from: nil)) != nil {
                 list?.openSelected()

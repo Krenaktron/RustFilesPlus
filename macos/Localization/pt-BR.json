@@ -1,4 +1,12 @@
 {
+"Windows": "Windows",
+"No shortcut is used twice": "Nenhum atalho está repetido",
+"Shortcuts used twice": "Atalhos repetidos",
+"Each command below has keys of its own. Giving a command keys another one has asks first.": "Cada comando abaixo tem teclas só dele. Dar a um comando as teclas de outro pergunta antes.",
+"Only the first one runs. Change or clear the others below.": "Só o primeiro roda. Troque ou limpe os outros abaixo.",
+"Selecting": "Seleção",
+"Selecting with the mouse": "Selecionar com o mouse",
+"Windows: ⇧-click selects everything from the last item clicked to this one, in place of the selection; ⌘⇧-click adds that range; ⌘-click adds or takes away one item (Ctrl on Windows). Mac: as Finder and rustyfiles do by default.": "Windows: ⇧-clique seleciona tudo do último item clicado até este, no lugar da seleção; ⌘⇧-clique soma esse trecho; ⌘-clique põe ou tira um item (o Ctrl do Windows). Mac: como o Finder e o rustyfiles fazem por padrão.",
 "{n} counter ({n:03} pads with zeros) · {a} or {A} counter in letters (a, b … z, aa) · {name} the old name · {ext} extension · {date} date modified (YYYY-MM-DD). Start takes a number or a letter.": "{n} contador ({n:03} preenche com zeros) · {a} ou {A} contador em letras (a, b … z, aa) · {name} nome antigo · {ext} extensão · {date} data de modificação (AAAA-MM-DD). Início aceita número ou letra.",
 "Scripts": "Scripts",
 "No scripts yet": "Nenhum script ainda",

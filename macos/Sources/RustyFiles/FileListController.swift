@@ -82,7 +82,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
 
     private var displayedFolder: Folder?
     var folder: Folder? { card.blocksFileInteraction ? nil : displayedFolder }
-    private(set) var url: URL?
+    private(set) var url: URL? { didSet { if url != oldValue { clickAnchor = nil } } }
     /// The archive and the folder in it, while one is shown.
     private(set) var archive: ArchiveView?
     var sortKey: ListColumn = AppSettings.sortKey
@@ -1132,6 +1132,8 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
 
     private func selectionChanged() {
         cancelClickRename()
+        // the arrows (or a plain click) move the anchor of the next ⇧-click
+        if selectedRows.count == 1, !NSEvent.modifierFlags.contains(.shift) { clickAnchor = selectedRows.first }
         // Details and the active column share the same table and name cells.
         if AppSettings.selectionBoxes, !viewMode.isGrid {
             let sel = table.selectedRowIndexes
@@ -1521,6 +1523,27 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         guard n != size else { return }
         UserDefaults.standard.set(n, forKey: "tileSize")
         tileSizeChanged()
+    }
+
+    // MARK: Krenaktron fork: Windows selection (Settings › Files and folders › Selecting with the mouse)
+
+    /// Where a ⇧-click's range starts: the last item clicked without ⇧, or reached with the
+    /// arrows (Explorer's anchor).
+    var clickAnchor: Int?
+
+    /// Windows mode: ⇧-click selects from the anchor to `row` in place of the selection, ⌘⇧
+    /// adds that range to it. False when the click is left to AppKit (Mac mode, or no ⇧).
+    func windowsRangeClick(_ row: Int, mods: NSEvent.ModifierFlags) -> Bool {
+        guard AppSettings.selectionMode == .windows, mods.contains(.shift), !mods.contains(.control), row >= 0 else { return false }
+        let n = Int(folder?.count() ?? 0)
+        guard row < n else { return false }
+        let anchor = clickAnchor.flatMap { $0 < n ? $0 : nil } ?? selectedRows.first ?? row
+        var rows = IndexSet(integersIn: min(anchor, row)...max(anchor, row))
+        if mods.contains(.command) { rows.formUnion(selectedRows) }
+        clickAnchor = anchor
+        selectRows(rows, scrollToFirst: false)
+        selectionChanged()
+        return true
     }
 
     /// Settings › Select on hover: the row the pointer rested on is selected; with ⌘ held it

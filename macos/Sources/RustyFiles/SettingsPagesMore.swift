@@ -335,6 +335,20 @@ enum Shortcuts {
         overrides = o
     }
 
+    /// Krenaktron fork: the keys given to more than one menu command (the first one in the menu
+    /// bar wins, so the others never run).
+    static func conflicts() -> [(label: String, titles: [String])] {
+        var groups: [String: (label: String, titles: [String])] = [:]
+        var order: [String] = []
+        for c in commands() {
+            guard let combo = c.combo, !combo.key.isEmpty || combo.isPointingShortcut else { continue }
+            let k = "\(combo.key)|\(combo.mods)|\(combo.mouseButton ?? -1)|\(combo.swipeX ?? 0)"
+            if groups[k] == nil { order.append(k); groups[k] = (combo.label, []) }
+            groups[k]!.titles.append(c.menu + " › " + c.title)
+        }
+        return order.compactMap { groups[$0] }.filter { $0.titles.count > 1 }
+    }
+
     static func clear(_ selector: String) {
         var o = overrides
         o[selector] = Combo(key: "", mods: 0)
@@ -440,7 +454,16 @@ extension SettingsContent {
             group.append((c.selector, c.title, c.menu, c.combo))
         }
         flush()
+        let clash = Shortcuts.conflicts()
         return [
+            .card(
+                title: clash.isEmpty ? String(localized: "No shortcut is used twice") : String(localized: "Shortcuts used twice"),
+                detail: clash.isEmpty
+                    ? String(localized: "Each command below has keys of its own. Giving a command keys another one has asks first.")
+                    : clash.map { "\($0.label): " + $0.titles.joined(separator: " · ") }.joined(separator: "\n")
+                        + "\n" + String(localized: "Only the first one runs. Change or clear the others below."),
+                icon: clash.isEmpty ? "circle-check" : "triangle-alert",
+                control: .none),
             .card(
                 title: String(localized: "Keyboard shortcuts"),
                 detail: String(localized: "Every menu command can have keys of its own. A shortcut changed here shows in the menu bar at once."),

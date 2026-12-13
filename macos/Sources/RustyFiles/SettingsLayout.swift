@@ -18,6 +18,12 @@ extension AppSettings {
         set { store(newValue, "wheelLayouts") }
     }
 
+    /// Krenaktron fork: how ⇧ and ⌘ select with the mouse (FileListController.windowsRangeClick).
+    static var selectionMode: SelectionMode {
+        get { SelectionMode(rawValue: d.string(forKey: "selectionMode") ?? "") ?? .mac }
+        set { store(newValue.rawValue, "selectionMode") }
+    }
+
     /// Krenaktron fork: how little ⌘+wheel takes for one step, 1 (very low) to 5 (very high).
     /// A mouse wheel: one notch a step from Normal up, 2 at Low, 3 at Very low. A trackpad: the
     /// distance of a swipe (`wheelThresholds`, in points).
@@ -290,5 +296,17 @@ enum GitStatus {
     private static func rank(_ s: String) -> Int {
         [String(localized: "Untracked"), String(localized: "Added"), String(localized: "Renamed"), String(localized: "Modified"),
          String(localized: "Deleted"), String(localized: "Conflict")].firstIndex(of: s) ?? 0
+    }
+}
+
+/// Krenaktron fork: the two ways of selecting with the mouse.
+enum SelectionMode: String, CaseIterable {
+    case mac, windows
+
+    var title: String {
+        switch self {
+        case .mac: String(localized: "Mac")
+        case .windows: String(localized: "Windows")
+        }
     }
 }

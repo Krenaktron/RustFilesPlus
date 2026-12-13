@@ -694,6 +694,11 @@ final class FileTableView: NSTableView, NSServicesMenuRequestor {
             list?.emptySpaceDoubleClicked()
             return
         }
+        // Krenaktron fork: Windows mode, ⇧-click selects from the anchor to here
+        if r >= 0, event.clickCount == 1, let list, list.windowsRangeClick(r, mods: event.modifierFlags) {
+            window?.makeFirstResponder(self)
+            return
+        }
         if r < 0, event.clickCount == 1, allowsMultipleSelection,
            !event.modifierFlags.contains(.control) {
             let initial = selectedRowIndexes
@@ -712,6 +717,8 @@ final class FileTableView: NSTableView, NSServicesMenuRequestor {
             return
         }
         super.mouseDown(with: event)
+        // a ⌘-click moves the anchor too (Explorer)
+        if r >= 0, !event.modifierFlags.contains(.shift) { list?.clickAnchor = r }
     }
 
     /// Whether the click landed on the item's name itself (not its icon or the empty part of the row).
