@@ -275,7 +275,7 @@ final class NtfsDisks {
 
     /// Runs `command` as root after macOS' own password window (the password never passes
     /// through the app). False when it was cancelled or failed.
-    private func runAsAdmin(_ command: String) -> Bool {
+    func runAsAdmin(_ command: String, failure: String = String(localized: "The NTFS reading service could not be changed")) -> Bool {
         let escaped = command.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
         var error: NSDictionary?
         NSAppleScript(source: "do shell script \"\(escaped)\" with administrator privileges")?.executeAndReturnError(&error)
@@ -283,14 +283,14 @@ final class NtfsDisks {
         // -128: the password window was cancelled
         if (error[NSAppleScript.errorNumber] as? Int) != -128 {
             let alert = NSAlert()
-            alert.messageText = String(localized: "The NTFS reading service could not be changed")
+            alert.messageText = failure
             alert.informativeText = (error[NSAppleScript.errorMessage] as? String) ?? ""
             alert.runModal()
         }
         return false
     }
 
-    private static func shellQuoted(_ s: String) -> String {
+    static func shellQuoted(_ s: String) -> String {
         "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'"
     }
 }

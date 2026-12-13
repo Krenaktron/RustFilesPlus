@@ -99,6 +99,7 @@ final class ExtrasMenu: NSObject, NSMenuItemValidation {
             (String(localized: "Install NTFS Reading Service…"), #selector(installNtfsService(_:))),
             (String(localized: "Read NTFS Disks Again"), #selector(rescanNtfs(_:))),
             (String(localized: "Remove NTFS Reading Service…"), #selector(removeNtfsService(_:))),
+            (String(localized: "Uninstall rustyfiles…"), #selector(uninstallApp(_:))),
         ] {
             let i = NSMenuItem(title: title, action: action, keyEquivalent: "")
             i.target = shared
@@ -108,6 +109,7 @@ final class ExtrasMenu: NSObject, NSMenuItemValidation {
     }
 
     @objc func openAccessSetup(_ sender: NSMenuItem) { AccessSetup.shared.show() }
+    @objc func uninstallApp(_ sender: NSMenuItem) { Uninstall.ask() }
     @objc func installNtfsService(_ sender: NSMenuItem) { NtfsDisks.shared.installService() }
     @objc func rescanNtfs(_ sender: NSMenuItem) { NtfsDisks.shared.rescan() }
     @objc func removeNtfsService(_ sender: NSMenuItem) { NtfsDisks.shared.removeService() }

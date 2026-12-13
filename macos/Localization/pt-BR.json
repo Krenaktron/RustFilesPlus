@@ -1,4 +1,11 @@
 {
+"Uninstall rustyfiles…": "Desinstalar o rustyfiles…",
+"Uninstall rustyfiles?": "Desinstalar o rustyfiles?",
+"Uninstall": "Desinstalar",
+"rustyfiles could not be uninstalled": "Não foi possível desinstalar o rustyfiles",
+"Reset the permissions in System Settings": "Zerar as autorizações nos Ajustes do Sistema",
+"Delete settings, bookmarks and NTFS indexes": "Apagar ajustes, favoritos e índices NTFS",
+"The NTFS reading service is removed and the app goes to the Trash. Your scripts folder stays. macOS asks for your password when there is something of the system to remove.\n\nPermissions kept, a new install or an update finds them given. Reset, it asks for them again. Before deleting the settings, export a backup (Settings › Advanced).": "O serviço de leitura NTFS é removido e o app vai para o Lixo. Sua pasta de scripts fica. O macOS pede sua senha quando há algo do sistema para remover.\n\nMantidas, as autorizações já valem numa nova instalação ou atualização. Zeradas, são pedidas de novo. Antes de apagar os ajustes, exporte um backup (Ajustes › Avançado).",
 "Optional: Ferry's questions and files received. macOS asks once; choose Allow.": "Opcional: perguntas e arquivos recebidos pelo Ferry. O macOS pergunta uma vez; escolha Permitir.",
 "Reads the NTFS disks' file table for the instant search, read-only. Installed once; macOS asks for your password in its own window.": "Lê a tabela de arquivos (MFT) dos discos NTFS para a busca instantânea, só leitura. Instala uma vez; o macOS pede sua senha na janela dele.",
 "Allowed": "Liberado",
