@@ -78,6 +78,9 @@ final class ItemDisplay {
             return ext(item) == "app" ? String(localized: "Application") : String(localized: "\(ext(item).uppercased()) File")
         }
         if item.isDir { return String(localized: "File folder") }
+        // Krenaktron fork: a name with no real extension ("Projeto v2.0 final") shows only a
+        // dash, not "0 FINAL File" made of the text after its last dot (Extras.swift)
+        if NameFit.keptExtension(item.name) == nil { return "-" }
         switch item.ext {
         case "": return String(localized: "File")
         case "txt": return String(localized: "Text Document")
