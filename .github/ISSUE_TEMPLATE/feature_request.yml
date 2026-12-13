@@ -1,0 +1,32 @@
+name: Idea or feature request
+description: Something RustFilesPlus could do for you
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ideas are welcome, big or small. Start from the problem: what takes you too long, or what you miss.
+
+        **Privacy:** issues are public. Hide the names of your own files and folders.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What wastes your time today?
+      description: The situation, as it happens now.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+      description: How you imagine it. A sketch or a screenshot of another app is welcome.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Search (NTFS or folders)
+        - File operations and command bar
+        - Views, sidebar and pinned
+        - Thumbnails and previews
+        - Something new

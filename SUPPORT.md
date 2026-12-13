@@ -1,0 +1,105 @@
+```
+   ███████╗██╗   ██╗██████╗ ██████╗  ██████╗ ██████╗ ████████╗
+   ██╔════╝██║   ██║██╔══██╗██╔══██╗██╔═══██╗██╔══██╗╚══██╔══╝
+   ███████╗██║   ██║██████╔╝██████╔╝██║   ██║██████╔╝   ██║
+   ╚════██║██║   ██║██╔═══╝ ██╔═══╝ ██║   ██║██╔══██╗   ██║
+   ███████║╚██████╔╝██║     ██║     ╚██████╔╝██║  ██║   ██║
+   ╚══════╝ ╚═════╝ ╚═╝     ╚═╝      ╚═════╝ ╚═╝  ╚═╝   ╚═╝
+```
+
+### Time is the raw material. Free tools are made of it.
+
+**[patreon.com/krenaktron](https://www.patreon.com/krenaktron)** · any amount · once or monthly
+
+> Português mais abaixo: [Apoie o trabalho](#apoie-o-trabalho).
+
+---
+
+## Support the work
+
+Everything I publish here is free and MIT: [RustFilesPlus](https://github.com/Krenaktron/RustFilesPlus),
+[Claude Account Switch](https://github.com/Krenaktron/claude-account-switch), and what comes next.
+It stays free whether or not anyone supports it. That is not a strategy; it is the point.
+
+Each of these tools started as a small daily frustration: a disk that took minutes to search, a
+quota that ran out in the middle of a thought. Each one ends the same way: someone, somewhere, gets
+that time back. Mine is the time spent in between, learning, measuring, building and giving it away.
+
+I am a designer changing careers, learning to build with tools that are still within reach of few
+people, and choosing to share what I make with them. Some months that choice pays the bills; many
+months it does not. Support does not buy a product. It buys **time**, and time is the only material
+these tools are made of.
+
+```
+   more support  ──►  more time  ──►  more free tools  ──►  more time given back to everyone
+```
+
+So the equation is honest and simple: the more support there is, the more solutions I can build,
+and the faster they arrive. Everything still ships in the open, for everyone, including the people
+who cannot or will not pay. That is what a fairer world looks like at the scale of one person.
+
+### How
+
+- **[Patreon](https://www.patreon.com/krenaktron)**: any amount. A monthly membership is optional;
+  a single contribution is just as welcome. The builds are posted there too, with notes and
+  screenshots.
+- **Not a money thing?** Equally valuable: a star on GitHub, a bug report, a translation fix, a pull
+  request, or simply telling someone who would need it.
+
+### Where it goes
+
+Into hours: the next tool, the next fix, the next measurement. What gets built next is decided in the
+open, in the [issues](https://github.com/Krenaktron/RustFilesPlus/issues). Tell me what wastes your
+time.
+
+### Build on it, freely
+
+Everything is MIT. Fork it, change it, derive your own tools from it, directly on GitHub. Keep the
+notices, and if you make something, tell me: I would love to link to it.
+See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+---
+
+## Apoie o trabalho
+
+Tudo o que publico aqui é gratuito e MIT: o [RustFilesPlus](https://github.com/Krenaktron/RustFilesPlus),
+o [Claude Account Switch](https://github.com/Krenaktron/claude-account-switch) e o que vier depois.
+Continua gratuito, com ou sem apoio. Isso não é estratégia; é o propósito.
+
+Cada uma dessas ferramentas nasceu de uma pequena frustração do dia a dia: um disco que levava
+minutos para ser pesquisado, uma cota que acabava no meio de um raciocínio. E cada uma termina do
+mesmo jeito: alguém, em algum lugar, recupera esse tempo. O meu é o tempo do meio: aprender, medir,
+construir e entregar.
+
+Sou um designer mudando de carreira, aprendendo a construir com ferramentas que ainda estão ao
+alcance de poucas pessoas, e escolhendo dividir o que faço com elas. Em alguns meses essa escolha
+paga as contas; em muitos, não. O apoio não compra um produto. Compra **tempo**, e tempo é a única
+matéria-prima dessas ferramentas.
+
+```
+   mais apoio  ──►  mais tempo  ──►  mais ferramentas gratuitas  ──►  mais tempo devolvido a todos
+```
+
+A conta é honesta e simples: quanto mais apoio, mais soluções eu consigo criar, e mais cedo elas
+chegam. Tudo continua saindo às claras, para todo mundo, inclusive para quem não pode ou não quer
+pagar. É assim que um mundo mais justo fica, na escala de uma pessoa.
+
+### Como
+
+- **[Patreon](https://www.patreon.com/krenaktron)**: qualquer valor. A assinatura mensal é opcional;
+  uma contribuição única é igualmente bem-vinda. As versões também são publicadas lá, com notas e
+  imagens.
+- **Não é questão de dinheiro?** Vale tanto quanto: uma estrela no GitHub, um relato de problema, uma
+  correção de tradução, um pull request, ou simplesmente indicar para quem precisa.
+
+### Para onde vai
+
+Para horas: a próxima ferramenta, a próxima correção, a próxima medição. O que vem a seguir é
+decidido às claras, nas [issues](https://github.com/Krenaktron/RustFilesPlus/issues). Me conte o que
+desperdiça o seu tempo.
+
+### Construa em cima, livremente
+
+Tudo é MIT. Faça um fork, mude, derive suas próprias ferramentas, direto pelo GitHub. Mantenha os
+avisos de autoria e, se fizer algo, me conte: vou gostar de divulgar.
+Veja [CONTRIBUTING.md](CONTRIBUTING.md).

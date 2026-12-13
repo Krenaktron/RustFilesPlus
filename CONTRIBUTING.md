@@ -1,63 +1,51 @@
-# Contributing to rustyfiles
+# Contributing to RustFilesPlus
 
-Thanks for wanting to help! rustyfiles has had pull requests from more than thirty people in its
-first month; here is what makes yours easy to take.
+Thanks for wanting to make it better. RustFilesPlus is MIT: you can use it, change it, and derive
+your own tools from it, directly on GitHub. This page says how to do each, so your time is well spent.
 
-## Where to start
+## Report a problem or ask for something
 
-- **Bugs and requests:** [open an issue](https://github.com/gelenmedya/rustyfiles/issues/new/choose).
-  Ideas and questions go to [Discussions](https://github.com/gelenmedya/rustyfiles/discussions).
-- **Security problems:** never in public: see [SECURITY.md](SECURITY.md).
-- **Something to work on:** any open issue is fair game. If it is big, say in the issue that you
-  are on it, so two people don't build the same thing.
+- **Bug:** [open a bug report](https://github.com/Krenaktron/RustFilesPlus/issues/new?template=bug_report.yml).
+  Steps, the macOS version and a screenshot help the most.
+- **Idea:** [suggest a feature](https://github.com/Krenaktron/RustFilesPlus/issues/new?template=feature_request.yml).
+  Say what wastes your time today; the solution can come later.
+- **Privacy:** issues are public. Hide the names of your own files and folders before pasting paths,
+  lists or screenshots.
 
-## Building
+## Change the code
 
-You need [Rust](https://rustup.rs) (stable) and, on Windows, the Visual Studio Build Tools with the
-"Desktop development with C++" workload.
+1. Fork the repository and create a branch from `main`.
+2. Build it (Xcode Command Line Tools + Rust, no Xcode needed):
+   ```bash
+   bash macos/build.sh release && bash macos/install.sh
+   ```
+3. Try your change in the real app, and say in the pull request what you tried and what you did not.
+4. Open a pull request against `main`. One change per pull request; no unrelated reformatting.
 
-```
-cargo run --release -p rf-app --bin rustyfiles   # run it
-cargo test -p rf-app -p rf-win -p rf-core        # the main test suites
-```
+House rules, short:
 
-Try your change in a copy that does not touch your own settings:
+- **Read-only on NTFS, always.** The reading service only reads the MFT; nothing may ever write to a
+  disk it reads. A change that weakens this is not taken.
+- **Everything non-destructive.** File operations must be undoable (⌘Z) or go to the Trash.
+- **No emoji as icons.** Use the inherited design system: Lucide icons, `Palette`, `SettingsCardView`,
+  `PlainButton`, `IconButton`.
+- **Every visible text goes through `String(localized:)`** and gets its translations
+  (`macos/Localization/`, the fork's keys in `macos/tools/fork-l10n/keys.json`).
+- **Mark the fork's code** with a `Krenaktron fork` comment that says why, so it stays easy to tell
+  apart from rustyfiles when merging it.
 
-```
-$env:RUSTYFILES_CONFIG_DIR = "$env:TEMP\rf-test"; $env:RUSTYFILES_MULTI_INSTANCE = "1"
-cargo run -p rf-app --bin rustyfiles -- C:\some\folder
-```
+## Derive your own
 
-The macOS app (`macos/`, `crates/rf-mac`) is built on a Mac only; it is not part of the Windows
-workspace.
+Fork it and make it yours: a different engine, another file system, a tool for your own workflow.
+Keep the copyright notices of rustyfiles and RustFilesPlus (MIT), and if you publish something, tell
+us in an issue: we would like to link to it.
 
-## Pull requests
+## Upstream
 
-Working with an AI coding tool? Point it at [AGENTS.md](AGENTS.md) first: the same rules, written for it.
+What comes from rustyfiles itself (outside what RustFilesPlus adds) belongs upstream:
+[gelenmedya/rustyfiles](https://github.com/gelenmedya/rustyfiles), with its own guide in
+[CONTRIBUTING.rustyfiles.md](CONTRIBUTING.rustyfiles.md).
 
-- **One change per pull request.** Small and focused PRs are reviewed and merged fastest; a PR that
-  does three things usually waits for the slowest of them.
-- **Say what was wrong and how you tried the fix**, with a picture for anything visible.
-- **Please try it yourself before you send it**, as far as you can: run the build, do what the issue
-  describes, and show us the result (a screenshot, or a short GIF for anything that moves). A change
-  we have seen working is reviewed and merged much sooner. If you could not try it (no Windows 10 at
-  hand, no second monitor), just say so.
-- **New settings are off by default** unless the change fixes something, and each has a switch of its
-  own in Settings.
-- **Commit titles:** short and plain English, under 72 characters.
-- **Code comments** explain *why*, in plain English, the way the code around them does. The project
-  does not run `rustfmt` on the whole tree: please don't reformat files you didn't change.
-- **Tests:** add one for logic that can break (parsing, sorting, file operations). The suites must
-  pass.
+## Support
 
-## Texts in the interface
-
-The interface is written in Turkish and shown in 49 languages. A new text goes through
-`t!("...")` with its Turkish wording, plus its English in `crates/rf-app/src/i18n_en.rs`; if you
-don't know Turkish, write the English and say so in the PR: the maintainer words the Turkish and
-runs the translations for the other languages (`scripts/i18n_*.py`).
-
-## License
-
-rustyfiles is MIT licensed. By sending a pull request you agree that your contribution is released
-under the same license.
+If RustFilesPlus gives you time back and you want more tools like it, see [SUPPORT.md](SUPPORT.md).

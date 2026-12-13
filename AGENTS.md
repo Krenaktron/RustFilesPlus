@@ -1,7 +1,7 @@
 # For AI coding agents working on rustyfiles
 
 Short rules for a tool that writes code here (and for the person driving it). The human version is
-[CONTRIBUTING.md](CONTRIBUTING.md); where the two differ, this file is the stricter one.
+[CONTRIBUTING.rustyfiles.md](CONTRIBUTING.rustyfiles.md); where the two differ, this file is the stricter one.
 
 ## Before you write anything
 

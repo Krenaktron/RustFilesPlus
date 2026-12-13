@@ -9,3 +9,6 @@ contact_links:
   - name: rustyfiles (the project RustFilesPlus is based on)
     url: https://github.com/gelenmedya/rustyfiles
     about: For what comes from rustyfiles itself.
+  - name: Support the work (Patreon)
+    url: https://www.patreon.com/krenaktron
+    about: Free and MIT, always. Support buys the time to build the next tools.

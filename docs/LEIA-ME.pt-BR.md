@@ -73,6 +73,16 @@ Quick Look para miniaturas. O design system é o do rustyfiles: a paleta do app 
 claro, escuro e preto, cor de destaque sua), ícones **Lucide** (nunca emoji), cartões com borda de
 1 px e cantos pequenos.
 
+## Apoie e construa junto
+
+O RustFilesPlus é gratuito e MIT, e continua assim. Se ele devolve tempo para você, dá para devolver
+parte desse tempo para a próxima ferramenta: **[patreon.com/krenaktron](https://www.patreon.com/krenaktron)**,
+qualquer valor, uma vez ou todo mês. Por quê, e no que isso se transforma: [SUPPORT.md](../SUPPORT.md).
+
+- Problema ou ideia: [abra uma issue](https://github.com/Krenaktron/RustFilesPlus/issues/new/choose).
+- Quer mudar o código ou derivar sua própria ferramenta: é MIT, faça um fork; veja
+  [CONTRIBUTING.md](../CONTRIBUTING.md).
+
 ## Licença
 
 [MIT](../LICENSE). © 2026 Özer Güzel (gelenmedya) pelo rustyfiles; © 2026 Krenaktron pelas mudanças
