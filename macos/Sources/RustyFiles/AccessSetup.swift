@@ -120,11 +120,21 @@ final class AccessSetup: NSObject, NSWindowDelegate {
 
     /// The app may read a file only Full Disk Access opens (TCC's own database). Trying it is
     /// also what lists the app under Full Disk Access, switched off, for the person to turn on.
+    /// (The account's own TCC.db stays closed even with it on macOS 27: the system one, and
+    /// Safari's bookmarks, open only with it.)
     nonisolated static func hasFullDiskAccess() -> Bool {
-        let db = NSHomeDirectory() + "/Library/Application Support/com.apple.TCC/TCC.db"
-        guard let h = FileHandle(forReadingAtPath: db) else { return false }
-        try? h.close()
-        return true
+        let files = [
+            "/Library/Application Support/com.apple.TCC/TCC.db",
+            NSHomeDirectory() + "/Library/Safari/Bookmarks.plist",
+            NSHomeDirectory() + "/Library/Application Support/com.apple.TCC/TCC.db",
+        ]
+        for f in files {
+            if let h = FileHandle(forReadingAtPath: f) {
+                try? h.close()
+                return true
+            }
+        }
+        return false
     }
 
     /// The service installed is signed as the one inside this app: to macOS (and its Full Disk
