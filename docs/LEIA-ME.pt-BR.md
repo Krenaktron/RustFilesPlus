@@ -7,7 +7,7 @@ e dois NVMe são indexados em cerca de um minuto. O motor é em **Rust**, por un
 código compila para macOS, Windows e Linux) e desempenho (velocidade de código nativo, com segurança
 de memória).
 
-O RustFilesPlus 1.0.0 é um **fork do [rustyfiles](https://github.com/gelenmedya/rustyfiles) 1.2.1**
+O RustFilesPlus 1.0.1 é um **fork do [rustyfiles](https://github.com/gelenmedya/rustyfiles) 1.2.1**
 (commit `0b490c3`, 13/12/2026), de Özer Güzel (gelenmedya), licença MIT. Tudo do rustyfiles continua;
 a lista completa do que foi acrescentado está em [FEATURES.md](FEATURES.md) (em inglês).
 
@@ -47,7 +47,7 @@ lá depois de reiniciar o Mac).
 
 ## Instalar
 
-1. Baixe o `RustFilesPlus-1.0.0.dmg` na pasta [releases/](../releases/) (cada versão tem a sua, com o
+1. Baixe o `RustFilesPlus-1.0.1.dmg` na pasta [releases/](../releases/) (cada versão tem a sua, com o
    SHA-256 e, quando houver, o relatório do VirusTotal).
 2. Abra o DMG e arraste o RustFilesPlus para Aplicativos.
 3. O app **não é notarizado pela Apple**. Na primeira vez, clique com o botão direito nele em

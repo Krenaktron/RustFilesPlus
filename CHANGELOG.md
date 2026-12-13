@@ -1,5 +1,10 @@
 # Changelog (RustFilesPlus)
 
+## 1.0.1 (2026-12-13)
+
+- RustFilesPlus has its own icon: the rustyfiles folder and bolt, with a **+** next to the bolt.
+  Nothing else changed in the app; settings and permissions carry over.
+
 ## 1.0.0 (2026-12-13)
 
 First version of RustFilesPlus, a fork of rustyfiles 1.2.1 (commit `0b490c3`). See
