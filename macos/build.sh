@@ -58,7 +58,8 @@ cp macos/ntfs-service/install.sh macos/ntfs-service/uninstall.sh "$APP/Contents/
 sed -e "s/__VERSION__/$VERSION/g" -e "s/__BASE_VERSION__/$BASE_VERSION/g" macos/Info.plist > "$APP/Contents/Info.plist"
 
 # The app icon, from the logo the Windows icon is made from (made again only when it changes).
-LOGO=crates/rf-app/assets/rustyfiles.svg
+# Krenaktron fork: RustFilesPlus's own logo, the same folder and bolt plus a "+" (2026-12-13).
+LOGO=macos/rustfilesplus-logo.svg
 ICNS=target/mac/AppIcon.icns
 if [ ! -f "$ICNS" ] || [ "$LOGO" -nt "$ICNS" ] || [ macos/tools/make_icon.swift -nt "$ICNS" ]; then
     swift macos/tools/make_icon.swift "$LOGO" "$ICNS"
