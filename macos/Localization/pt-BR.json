@@ -1,4 +1,10 @@
 {
+"Extras": "Extras",
+"Name Truncation": "Truncamento de nomes",
+"At the End (Long file na…)": "No fim (Nome do arqu…)",
+"In the Middle (Long fi…ame.pdf)": "No meio (Nome d…uivo.pdf)",
+"Keep the Extension (Long file n….pdf)": "Manter a extensão (Nome do arq….pdf)",
+"Show Tag Colors": "Mostrar cores das tags",
 "Drag sections to reorder the sidebar, or select a section and use Move Up or Move Down.": "Arraste as seções para reordenar a barra lateral, ou selecione uma e use Mover para Cima ou Mover para Baixo.",
 "Move Up": "Mover para Cima",
 "Move Down": "Mover para Baixo",

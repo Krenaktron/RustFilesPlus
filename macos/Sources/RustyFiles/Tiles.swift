@@ -115,7 +115,12 @@ final class TileView: HoverView, NSViewToolTipOwner {
     }
 
     let picture = NSImageView()
-    let label = NSTextField(wrappingLabelWithString: "")
+    // Krenaktron fork: NameField cuts the name by Extras › Name Truncation
+    let label = NameField(wrappingLabelWithString: "")
+    /// Krenaktron fork: Finder tag colours, at the picture's corner in Tiles and after the name
+    /// in Cards and List (Extras.swift).
+    let tagDots = TagDotsView()
+    var tagColors: [Int] = [] { didSet { tagDots.colors = tagColors; needsLayout = true } }
     /// Cards: the type, size and date beside the picture.
     let facts = NSTextField(wrappingLabelWithString: "")
     /// Tiles, Cards or List (folder_view.rs `GridStyle`).
@@ -160,6 +165,21 @@ final class TileView: HoverView, NSViewToolTipOwner {
         badge.imageScaling = .scaleProportionallyUpOrDown
         badge.isHidden = true
         addSubview(badge)
+        tagDots.isHidden = true
+        addSubview(tagDots)
+    }
+
+    /// Krenaktron fork: the tag dots right after a one-line name (Cards, List), the name made
+    /// narrower for them.
+    private func placeDotsAfterLabel() {
+        guard !tagColors.isEmpty else { return }
+        tagDots.diameter = 9
+        let w = tagDots.fittingWidth
+        var f = label.frame
+        f.size.width = max(f.width - w - 6, 0)
+        label.frame = f
+        let textW = ceil((label.stringValue as NSString).size(withAttributes: [.font: label.font ?? Metrics.textSm]).width) + 4
+        tagDots.frame = NSRect(x: f.minX + min(textW, f.width) + 4, y: f.midY - 6, width: w, height: 12)
     }
 
     private func applyStyle() {
@@ -204,12 +224,14 @@ final class TileView: HoverView, NSViewToolTipOwner {
             let top = (bounds.height - lh - 2 - fh) / 2
             label.frame = NSRect(x: x, y: top, width: w, height: lh)
             facts.frame = NSRect(x: x, y: top + lh + 2, width: w, height: fh)
+            placeDotsAfterLabel()
             return
         case .list:
             // px_2 gap_2: a 20 icon and the name
             picture.frame = NSRect(x: 8, y: (bounds.height - 20) / 2, width: 20, height: 20)
             let lh = ceil(Metrics.textSm.ascender - Metrics.textSm.descender) + 2
             label.frame = NSRect(x: 8 + 20 + 8, y: (bounds.height - lh) / 2, width: bounds.width - 44, height: lh)
+            placeDotsAfterLabel()
             return
         default: break
         }
@@ -220,6 +242,12 @@ final class TileView: HoverView, NSViewToolTipOwner {
         badge.frame = NSRect(x: picture.frame.minX + 4, y: picture.frame.maxY - b - 4, width: b, height: b)
         let under: CGFloat = TileMetrics.compact ? 1 : 4
         label.frame = NSRect(x: 4, y: 4 + box + under, width: bounds.width - 8, height: bounds.height - (4 + box + under) - 4)
+        // Krenaktron fork: the tag dots at the picture's lower right corner, as a badge
+        if !tagColors.isEmpty {
+            tagDots.diameter = 11
+            let w = tagDots.fittingWidth
+            tagDots.frame = NSRect(x: picture.frame.maxX - w - 2, y: picture.frame.maxY - 14, width: w, height: 14)
+        }
     }
 
     override func draw(_ dirtyRect: NSRect) {

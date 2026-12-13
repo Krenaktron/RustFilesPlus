@@ -170,6 +170,8 @@ enum MenuActions {
                     if !all { tags.append(name) }
                     try? (u as NSURL).setResourceValue(tags, forKey: .tagNamesKey)
                 }
+                // Krenaktron fork: the lists show the new tag colours at once
+                NotificationCenter.default.post(name: .rfTagsChanged, object: nil)
             }
             item.image = TagStore.dot(TagStore.color(tag.color))
         }

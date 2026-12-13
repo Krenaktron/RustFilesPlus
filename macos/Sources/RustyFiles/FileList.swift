@@ -425,18 +425,25 @@ final class NameCellView: NSTableCellView {
     private(set) var boxRect = NSRect.zero
     /// Room above for a group header.
     var topInset: CGFloat = 0 { didSet { needsLayout = true } }
+    /// Krenaktron fork: the name's Finder tag colours, drawn as dots right after it (Extras.swift).
+    let tagDots = TagDotsView()
+    var tagColors: [Int] = [] { didSet { tagDots.colors = tagColors; needsLayout = true } }
 
     override init(frame: NSRect) {
         super.init(frame: frame)
         let icon = NSImageView()
         icon.imageScaling = .scaleProportionallyUpOrDown
-        let text = NSTextField(labelWithString: "")
+        // Krenaktron fork: NameField cuts the name by Extras › Name Truncation
+        let text = NameField(labelWithString: "")
         text.font = Metrics.textSm
         text.lineBreakMode = .byTruncatingTail
         text.cell?.wraps = false
         text.cell?.isScrollable = false
         addSubview(icon)
         addSubview(text)
+        tagDots.diameter = 9
+        tagDots.isHidden = true
+        addSubview(tagDots)
         imageView = icon
         textField = text
     }
@@ -475,7 +482,14 @@ final class NameCellView: NSTableCellView {
         imageView?.frame = NSRect(x: lead + boxW, y: base + (rowH - 16) / 2, width: 16, height: 16)
         let x = lead + boxW + 16 + 8
         let h: CGFloat = 20
-        textField?.frame = NSRect(x: x - 2, y: base + (rowH - h) / 2, width: max(bounds.width - x - 8, 0), height: h)
+        // Krenaktron fork: room for the tag dots, which follow the name's own end
+        let dotsW = tagColors.isEmpty ? 0 : tagDots.fittingWidth + 6
+        let fieldW = max(bounds.width - x - 8 - dotsW, 0)
+        textField?.frame = NSRect(x: x - 2, y: base + (rowH - h) / 2, width: fieldW, height: h)
+        if let f = textField, !tagColors.isEmpty {
+            let textW = ceil((f.stringValue as NSString).size(withAttributes: [.font: f.font ?? Metrics.textSm]).width) + 4
+            tagDots.frame = NSRect(x: f.frame.minX + min(textW, fieldW) + 4, y: base + (rowH - 12) / 2, width: tagDots.fittingWidth, height: 12)
+        }
     }
 }
 
@@ -492,6 +506,8 @@ final class TextCellView: HoverView {
     /// A 14 px icon before the text (the Status column's cloud or check), in the accent
     /// colour or a quiet one.
     var icon: (name: String, accent: Bool)? { didSet { needsDisplay = true } }
+    /// Krenaktron fork: Finder tag colours drawn before the text (the Tags column).
+    var tagColors: [Int] = [] { didSet { if tagColors != oldValue { needsDisplay = true } } }
 
     override func draw(_ dirtyRect: NSRect) {
         let p = Palette.of(self)
@@ -500,6 +516,12 @@ final class TextCellView: HoverView {
             Draw.icon(icon.name, in: NSRect(x: r.minX, y: r.minY, width: 14, height: r.height), size: 14, color: icon.accent ? p.accent : p.textTertiary)
             r.origin.x += 20
             r.size.width = max(r.width - 20, 0)
+        }
+        if !tagColors.isEmpty {
+            let w = TagColors.width(tagColors.count, diameter: 9)
+            TagColors.draw(tagColors, x: r.minX + 1, midY: r.midY, diameter: 9, ring: p.contentBg)
+            r.origin.x += w + 8
+            r.size.width = max(r.width - w - 8, 0)
         }
         guard isLink else {
             Draw.text(text, in: r, font: Metrics.textSm, color: p.textSecondary, align: alignRight ? .right : .left)

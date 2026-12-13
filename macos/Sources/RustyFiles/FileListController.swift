@@ -97,6 +97,8 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
     private var groupTitles: [Int: String] = [:]
     /// Tags and Git states of the folder shown, by name (filled when their columns are on).
     private var tagsByName: [String: String] = [:]
+    /// Krenaktron fork: each tagged name's Finder tag colours (Extras › Show Tag Colors).
+    private var tagColorsByName: [String: [Int]] = [:]
     private var gitByName: [String: String] = [:]
     /// The Spotlight properties of the items, for the property columns that are on.
     private var propsByName: [String: [ListColumn: String]] = [:]
@@ -292,9 +294,16 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
             NotificationCenter.default.addObserver(self, selector: #selector(commandsMayChange), name: name, object: um)
         }
         NotificationCenter.default.addObserver(self, selector: #selector(commandsMayChange), name: .rfSettingsChanged, object: nil)
+        // Krenaktron fork: tags given or taken here show at once (Extras.swift)
+        NotificationCenter.default.addObserver(self, selector: #selector(tagsChanged), name: .rfTagsChanged, object: nil)
     }
 
     @objc private func commandsMayChange() { updateCommands() }
+
+    @objc private func tagsChanged() {
+        if let url { loadColumnData(url) }
+        for column in millerLeft + [millerNext] { column.reloadTags() }
+    }
 
     // MARK: layout
 
@@ -848,6 +857,9 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
             } else {
                 viewMode = AppSettings.defaultView
             }
+        case "showTagColors":
+            // Krenaktron fork: Extras › Show Tag Colors
+            tagsChanged()
         case "columns":
             rebuildColumns()
             if let url { loadColumnData(url) }
@@ -2348,6 +2360,9 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
             cell.checked = tableView.selectedRowIndexes.contains(row)
             cell.textField?.stringValue = display.name(item)
             cell.textField?.textColor = Palette.of(tableView).text
+            // Krenaktron fork: tag dots after the name; laid out again, as they follow its width
+            cell.tagColors = AppSettings.showTagColors ? tagColorsByName[item.name] ?? [] : []
+            cell.needsLayout = true
             if renaming?.row != row, let f = cell.textField { Self.plainLabel(f) }
             cell.imageView?.image = display.icon(item, path: folder.childPath(row: UInt32(row)) ?? "")
             cell.alphaValue = faded(item, row: row) ? 0.5 : 1
@@ -2365,6 +2380,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         cell.isLink = false
         cell.onClick = nil
         cell.icon = nil
+        cell.tagColors = []
         cell.alphaValue = faded(item, row: row) ? 0.5 : 1
         switch col {
         case .status:
@@ -2378,7 +2394,10 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
             }
         case .modified: cell.text = display.date(item.modifiedMs)
         case .created: cell.text = item.createdMs > 0 ? display.date(item.createdMs) : ""
-        case .tags: cell.text = tagsByName[item.name] ?? ""
+        case .tags:
+            cell.text = tagsByName[item.name] ?? ""
+            // Krenaktron fork: the tags' colours before their names
+            cell.tagColors = AppSettings.showTagColors ? tagColorsByName[item.name] ?? [] : []
         case .git: cell.text = gitByName[item.name] ?? ""
         case .dimensions, .duration, .artist, .album, .title, .camera: cell.text = propsByName[item.name]?[col] ?? ""
         case .folder:
@@ -2785,6 +2804,8 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         tile.style = viewMode
         if renaming?.row != row { Self.plainLabel(tile.label) }
         tile.label.stringValue = display.name(entry)
+        // Krenaktron fork: tag dots (Extras.swift)
+        tile.tagColors = AppSettings.showTagColors ? tagColorsByName[entry.name] ?? [] : []
         if viewMode == .cards {
             var facts = [display.kind(entry)]
             if !entry.isDir { facts.append(display.size(entry)) }
@@ -3157,10 +3178,14 @@ extension FileListController {
         tagsByName = [:]
         gitByName = [:]
         propsByName = [:]
+        tagColorsByName = [:]
         guard archive == nil else { return }
         let wantTags = AppSettings.showsColumn(.tags), wantGit = AppSettings.showsColumn(.git)
         let props = ListColumn.optional.filter { $0.isProperty && AppSettings.showsColumn($0) }
-        guard wantTags || wantGit || !props.isEmpty else { return }
+        // Krenaktron fork: tag colours are read for every view, not only for the Tags column
+        let wantColors = AppSettings.showTagColors
+        let known = TagColors.knownColors()
+        guard wantTags || wantGit || !props.isEmpty || wantColors else { return }
         DispatchQueue.global(qos: .utility).async {
             var tags: [String: String] = [:]
             if wantTags {
@@ -3171,6 +3196,7 @@ extension FileListController {
                     }
                 }
             }
+            let colors = wantColors ? TagColors.folder(dir, known: known) : [:]
             let git = wantGit ? (GitStatus.read(dir) ?? [:]) : [:]
             let found = props.isEmpty ? [:] : SpotlightProps.read(dir, props)
             DispatchQueue.main.async {
@@ -3179,9 +3205,19 @@ extension FileListController {
                     self.tagsByName = tags
                     self.gitByName = git
                     self.propsByName = found
-                    if self.viewMode == .details { self.table.reloadData() }
+                    self.tagColorsByName = colors
+                    // Krenaktron fork: Columns shows the open folder in the same table as Details
+                    if !self.viewMode.isGrid { self.table.reloadData() } else { self.refreshTileTags() }
                 }
             }
+        }
+    }
+
+    /// Krenaktron fork: the tag dots of the tiles on screen, once their colours are read.
+    private func refreshTileTags() {
+        for case let item as TileItem in tiles.visibleItems() {
+            guard let p = tiles.indexPath(for: item), let entry = displayedFolder?.item(row: UInt32(gridRow(p))) else { continue }
+            item.tile.tagColors = AppSettings.showTagColors ? tagColorsByName[entry.name] ?? [] : []
         }
     }
 

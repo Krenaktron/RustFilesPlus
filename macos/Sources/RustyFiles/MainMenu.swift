@@ -13,6 +13,8 @@ enum MainMenu {
         bar.addItem(submenu(editMenu()))
         bar.addItem(submenu(viewMenu()))
         bar.addItem(submenu(goMenu()))
+        // Krenaktron fork: Extras (Extras.swift)
+        bar.addItem(submenu(ExtrasMenu.make()))
         let window = windowMenu()
         bar.addItem(submenu(window))
         let help = NSMenu(title: String(localized: "Help"))

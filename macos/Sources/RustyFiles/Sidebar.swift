@@ -477,6 +477,8 @@ final class SidebarListView: HoverView {
                 if !tags.contains(name) { tags.append(name) }
                 try? (u as NSURL).setResourceValue(tags, forKey: .tagNamesKey)
             }
+            // Krenaktron fork: the lists show the new tag colours at once
+            NotificationCenter.default.post(name: .rfTagsChanged, object: nil)
             return true
         }
         if items[i].kind == .trash {

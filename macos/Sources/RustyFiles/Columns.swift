@@ -57,6 +57,7 @@ final class MillerColumn: NSScrollView {
         let id = loadID
         resize()
         guard let dir else { return }
+        tagColors = [:]
         Task.detached(priority: .userInitiated) {
             let f = try? Folder.open(path: dir.path, column: .name, ascending: true, foldersFirst: true, showHidden: showHidden)
             await MainActor.run { [weak self] in
@@ -64,6 +65,29 @@ final class MillerColumn: NSScrollView {
                 self.folder = f
                 self.resize()
                 self.scrollToMarked()
+                self.reloadTags()
+            }
+        }
+    }
+
+    /// Krenaktron fork: each tagged name's Finder tag colours, drawn after it (Extras.swift).
+    private(set) var tagColors: [String: [Int]] = [:]
+
+    /// Krenaktron fork: reads the column's tag colours again (off the main thread).
+    func reloadTags() {
+        guard let dir, AppSettings.showTagColors else {
+            tagColors = [:]
+            rows.needsDisplay = true
+            return
+        }
+        let id = loadID
+        let known = TagColors.knownColors()
+        Task.detached(priority: .utility) {
+            let colors = TagColors.folder(dir, known: known)
+            await MainActor.run { [weak self] in
+                guard let self, self.loadID == id else { return }
+                self.tagColors = colors
+                self.rows.needsDisplay = true
             }
         }
     }
@@ -164,7 +188,18 @@ final class MillerRows: HoverView {
             }
             let chevron = item.isDir && !column.isPackage(item)
             let font = on ? Metrics.textSmMedium : Metrics.textSm
-            Draw.text(item.name, in: NSRect(x: r.minX + 32, y: r.minY, width: r.width - 32 - (chevron ? 24 : 8), height: r.height), font: font, color: on ? p.text : p.textSecondary)
+            // Krenaktron fork: the name cut by Extras › Name Truncation, its tag dots after it
+            let dots = AppSettings.showTagColors ? column.tagColors[item.name] ?? [] : []
+            let dotsW = dots.isEmpty ? 0 : TagColors.width(dots.count, diameter: 9) + 8
+            let nameW = r.width - 32 - (chevron ? 24 : 8) - dotsW
+            let mode = AppSettings.nameTruncation
+            let shown = mode == .keepExtension ? NameFit.line(item.name, width: nameW, font: font, mode: mode) : item.name
+            Draw.text(shown, in: NSRect(x: r.minX + 32, y: r.minY, width: nameW, height: r.height), font: font, color: on ? p.text : p.textSecondary,
+                truncation: mode == .middle ? .byTruncatingMiddle : .byTruncatingTail)
+            if !dots.isEmpty {
+                let textW = min(Draw.textWidth(shown, font: font), nameW)
+                TagColors.draw(dots, x: r.minX + 32 + textW + 6, midY: r.midY, diameter: 9, ring: p.contentBg)
+            }
             if chevron { Draw.icon("chevron-right", in: NSRect(x: r.maxX - 20, y: r.minY, width: 12, height: r.height), size: 12, color: p.textTertiary) }
         }
     }
