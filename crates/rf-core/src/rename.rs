@@ -166,7 +166,28 @@ struct Dates {
     today: String,
 }
 
-/// Expands `{n}`, `{n:03}`, `{name}`, `{ext}`, `{date}`, `{created}`, `{today}`; unknown braces are kept literally.
+/// Krenaktron fork: `n` in letters, counted as spreadsheet columns: 1 a, 2 b … 26 z, 27 aa, 28 ab.
+/// Below 1 it is "a" (the preview then shows the clash).
+pub fn alpha_counter(n: i64, upper: bool) -> String {
+    let mut n = n.max(1) as u64;
+    let mut out = Vec::new();
+    while n > 0 {
+        n -= 1;
+        out.push(if upper { b'A' } else { b'a' } + (n % 26) as u8);
+        n /= 26;
+    }
+    out.reverse();
+    String::from_utf8(out).unwrap_or_default()
+}
+
+/// The number a counter in letters stands for ("c" 3, "aa" 27); None when it is not only letters.
+pub fn alpha_index(s: &str) -> Option<i64> {
+    let s = s.trim();
+    if s.is_empty() || s.len() > 12 || !s.chars().all(|c| c.is_ascii_alphabetic()) { return None; }
+    Some(s.to_ascii_lowercase().bytes().fold(0i64, |acc, b| acc * 26 + (b - b'a' + 1) as i64))
+}
+
+/// Expands `{n}`, `{n:03}`, `{a}`, `{A}`, `{name}`, `{ext}`, `{date}`, `{created}`, `{today}`; unknown braces are kept literally.
 fn expand_pattern(pattern: &str, n: i64, stem: &str, ext: &str, dates: &Dates) -> String {
     expand_template(pattern, |tok| match tok {
         "name" => Some(stem.to_string()),
@@ -176,6 +197,9 @@ fn expand_pattern(pattern: &str, n: i64, stem: &str, ext: &str, dates: &Dates) -
         "today" => Some(dates.today.clone()),
         "n" => Some(n.to_string()),
         t if t.starts_with("n:") => t[2..].parse::<usize>().ok().map(|w| format!("{n:0w$}", w = w.min(32))),
+        // Krenaktron fork: the counter in letters, as spreadsheet columns (1 a, 26 z, 27 aa)
+        "a" => Some(alpha_counter(n, false)),
+        "A" => Some(alpha_counter(n, true)),
         _ => None,
     })
 }
@@ -450,12 +474,28 @@ pub fn fill_tokens(text: &str, n: i64, modified_ms: i64, created_ms: i64) -> Str
         "today" => Some(dates.today.clone()),
         "n" => Some(n.to_string()),
         t if t.starts_with("n:") => t[2..].parse::<usize>().ok().map(|w| format!("{n:0w$}", w = w.min(32))),
+        // Krenaktron fork: the counter in letters, as spreadsheet columns (1 a, 26 z, 27 aa)
+        "a" => Some(alpha_counter(n, false)),
+        "A" => Some(alpha_counter(n, true)),
         _ => None,
     })
 }
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_counter_in_letters() {
+        let a = |n| super::alpha_counter(n, false);
+        assert_eq!([a(1), a(2), a(26), a(27), a(28), a(52), a(53), a(702), a(703)], ["a", "b", "z", "aa", "ab", "az", "ba", "zz", "aaa"]);
+        assert_eq!(super::alpha_counter(3, true), "C");
+        assert_eq!(super::alpha_index("c"), Some(3));
+        assert_eq!(super::alpha_index("AA"), Some(27));
+        assert_eq!(super::alpha_index("zz"), Some(702));
+        assert_eq!(super::alpha_index("3"), None);
+        for n in 1..2000 { assert_eq!(super::alpha_index(&a(n)), Some(n)); }
+        assert_eq!(super::fill_tokens("Foto {A}-{n:02}", 28, 0, 0), "Foto AB-28");
+    }
+
     /// Discussion 1214: several items renamed to one name are numbered as File Explorer numbers them.
     #[test]
     fn several_items_renamed_to_one_name_are_numbered() {

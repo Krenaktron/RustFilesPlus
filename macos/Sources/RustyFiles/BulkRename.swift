@@ -105,7 +105,7 @@ final class BulkRenameSheet: NSObject, NSTableViewDataSource, NSTableViewDelegat
             return s
         }
         func label(_ s: String) -> NSTextField { NSTextField(labelWithString: s) }
-        let hint = NSTextField(wrappingLabelWithString: String(localized: "{n} counter ({n:03} pads with zeros) · {name} the old name · {ext} extension · {date} date modified (YYYY-MM-DD)"))
+        let hint = NSTextField(wrappingLabelWithString: String(localized: "{n} counter ({n:03} pads with zeros) · {a} or {A} counter in letters (a, b … z, aa) · {name} the old name · {ext} extension · {date} date modified (YYYY-MM-DD). Start takes a number or a letter."))
         hint.font = .systemFont(ofSize: 11)
         hint.textColor = .secondaryLabelColor
         start.widthAnchor.constraint(equalToConstant: 60).isActive = true
@@ -186,7 +186,7 @@ final class BulkRenameSheet: NSObject, NSTableViewDataSource, NSTableViewDelegat
 
     private var mode: RenameMode {
         switch modes.selectedSegment {
-        case 1: .pattern(pattern: pattern.stringValue, start: Int64(start.integerValue), step: Int64(step.stringValue) ?? 1)
+        case 1: .pattern(pattern: pattern.stringValue, start: Self.counterStart(start.stringValue), step: Int64(step.stringValue) ?? 1)
         case 2: .case(kind: UInt8(max(caseKind.selectedSegment, 0)))
         case 3: .prefixSuffix(prefix: prefix.stringValue, suffix: suffix.stringValue)
         default: .findReplace(find: find.stringValue, replace: replace.stringValue, caseInsensitive: caseInsensitive.state == .on, regex: regex.state == .on)
@@ -276,5 +276,15 @@ final class BulkRenameSheet: NSObject, NSTableViewDataSource, NSTableViewDelegat
                 }
             }
         }
+    }
+}
+
+extension BulkRenameSheet {
+    /// Krenaktron fork: the Start box takes a number, or letters for the {a} counter ("c" is 3, "aa" 27).
+    static func counterStart(_ text: String) -> Int64 {
+        let t = text.trimmingCharacters(in: .whitespaces)
+        if let n = Int64(t) { return n }
+        guard !t.isEmpty, t.count <= 12, t.allSatisfy({ $0.isASCII && $0.isLetter }) else { return 1 }
+        return t.lowercased().unicodeScalars.reduce(Int64(0)) { $0 * 26 + Int64($1.value - 96) }
     }
 }
