@@ -1,11 +1,11 @@
 blank_issues_enabled: true
 contact_links:
-  - name: Ideas and feature requests
-    url: https://github.com/gelenmedya/rustyfiles/discussions/categories/ideas
-    about: Suggest a feature or vote for the ideas others posted.
-  - name: Questions and help
-    url: https://github.com/gelenmedya/rustyfiles/discussions/categories/q-a
-    about: Ask how something works or get help with your setup.
-  - name: Chat with us (Discord)
-    url: https://discord.gg/K2banZ36zJ
-    about: Share your setup and talk to other users.
+  - name: Guide (README)
+    url: https://github.com/Krenaktron/RustFilesPlus#readme
+    about: How to install, give the permissions and build RustFilesPlus.
+  - name: What RustFilesPlus adds
+    url: https://github.com/Krenaktron/RustFilesPlus/blob/main/docs/FEATURES.md
+    about: Every feature of the fork, explained.
+  - name: rustyfiles (the project RustFilesPlus is based on)
+    url: https://github.com/gelenmedya/rustyfiles
+    about: For what comes from rustyfiles itself.
