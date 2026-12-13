@@ -1,4 +1,7 @@
 {
+"“%@” was not read: give the reading service Full Disk Access (System Settings › Privacy & Security), then Extras › Read NTFS Disks Again": "“%@” não foi lido: dê Acesso Total ao Disco ao serviço de leitura (Ajustes do Sistema › Privacidade e Segurança) e depois Extras › Ler os discos NTFS de novo",
+"“%@” was not read: %@": "“%@” não foi lido: %@",
+"the NTFS reading service is not installed": "o serviço de leitura NTFS não está instalado",
 "Instant search of NTFS disks": "Busca instantânea nos discos NTFS",
 "Instant search needs the NTFS reading service: Extras › Install NTFS Reading Service": "A busca instantânea precisa do serviço de leitura NTFS: Extras › Instalar serviço de leitura NTFS",
 "Instant search · no NTFS disk connected": "Busca instantânea · nenhum disco NTFS conectado",

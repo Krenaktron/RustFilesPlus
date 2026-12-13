@@ -103,6 +103,8 @@ final class NtfsDisks {
                 guard var d = NtfsDisks.shared.disks[path], d.device == dev, case .reading = d.state else { return }
                 switch result {
                 case .success(let index): d.state = .ready(index, seconds: seconds)
+                case .failure(NtfsError.Failed(let message)): d.state = .failed(message)
+                case .failure(NtfsError.NoService): d.state = .failed(String(localized: "the NTFS reading service is not installed"))
                 case .failure(let e): d.state = .failed(e.localizedDescription)
                 }
                 NtfsDisks.shared.disks[path] = d
@@ -134,6 +136,15 @@ final class NtfsDisks {
         let reading = disks.values.filter { if case .reading = $0.state { return true } else { return false } }
         if let d = reading.first {
             return String(localized: "Reading the MFT of “\(d.mount.lastPathComponent)”…")
+        }
+        // a disk the service could not read says why (macOS refuses it until the service has Full Disk Access)
+        if ready.isEmpty, let (mount, why) = disks.values.lazy.compactMap({ d -> (URL, String)? in
+            if case .failed(let why) = d.state { return (d.mount, why) } else { return nil }
+        }).first {
+            if why.contains("not permitted") {
+                return String(localized: "“\(mount.lastPathComponent)” was not read: give the reading service Full Disk Access (System Settings › Privacy & Security), then Extras › Read NTFS Disks Again")
+            }
+            return String(localized: "“\(mount.lastPathComponent)” was not read: \(why)")
         }
         let items = ready.reduce(UInt64(0)) { $0 + $1.files() + $1.folders() }
         let count = ready.count

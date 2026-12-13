@@ -345,3 +345,26 @@ mod stream_tests {
         let _ = std::fs::remove_file(&image_path);
     }
 }
+
+#[cfg(test)]
+mod service_tests {
+    use super::*;
+
+    /// Every NTFS disk connected now, read through the installed service as the app reads it.
+    /// RF_NTFS_DISKS="/Volumes/X=/dev/rdisk5s1;/Volumes/Y=/dev/rdisk4s2" cargo test --release -- --ignored
+    #[test]
+    #[ignore]
+    fn the_connected_disks_are_read_through_the_service() {
+        let Ok(disks) = std::env::var("RF_NTFS_DISKS") else { return };
+        let q = NameQuery::parse(".psd");
+        for pair in disks.split(';') {
+            let (mount, device) = pair.split_once('=').unwrap();
+            let t0 = std::time::Instant::now();
+            let index = NtfsIndex::load(mount.into(), device.into()).unwrap();
+            let read = t0.elapsed();
+            let t1 = std::time::Instant::now();
+            let hits = index.hits(&q, None, false).len();
+            eprintln!("{mount}: {} files, {} folders, read in {read:?}; .psd: {hits} in {:?}", index.files(), index.folders(), t1.elapsed());
+        }
+    }
+}
