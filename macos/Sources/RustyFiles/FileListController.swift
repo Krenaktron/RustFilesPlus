@@ -1188,6 +1188,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         commandBar.gather.isEnabled = any && writable && archive == nil && !inTrash
         commandBar.bulkRename.isEnabled = selectedRows.count > 1 && writable && archive == nil
         commandBar.compress.isEnabled = any && writable && archive == nil && !inTrash
+        commandBar.scripts.isEnabled = !pageShown && archive == nil && !inTrash
         commandBar.compress.toolTip = ArchiveKinds.format(AppSettings.quickCompress).map { String(localized: "Compress to \($0.title)") } ?? String(localized: "Compress")
         commandBar.preview.isEnabled = !pageShown
         commandBar.preview.isOn = previewShown
@@ -1262,6 +1263,12 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
             } else {
                 self.compressMenu(urls, from: btn)
             }
+        }
+        b.scripts.action = { [weak self] btn in
+            guard let self else { return }
+            let m = MenuBuilder()
+            self.scriptsMenu(m)
+            btn.pop(m.menu)
         }
         b.compress.rightAction = { [weak self] btn in
             guard let self, !self.selectedURLs.isEmpty else { return }
@@ -1615,6 +1622,21 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         run { try compress(sources: urls.map(\.path), dest: dest.path, format: format) } done: { [weak self] in
             FileUndo.shared.record(.trash([dest]), title: String(localized: "Compress"))
             if self?.isGathered == true { self?.onReveal?(dest) } else { self?.reloadSelecting([dest.lastPathComponent]) }
+        }
+    }
+
+    /// Krenaktron fork: the scripts folder's tree; a script runs in the folder shown (in a search,
+    /// the first result's folder) with the selection.
+    func scriptsMenu(_ b: MenuBuilder) {
+        Scripts.fill(b, folder: url, selection: selectedURLs, run: { [weak self] s in self?.runScript(s) }, open: { [weak self] u in self?.onOpenFolder?(u) })
+    }
+
+    func runScript(_ script: URL) {
+        let sel = selectedURLs.filter(\.isFileURL)
+        let here = isGathered ? sel.first?.deletingLastPathComponent() : url
+        run { try Scripts.run(script, folder: here, selection: sel) } done: { [weak self] o in
+            Scripts.report(script, o, in: self?.table.window)
+            self?.onRefresh?()
         }
     }
 
@@ -2228,6 +2250,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
             b.add(String(localized: "Download with HyperDownload"), "download") { HyperDownload.download(.torrentFile(urls[0]), into: here) }
         }
         b.sub(String(localized: "Tags"), "tag") { MenuActions.tagsMenu(urls, $0) }
+        if archive == nil { b.sub(String(localized: "Scripts"), "scroll-text") { [weak self] m in self?.scriptsMenu(m) } }
         selectMenu(b)
         for (i, c) in QuickCommands.all.enumerated() where c.inMenu && archive == nil {
             b.add(c.name, "zap") { [weak self] in self?.runQuickCommand(i) }
@@ -2360,6 +2383,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         let g = b.sub(String(localized: "Group by"), "list-tree") { _ in }
         g.submenu = groups.menu
         b.add(String(localized: "Refresh"), "rotate-cw", key: "r") { [weak self] in self?.onRefresh?() }
+        if archive == nil, !isGathered { b.sub(String(localized: "Scripts"), "scroll-text") { [weak self] m in self?.scriptsMenu(m) } }
         if folder.map({ $0.count() > 0 }) ?? false { selectMenu(b) }
         b.separator()
         let um = FileUndo.shared.manager

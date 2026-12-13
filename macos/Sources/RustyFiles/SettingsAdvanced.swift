@@ -408,6 +408,27 @@ extension SettingsContent {
                 title: String(localized: "Open archives with rustyfiles"),
                 detail: String(localized: "ZIP, 7z and RAR files opened from Finder or other apps open here, like folders."), icon: "archive",
                 control: .buttons([(String(localized: "Make rustyfiles the default"), { ArchiveDefaults.claim() })])),
+            // Krenaktron fork: where the scripts live
+            .section(String(localized: "Scripts")),
+            .card(
+                title: String(localized: "Scripts folder"),
+                detail: AppSettings.scriptsFolder + "\n" + String(localized: "Its subfolders become the levels of the Scripts list. The default, in /Users/Shared, is the same for every account on this Mac."),
+                icon: "scroll-text",
+                control: .buttons([
+                    (String(localized: "Choose…"), {
+                        let p = NSOpenPanel()
+                        p.canChooseDirectories = true
+                        p.canChooseFiles = false
+                        p.canCreateDirectories = true
+                        p.directoryURL = Scripts.folder
+                        if p.runModal() == .OK, let u = p.url { AppSettings.scriptsFolder = u.path }
+                    }),
+                    (String(localized: "Default"), { AppSettings.scriptsFolder = "" }),
+                    (String(localized: "Show"), {
+                        if !FileManager.default.fileExists(atPath: Scripts.folder.path) { Scripts.installSamples() }
+                        AppDelegate.shared.frontController?.openTab(Scripts.folder, activate: true)
+                    }),
+                ])),
             .section(String(localized: "Copying")),
             .card(
                 title: String(localized: "Show progress"), detail: nil, icon: "gauge",

@@ -252,7 +252,7 @@ extension AppSettings {
         case undo, redo, selectAll, selectNone, invertSelection, extensions, dualPane, shelf
         case filter, sort, view, preview
         // Krenaktron fork: copy the full path, tags, gather into a folder, bulk rename
-        case copyPath, tags, gather, bulkRename, compress
+        case copyPath, tags, gather, bulkRename, compress, scripts
 
         var title: String {
             switch self {
@@ -285,6 +285,7 @@ extension AppSettings {
             case .gather: String(localized: "New folder with selection")
             case .bulkRename: String(localized: "Bulk rename")
             case .compress: String(localized: "Compress")
+            case .scripts: String(localized: "Scripts")
             }
         }
 

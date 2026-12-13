@@ -1,4 +1,12 @@
 {
+"Scripts": "Scripts",
+"No scripts yet": "Nenhum script ainda",
+"Open scripts folder": "Abrir a pasta de scripts",
+"Restore sample scripts": "Restaurar scripts de exemplo",
+"“%@” stopped with an error (%@)": "“%@” parou com um erro (%@)",
+"Scripts folder": "Pasta de scripts",
+"Its subfolders become the levels of the Scripts list. The default, in /Users/Shared, is the same for every account on this Mac.": "As subpastas viram os níveis da lista de Scripts. A padrão, em /Users/Shared, é a mesma para todas as contas deste Mac.",
+"Show": "Mostrar",
 "⌘+wheel sensitivity": "Sensibilidade do ⌘+roda",
 "How little of the wheel or the trackpad changes the layout or the size. From Normal up, one notch of a mouse wheel is one step.": "Quanto da roda ou do trackpad basta para trocar o layout ou o tamanho. De Normal para cima, cada clique da roda do mouse é um passo.",
 "Very low": "Muito baixa",
