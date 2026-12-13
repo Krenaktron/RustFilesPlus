@@ -35,8 +35,12 @@ away.
 
 I am a designer changing careers, learning to build with tools that are still within reach of few
 people, and choosing to share what I make with them. Some months that choice pays the bills; many
-months it does not. Support does not buy a product. It buys **time**, and time is the only material
-these tools are made of.
+months it does not.
+
+And building this way costs more than time. The AI models I work with, the ones that let a single
+designer build what used to take a whole team, are paid every month, and they are not cheap. Every
+tool here was free to download; none of them was free to make. Support does not buy a product. It
+buys **time**, and it keeps the tools I build with running.
 
 ```
    more support  ──►  more time  ──►  more free tools  ──►  more time given back to everyone
@@ -87,8 +91,12 @@ esse tempo. O meu é o tempo do meio: aprender, medir, construir e entregar.
 
 Sou um designer mudando de carreira, aprendendo a construir com ferramentas que ainda estão ao
 alcance de poucas pessoas, e escolhendo dividir o que faço com elas. Em alguns meses essa escolha
-paga as contas; em muitos, não. O apoio não compra um produto. Compra **tempo**, e tempo é a única
-matéria-prima dessas ferramentas.
+paga as contas; em muitos, não.
+
+E construir assim custa mais do que tempo. Os modelos de IA com que eu trabalho, os que permitem a um
+único designer construir o que antes exigia uma equipe inteira, são pagos todo mês, e não são
+baratos. Todas estas ferramentas são gratuitas para baixar; nenhuma foi gratuita para fazer. O apoio
+não compra um produto. Compra **tempo**, e mantém ligadas as ferramentas com que eu construo.
 
 ```
    mais apoio  ──►  mais tempo  ──►  mais ferramentas gratuitas  ──►  mais tempo devolvido a todos
