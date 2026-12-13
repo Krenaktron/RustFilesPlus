@@ -265,6 +265,13 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         }
         millerDivider.isHidden = true
         card.addSubview(millerDivider)
+        // Krenaktron fork: a handle over each divider of Columns, its whole height
+        for (i, h) in millerHandles.enumerated() {
+            h.slot = i
+            h.isHidden = true
+            h.onResize = { [weak self] in self?.card.needsLayout = true }
+            card.addSubview(h)
+        }
         shelfPane.isHidden = true
         shelfPane.onClose = { [weak self] in self?.shelfShown = false }
         status.onGit = { [weak self] info, view, rect in
@@ -314,6 +321,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
     let millerLeft = [MillerColumn(), MillerColumn()]
     let millerNext = MillerColumn()
     private let millerDivider = MillerDivider()
+    private let millerHandles = [MillerResizeHandle(), MillerResizeHandle(), MillerResizeHandle()]
 
     /// The open folder's parents and the selected folder, in the side columns.
     func updateMillerColumns() {
@@ -442,24 +450,37 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         status.frame = NSRect(x: 0, y: b.height - statusH, width: b.width, height: Metrics.statusBarHeight)
         scroll.frame = NSRect(x: 0, y: top, width: b.width, height: b.height - statusH - top)
         millerDivider.isHidden = true
+        millerHandles.forEach { $0.isHidden = true }
         if viewMode == .columns && !pageShown {
             // the parents that fit at the left, the open folder's column, then the next one
-            let w = ColumnMetrics.width, h = b.height - statusH - barH
+            // (Krenaktron fork: each place as wide as its divider was dragged)
+            let widths = AppSettings.millerWidths
+            let w = widths[2], h = b.height - statusH - barH
             let next = millerNext.dir != nil
-            let fit = max(min(millerLeft.filter { $0.dir != nil }.count, Int((b.width - w * (next ? 2 : 1)) / w)), 0)
+            let room = b.width - w - (next ? ColumnMetrics.width : 0)
+            var fit = 0, used: CGFloat = 0
+            for i in stride(from: millerLeft.count - 1, through: 0, by: -1) where millerLeft[i].dir != nil {
+                guard used + widths[i] <= room else { break }
+                used += widths[i]
+                fit += 1
+            }
             var x: CGFloat = 0
             for (i, col) in millerLeft.enumerated() {
                 let shown = col.dir != nil && i >= millerLeft.count - fit
                 col.isHidden = !shown
                 if shown {
-                    col.frame = NSRect(x: x, y: barH, width: w, height: h)
-                    x += w
+                    col.frame = NSRect(x: x, y: barH, width: widths[i], height: h)
+                    x += widths[i]
+                    millerHandles[i].frame = NSRect(x: x - 5, y: barH, width: 9, height: h)
+                    millerHandles[i].isHidden = false
                 }
             }
             scroll.frame = NSRect(x: x, y: barH, width: w, height: h)
             x += w
             millerDivider.frame = NSRect(x: x - 1, y: barH, width: 1, height: h)
             millerDivider.isHidden = false
+            millerHandles[2].frame = NSRect(x: x - 5, y: barH, width: 9, height: h)
+            millerHandles[2].isHidden = false
             millerNext.isHidden = !next
             millerNext.frame = NSRect(x: x, y: barH, width: max(w, b.width - x), height: h)
         }
@@ -712,7 +733,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
     /// Everything the file browser shows, hidden while a full-card page (Settings, Home, Disk usage) is up.
     private func hideBrowserViews() {
         ([commandBar, header, scroll, tileScroll, status, message, privacyButton] as [NSView]
-            + millerLeft + [millerNext, millerDivider]).forEach { $0.isHidden = true }
+            + millerLeft + [millerNext, millerDivider] + millerHandles).forEach { $0.isHidden = true }
     }
 
     func showSettings(page: SettingsPage? = nil) {

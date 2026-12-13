@@ -222,3 +222,86 @@ final class MillerRows: HoverView {
         return column.onMenu?(dir.appendingPathComponent(item.name), item.isDir, column.isPackage(item))
     }
 }
+
+// MARK: - Krenaktron fork: column widths, dragged anywhere along a divider
+
+extension AppSettings {
+    /// The widths of Columns' three left places (two parents, the open folder), as dragged.
+    static var millerWidths: [CGFloat] {
+        get {
+            let a = (UserDefaults.standard.array(forKey: "millerWidths") as? [Double] ?? []).map { CGFloat($0) }
+            return (0..<3).map { a.indices.contains($0) ? a[$0] : ColumnMetrics.width }
+        }
+        set { UserDefaults.standard.set(newValue.map { Double($0) }, forKey: "millerWidths") }
+    }
+}
+
+extension ColumnMetrics {
+    static let minWidth: CGFloat = 120
+    static let maxWidth: CGFloat = 900
+}
+
+/// A divider between two depths of Columns: dragged anywhere along its height (not only at its
+/// foot as in Finder), it widens or narrows the column at its left. Option-drag: every column at
+/// once. A double click puts the width back (with Option: all of them).
+@MainActor
+final class MillerResizeHandle: FlippedView {
+    /// Which place it sizes: 0 and 1 the parents, 2 the open folder.
+    var slot = 0
+    var onResize: (() -> Void)?
+    private var start: (x: CGFloat, widths: [CGFloat])?
+    private var hovering = false { didSet { needsDisplay = true } }
+    private var tracking: NSTrackingArea?
+
+    override var mouseDownCanMoveWindow: Bool { false }
+    override func resetCursorRects() { addCursorRect(bounds, cursor: .resizeLeftRight) }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let tracking { removeTrackingArea(tracking) }
+        let t = NSTrackingArea(rect: bounds, options: [.mouseEnteredAndExited, .activeInKeyWindow], owner: self)
+        addTrackingArea(t)
+        tracking = t
+    }
+
+    override func mouseEntered(with event: NSEvent) { hovering = true }
+    override func mouseExited(with event: NSEvent) { if start == nil { hovering = false } }
+
+    override func mouseDown(with event: NSEvent) {
+        if event.clickCount == 2 {
+            var w = AppSettings.millerWidths
+            if event.modifierFlags.contains(.option) { w = w.map { _ in ColumnMetrics.width } } else { w[slot] = ColumnMetrics.width }
+            AppSettings.millerWidths = w
+            onResize?()
+            return
+        }
+        start = (event.locationInWindow.x, AppSettings.millerWidths)
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        guard let start else { return }
+        let dx = event.locationInWindow.x - start.x
+        let clamp = { (v: CGFloat) in min(max(v, ColumnMetrics.minWidth), ColumnMetrics.maxWidth).rounded() }
+        var w = start.widths
+        if event.modifierFlags.contains(.option) {
+            let target = clamp(start.widths[slot] + dx)
+            w = w.map { _ in target }
+        } else {
+            w[slot] = clamp(start.widths[slot] + dx)
+        }
+        AppSettings.millerWidths = w
+        onResize?()
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        start = nil
+        hovering = bounds.contains(convert(event.locationInWindow, from: nil))
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        guard hovering || start != nil else { return }
+        // a visible grip line over the divider while it is under the pointer or dragged
+        Palette.of(self).accent.setFill()
+        NSRect(x: bounds.midX - 1, y: 0, width: 2, height: bounds.height).fill()
+    }
+}
