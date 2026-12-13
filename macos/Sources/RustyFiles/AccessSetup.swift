@@ -26,7 +26,7 @@ enum AccessStep: Int, CaseIterable {
 
     var title: String {
         switch self {
-        case .appDisk: String(localized: "Full Disk Access for rustyfiles")
+        case .appDisk: String(localized: "Full Disk Access for RustFilesPlus")
         case .service: String(localized: "NTFS reading service")
         case .serviceDisk: String(localized: "Full Disk Access for the NTFS reading service")
         case .notifications: String(localized: "Notifications")
@@ -49,7 +49,7 @@ enum AccessStep: Int, CaseIterable {
     var detail: String {
         switch self {
         case .appDisk:
-            String(localized: "Desktop, Documents, Downloads, iCloud Drive, external disks and network volumes without macOS asking folder by folder. Turn on rustyfiles in the list (or drag the icon into it).")
+            String(localized: "Desktop, Documents, Downloads, iCloud Drive, external disks and network volumes without macOS asking folder by folder. Turn on RustFilesPlus in the list (or drag the icon into it).")
         case .service:
             String(localized: "Reads the NTFS disks' file table for the instant search, read-only. Installed once; macOS asks for your password in its own window.")
         case .serviceDisk:
@@ -329,7 +329,7 @@ final class AccessSetupView: FlippedView {
         self.setup = setup
         super.init(frame: .zero)
         intro.font = Metrics.textSm
-        intro.stringValue = String(localized: "What rustyfiles needs from macOS. Each button opens System Settings on the right list, with rustyfiles already in it: turn its switch on. \"Step by step\" goes through them in order and moves on by itself when each one is done.")
+        intro.stringValue = String(localized: "What RustFilesPlus needs from macOS. Each button opens System Settings on the right list, with RustFilesPlus already in it: turn its switch on. \"Step by step\" goes through them in order and moves on by itself when each one is done.")
         addSubview(intro)
         atLaunch.onChange = { AppSettings.accessSetupAtLaunch = $0 }
         atLaunchLabel.font = Metrics.textXs

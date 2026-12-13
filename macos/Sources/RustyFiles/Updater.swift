@@ -6,8 +6,10 @@ extension Notification.Name {
 
 extension AppSettings {
     /// Settings › About › Download updates by themselves (on by default, as on Windows).
+    /// Krenaktron fork: off, always. rustyfiles' updates are rustyfiles' own releases: one would
+    /// replace RustFilesPlus. Its releases are on its GitHub page (Updater.check).
     static var autoUpdate: Bool {
-        get { UserDefaults.standard.object(forKey: "autoUpdate") as? Bool ?? true }
+        get { false }
         set { UserDefaults.standard.set(newValue, forKey: "autoUpdate"); NotificationCenter.default.post(name: .rfUpdateChanged, object: nil) }
     }
 
@@ -26,6 +28,10 @@ enum Updater {
     private(set) static var state: UpdateState?
     private(set) static var checking = false
     private static var timer: Timer?
+
+    /// Krenaktron fork: the rustyfiles version RustFilesPlus is based on.
+    static var baseVersion: String { Bundle.main.infoDictionary?["RFBaseVersion"] as? String ?? coreVersion() }
+    static let releasesPage = URL(string: "https://github.com/Krenaktron/RustFilesPlus/releases")!
 
     /// The version running (Velopack's, else the bundle's).
     static var version: String {
@@ -53,6 +59,9 @@ enum Updater {
 
     /// Looks (and downloads), off the main thread. A check asked for by hand says what it found.
     static func check(manual: Bool) {
+        // Krenaktron fork: never rustyfiles' releases; asked by hand, RustFilesPlus' page
+        if manual { NSWorkspace.shared.open(releasesPage) }
+        return;
         guard !checking else { return }
         checking = true
         changed()
@@ -91,8 +100,8 @@ enum Updater {
         switch state {
         case .none: return String(localized: "Version \(version)")
         case .notInstalled: return String(localized: "This copy was not installed from a release, so it does not update itself.")
-        case .upToDate: return String(localized: "rustyfiles \(version) is the newest version.")
-        case .ready(let v): return String(localized: "rustyfiles \(v) is downloaded and installs when rustyfiles restarts.")
+        case .upToDate: return String(localized: "RustFilesPlus \(version) is the newest version.")
+        case .ready(let v): return String(localized: "RustFilesPlus \(v) is downloaded and installs when RustFilesPlus restarts.")
         case .failed(let m): return String(localized: "The update check failed: \(m)")
         }
     }

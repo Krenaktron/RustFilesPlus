@@ -91,7 +91,7 @@ enum SettingsContent {
             return [
                 .card(
                     title: String(localized: "Language"),
-                    detail: String(localized: "Takes effect when rustyfiles opens again."),
+                    detail: String(localized: "Takes effect when RustFilesPlus opens again."),
                     icon: "languages",
                     control: .choice(
                         options: [("system", String(localized: "System"))] + AppSettings.languages,
@@ -143,7 +143,7 @@ enum SettingsContent {
                 .section(String(localized: "Selecting")),
                 .card(
                     title: String(localized: "Selecting with the mouse"),
-                    detail: String(localized: "Windows: ⇧-click selects everything from the last item clicked to this one, in place of the selection; ⌘⇧-click adds that range; ⌘-click adds or takes away one item (Ctrl on Windows). Mac: as Finder and rustyfiles do by default."),
+                    detail: String(localized: "Windows: ⇧-click selects everything from the last item clicked to this one, in place of the selection; ⌘⇧-click adds that range; ⌘-click adds or takes away one item (Ctrl on Windows). Mac: as Finder and RustFilesPlus do by default."),
                     icon: "mouse-pointer-click",
                     control: .choice(
                         options: SelectionMode.allCases.map { ($0.rawValue, $0.title) },
@@ -233,7 +233,7 @@ enum SettingsContent {
         case .about:
             func open(_ s: String) -> () -> Void { { if let u = URL(string: s) { NSWorkspace.shared.open(u) } } }
             return [
-                .card(title: "rustyfiles", detail: String(localized: "A file manager that never freezes. Written in Rust."), icon: "info", control: .value(String(localized: "Version \(Updater.version)"))),
+                .card(title: "RustFilesPlus", detail: String(localized: "A fork of rustyfiles \(Updater.baseVersion) (gelenmedya/rustyfiles, MIT) with instant search of NTFS disks and more. Written in Rust and Swift."), icon: "info", control: .value(String(localized: "Version \(Updater.version)"))),
                 .section(String(localized: "Updates")),
                 .card(
                     title: Updater.summary, detail: nil, icon: "refresh-cw",
@@ -287,7 +287,7 @@ extension SettingsContent {
         var rows: [SettingsRow] = [
             .section(String(localized: "Startup")),
             .card(
-                title: String(localized: "When rustyfiles starts"), detail: nil, icon: "power",
+                title: String(localized: "When RustFilesPlus starts"), detail: nil, icon: "power",
                 control: .choice(
                     options: [
                         ("resume", String(localized: "Continue where you left off")), ("home", String(localized: "Open a new tab")),
@@ -1385,7 +1385,7 @@ enum FerryPage {
         var rows: [SettingsRow] = [
             .card(
                 title: String(localized: "Use Ferry"),
-                detail: String(localized: "rustyfiles on the same network find each other; files go encrypted straight from device to device, with no server or account. When you turn it on, macOS may ask to let rustyfiles find devices on your local network: allow it."),
+                detail: String(localized: "RustFilesPlus on the same network find each other; files go encrypted straight from device to device, with no server or account. When you turn it on, macOS may ask to let RustFilesPlus find devices on your local network: allow it."),
                 icon: "send",
                 control: .toggle(get: { FerrySettings.enabled }, set: { FerrySettings.enabled = $0 })),
         ]
@@ -1424,7 +1424,7 @@ enum FerryPage {
         if svc.peers.isEmpty {
             rows.append(.card(
                 title: String(localized: "No devices yet"),
-                detail: String(localized: "rustyfiles must be open on the other device, with Ferry on. A device you haven’t paired with is listed only while its visibility is Everyone."),
+                detail: String(localized: "RustFilesPlus must be open on the other device, with Ferry on. A device you haven’t paired with is listed only while its visibility is Everyone."),
                 icon: "wifi", control: .none))
         }
         for peer in svc.peers {

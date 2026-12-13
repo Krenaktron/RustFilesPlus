@@ -252,7 +252,7 @@ extension AppSettings {
         case undo, redo, selectAll, selectNone, invertSelection, extensions, dualPane, shelf
         case filter, sort, view, preview
         // Krenaktron fork: copy the full path, tags, gather into a folder, bulk rename
-        case copyPath, tags, gather, bulkRename, compress, scripts
+        case copyPath, tags, gather, bulkRename, compress, scripts, extract, ungroup
 
         var title: String {
             switch self {
@@ -286,6 +286,8 @@ extension AppSettings {
             case .bulkRename: String(localized: "Bulk rename")
             case .compress: String(localized: "Compress")
             case .scripts: String(localized: "Scripts")
+            case .extract: String(localized: "Extract")
+            case .ungroup: String(localized: "Ungroup folder")
             }
         }
 
@@ -321,7 +323,7 @@ extension SettingsContent {
                 title: String(localized: "Animations"), detail: String(localized: "Selections glide and switches slide. Nothing waits for them."), icon: "sparkles",
                 control: .toggle(get: { AppSettings.animations }, set: { AppSettings.animations = $0 })),
             .card(
-                title: String(localized: "App icon"), detail: String(localized: "rustyfiles' icon in the Dock, while it runs. It stays after updates."), icon: "image",
+                title: String(localized: "App icon"), detail: String(localized: "RustFilesPlus' icon in the Dock, while it runs. It stays after updates."), icon: "image",
                 control: .buttons([(String(localized: "Choose…"), { AppIcon.pick() })] + (AppIcon.isCustom ? [(String(localized: "Default"), { AppIcon.reset() })] : []))),
             .card(
                 title: String(localized: "Show scroll bars"), detail: nil, icon: "move-vertical",

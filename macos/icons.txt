@@ -158,3 +158,5 @@ separator-horizontal
 text-cursor
 chevrons-down
 arrow-down
+ungroup
+package-open

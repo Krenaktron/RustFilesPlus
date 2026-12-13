@@ -1191,6 +1191,12 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         commandBar.bulkRename.isEnabled = selectedRows.count > 1 && writable && archive == nil
         commandBar.compress.isEnabled = any && writable && archive == nil && !inTrash
         commandBar.scripts.isEnabled = !pageShown && archive == nil && !inTrash
+        let sel = selectedURLs
+        commandBar.extract.isEnabled = any && archive == nil && !inTrash && !sel.isEmpty && sel.allSatisfy { isArchive(path: $0.path) }
+        commandBar.ungroup.isEnabled = any && writable && archive == nil && !inTrash && !sel.isEmpty && sel.allSatisfy { u in
+            var d: ObjCBool = false
+            return FileManager.default.fileExists(atPath: u.path, isDirectory: &d) && d.boolValue && !NSWorkspace.shared.isFilePackage(atPath: u.path)
+        }
         commandBar.compress.toolTip = ArchiveKinds.format(AppSettings.quickCompress).map { String(localized: "Compress to \($0.title)") } ?? String(localized: "Compress")
         commandBar.preview.isEnabled = !pageShown
         commandBar.preview.isOn = previewShown
@@ -1272,6 +1278,15 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
             self.scriptsMenu(m)
             btn.pop(m.menu)
         }
+        b.extract.action = { [weak self] btn in
+            guard let self else { return }
+            let urls = self.selectedURLs
+            guard !urls.isEmpty, urls.allSatisfy({ isArchive(path: $0.path) }) else { return }
+            let m = MenuBuilder()
+            self.extractMenu(urls, m)
+            btn.pop(m.menu)
+        }
+        b.ungroup.action = { [weak self] _ in self?.ungroupFolders() }
         b.compress.rightAction = { [weak self] btn in
             guard let self, !self.selectedURLs.isEmpty else { return }
             self.compressMenu(self.selectedURLs, from: btn)
@@ -1635,6 +1650,59 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
             } else {
                 self?.reloadSelecting([made.lastPathComponent], rename: true)
             }
+        }
+    }
+
+    /// Krenaktron fork: Ungroup folder. What each selected folder holds comes out into the folder
+    /// it is in (the one shown), as it is: its subfolders move whole, nothing is flattened. A name
+    /// already there gets " 2" (nothing is replaced). The folder left empty goes to the Trash.
+    /// ⌘Z brings the folder back and puts everything in it again.
+    func ungroupFolders() {
+        let folders = selectedURLs.filter(\.isFileURL).filter { u in
+            var d: ObjCBool = false
+            return FileManager.default.fileExists(atPath: u.path, isDirectory: &d) && d.boolValue && !NSWorkspace.shared.isFilePackage(atPath: u.path)
+        }
+        guard !folders.isEmpty else { return }
+        run { () throws -> (FileOp, [String]) in
+            let fm = FileManager.default
+            var pairs: [(from: URL, to: URL)] = []
+            var names: [String] = []
+            var taken: [String: Set<String>] = [:]
+            for f in folders {
+                let dest = f.deletingLastPathComponent()
+                var used = taken[dest.path] ?? Set((try? fm.contentsOfDirectory(atPath: dest.path)) ?? [])
+                for child in try fm.contentsOfDirectory(atPath: f.path).sorted() where child != ".DS_Store" {
+                    let name = Self.freeName(child, isDir: Self.isDir(f.appendingPathComponent(child)), taken: used)
+                    used.insert(name)
+                    pairs.append((from: f.appendingPathComponent(child), to: dest.appendingPathComponent(name)))
+                    names.append(name)
+                }
+                taken[dest.path] = used
+            }
+            let undo = try FileOp.group([.moves(pairs), .trash(folders)]).perform()
+            return (undo, names)
+        } done: { [weak self] (result: (FileOp, [String])) in
+            FileUndo.shared.record(result.0, title: String(localized: "Ungroup folder"))
+            if self?.isGathered == true { self?.onRefresh?() } else { self?.reloadSelecting(result.1) }
+        }
+    }
+
+    nonisolated private static func isDir(_ u: URL) -> Bool {
+        var d: ObjCBool = false
+        return FileManager.default.fileExists(atPath: u.path, isDirectory: &d) && d.boolValue
+    }
+
+    /// `name`, or "name 2.ext", "name 3.ext"… when it is taken.
+    nonisolated private static func freeName(_ name: String, isDir: Bool, taken: Set<String>) -> String {
+        guard taken.contains(name) else { return name }
+        let ns = name as NSString
+        let ext = isDir ? "" : ns.pathExtension
+        let stem = ext.isEmpty ? name : ns.deletingPathExtension
+        var n = 2
+        while true {
+            let candidate = ext.isEmpty ? "\(stem) \(n)" : "\(stem) \(n).\(ext)"
+            if !taken.contains(candidate) { return candidate }
+            n += 1
         }
     }
 
@@ -2132,7 +2200,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         if known.count == 1, let o = TrashBin.origin(of: known[0]) {
             back.title = String(localized: "Put Back to “\(o.deletingLastPathComponent().lastPathComponent)”")
         }
-        if known.isEmpty { back.toolTip = String(localized: "Moved to the Trash outside rustyfiles: Finder can put it back.") }
+        if known.isEmpty { back.toolTip = String(localized: "Moved to the Trash outside RustFilesPlus: Finder can put it back.") }
         b.add(String(localized: "Delete Immediately…"), "eraser") { [weak self] in self?.deleteImmediately(urls) }
         b.separator()
         b.add(String(localized: "Quick Look"), "eye", key: " ", mods: []) { [weak self] in self?.toggleQuickLook() }
@@ -2272,6 +2340,10 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         if urls.count == 1, urls[0].pathExtension.lowercased() == "torrent", HyperDownload.isInstalled, let here = url {
             b.add(String(localized: "Download with HyperDownload"), "download") { HyperDownload.download(.torrentFile(urls[0]), into: here) }
         }
+        // Krenaktron fork: Ungroup folder, for folders only
+        if !items.isEmpty, archive == nil, items.allSatisfy({ $0.isDir && !display.isPackage($0) }) {
+            b.add(String(localized: "Ungroup folder"), "ungroup") { [weak self] in self?.ungroupFolders() }
+        }
         b.sub(String(localized: "Tags"), "tag") { MenuActions.tagsMenu(urls, $0) }
         if archive == nil { b.sub(String(localized: "Scripts"), "scroll-text") { [weak self] m in self?.scriptsMenu(m) } }
         selectMenu(b)
@@ -2298,7 +2370,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
     }
 
     /// Extract ▸ for archive files: here, smartly, to a folder of its own, to a place chosen.
-    private func extractMenu(_ urls: [URL], _ m: MenuBuilder) {
+    func extractMenu(_ urls: [URL], _ m: MenuBuilder) {
         let run = { [weak self] (work: @escaping @Sendable () throws -> [String]) in
             self?.run(work) { names in
                 self?.reloadSelecting(names)

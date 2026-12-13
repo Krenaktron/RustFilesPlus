@@ -293,7 +293,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             NSApp.activate()
             let a = NSAlert()
             a.messageText = String(localized: "Torrents and magnet links are downloaded with HyperDownload")
-            a.informativeText = String(localized: "HyperDownload is a free add-on of rustyfiles. Install it in Settings › Add-ons, then open the link again.")
+            a.informativeText = String(localized: "HyperDownload is a free add-on of RustFilesPlus. Install it in Settings › Add-ons, then open the link again.")
             a.addButton(withTitle: String(localized: "Open Add-ons"))
             a.addButton(withTitle: String(localized: "Cancel"))
             if a.runModal() == .alertFirstButtonReturn {

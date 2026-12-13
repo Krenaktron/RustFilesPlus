@@ -206,6 +206,45 @@ enum Scripts {
         mkdir -p "01 Briefing" "02 Referências" "03 Trabalho/Fontes" "03 Trabalho/Imagens" "04 Exportações" "05 Entregue"
 
         """),
+        ("Criar estrutura/Projeto de motion (After Effects).sh", """
+        #!/bin/bash
+        # Descrição: pergunta cliente e projeto e cria AAAAMMDD_CLIENTE_PROJETO com a estrutura de motion design (After Effects, Premiere, 3D)
+        set -e
+        ask() { osascript -e "text returned of (display dialog \\"$1\\" default answer \\"$2\\" with title \\"Projeto de motion\\")" 2>/dev/null; }
+        client="$(ask "Cliente:" "CLIENTE")" || exit 0
+        project="$(ask "Nome do projeto:" "PROJETO")" || exit 0
+        [ -n "$client" ] && [ -n "$project" ] || exit 0
+        root="$(date +%Y%m%d)_${client}_${project}"
+        [ -e "$root" ] && { echo "Já existe: $root"; exit 1; }
+        today="$(date +%Y-%m-%d)"
+        mkdir -p "$root" && cd "$root"
+        mkdir -p 01_ADMIN_DOCS/{Brief,Schedule,Budget_Contracts,Script_Storyboard}
+        mkdir -p 02_REFERENCES/{Moodboard,Styleframes_LookDev,Motion_Timing}
+        mkdir -p 03_ASSETS/{01_CLIENT_PROVIDED,02_VECTOR_AI,03_RASTER_PSD,04_3D_RENDERS,05_FOOTAGE_STOCK,07_FONTS}
+        mkdir -p 03_ASSETS/06_AUDIO/{VO_Voiceover,Music,SFX}
+        mkdir -p 04_PROJECT_FILES/01_AFTER_EFFECTS/_AUTOSAVE 04_PROJECT_FILES/{02_PREMIERE,03_ILLUSTRATOR,04_3D}
+        mkdir -p 05_PRE_RENDERS "06_WIP_RENDERS/${today}_v01"
+        mkdir -p 07_FINAL_DELIVERABLES/{Master_ProRes,H264_Web,Clean_Textless}
+        note() { printf '%s\n' "$2" > "$1/_LEIA-ME.txt"; }
+        note 03_ASSETS/01_CLIENT_PROVIDED "Manual da marca, logos e arquivos brutos do cliente."
+        note 03_ASSETS/02_VECTOR_AI "Arquivos do Illustrator limpos, prontos para o After Effects."
+        note 03_ASSETS/03_RASTER_PSD "Arquivos do Photoshop em camadas, texturas e imagens."
+        note 03_ASSETS/04_3D_RENDERS "Sequências EXR/PNG do Cinema 4D, Blender etc."
+        note 03_ASSETS/05_FOOTAGE_STOCK "Vídeos brutos e de banco de imagens."
+        note 03_ASSETS/07_FONTS "Fontes do projeto: essenciais para arquivar e entregar."
+        note 04_PROJECT_FILES/01_AFTER_EFFECTS/_AUTOSAVE "Aponte o Auto-Save do After Effects para esta pasta."
+        note 04_PROJECT_FILES/02_PREMIERE "Montagem, edição ou mixagem final de áudio."
+        note 04_PROJECT_FILES/03_ILLUSTRATOR "Vetores de trabalho e rascunhos."
+        note 04_PROJECT_FILES/04_3D "Cenas 3D de trabalho."
+        note 05_PRE_RENDERS "Renders intermediários, pré-composições pesadas, proxies."
+        note 06_WIP_RENDERS "Versões para revisão do cliente (uma pasta por data e versão)."
+        note 07_FINAL_DELIVERABLES "Masters aprovados, prontos para entrega."
+        note 07_FINAL_DELIVERABLES/Master_ProRes "ProRes 422 HQ/4444 ou sem compressão."
+        note 07_FINAL_DELIVERABLES/H264_Web "Entregas comprimidas (16x9, 9x16, 1x1)."
+        note 07_FINAL_DELIVERABLES/Clean_Textless "Versões sem texto / com trilhas separadas."
+        echo "Criado: $root"
+
+        """),
         ("Criar estrutura/Pasta com a data de hoje.sh", """
         #!/bin/bash
         # Descrição: cria uma pasta com a data de hoje (2026-12-13), ou "2026-12-13 2" se já existir

@@ -11,7 +11,7 @@ enum Uninstall {
 
     static func ask() {
         let alert = NSAlert()
-        alert.messageText = String(localized: "Uninstall rustyfiles?")
+        alert.messageText = String(localized: "Uninstall RustFilesPlus?")
         alert.informativeText = String(localized: "The NTFS reading service is removed and the app goes to the Trash. Your scripts folder stays. macOS asks for your password when there is something of the system to remove.\n\nPermissions kept, a new install or an update finds them given. Reset, it asks for them again. Before deleting the settings, export a backup (Settings › Advanced).")
         let reset = NSButton(checkboxWithTitle: String(localized: "Reset the permissions in System Settings"), target: nil, action: nil)
         reset.state = .off
@@ -39,7 +39,7 @@ enum Uninstall {
         }
         if resetPermissions { root.append("/usr/bin/tccutil reset All \(bundleID)") }
         if !root.isEmpty {
-            guard NtfsDisks.shared.runAsAdmin(root.joined(separator: " ; "), failure: String(localized: "rustyfiles could not be uninstalled")) else { return }
+            guard NtfsDisks.shared.runAsAdmin(root.joined(separator: " ; "), failure: String(localized: "RustFilesPlus could not be uninstalled")) else { return }
         }
         // the account's own list of permissions (Desktop, notifications…)
         if resetPermissions {

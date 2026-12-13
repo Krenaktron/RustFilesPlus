@@ -32,7 +32,7 @@ enum AppIcon {
     static func pick() {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.image, .icns]
-        panel.message = String(localized: "Choose a picture for rustyfiles' icon in the Dock.")
+        panel.message = String(localized: "Choose a picture for RustFilesPlus' icon in the Dock.")
         guard panel.runModal() == .OK, let u = panel.url, NSImage(contentsOf: u) != nil else { return }
         try? FileManager.default.removeItem(at: file)
         guard (try? FileManager.default.copyItem(at: u, to: file)) != nil else { return NSSound.beep() }

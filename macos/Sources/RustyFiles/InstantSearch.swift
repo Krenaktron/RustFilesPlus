@@ -12,15 +12,17 @@ extension AppSettings {
         NotificationCenter.default.post(name: .rfSettingsChanged, object: nil, userInfo: ["key": key])
     }
 
-    /// The results follow the typing (off: Enter searches).
+    /// The results follow the typing (off: Enter or the Search button searches). Off by default
+    /// (decision of the owner, 2026-12-13): searching at every pause made the Mac build the
+    /// thumbnails of whole disks. Also the folder filter's.
     static var instantLive: Bool {
-        get { d.object(forKey: "instantLive") == nil ? true : d.bool(forKey: "instantLive") }
+        get { d.object(forKey: "instantLive") == nil ? false : d.bool(forKey: "instantLive") }
         set { put(newValue, "instantLive") }
     }
 
     /// How long typing must pause before the results follow it, in milliseconds.
     static var instantDelay: Int {
-        get { d.object(forKey: "instantDelay") == nil ? 300 : d.integer(forKey: "instantDelay") }
+        get { d.object(forKey: "instantDelay") == nil ? 4000 : d.integer(forKey: "instantDelay") }
         set { put(newValue, "instantDelay") }
     }
 
@@ -271,19 +273,19 @@ final class InstantDisksFlyout: NSViewController {
 
 extension SettingsContent {
     static func instantSearchRows() -> [SettingsRow] {
-        let delays = [0, 150, 300, 500, 800, 1200]
+        let delays = [0, 300, 500, 1000, 2000, 3000, 4000, 5000]
         var rows: [SettingsRow] = [
             .card(
                 title: String(localized: "Search as you type"),
-                detail: String(localized: "Off: the results come when Enter is pressed."), icon: "zap",
+                detail: String(localized: "Off: the results come with Enter or the Search button. Also for the folder filter."), icon: "zap",
                 control: .toggle(get: { AppSettings.instantLive }, set: { AppSettings.instantLive = $0 })),
             .card(
                 title: String(localized: "Wait after typing"),
                 detail: String(localized: "How long typing pauses before the results follow it. Longer is calmer while typing."), icon: "timer",
                 control: .choice(
-                    options: delays.map { (String($0), $0 == 0 ? String(localized: "No wait") : "\($0) ms") },
+                    options: delays.map { (String($0), $0 == 0 ? String(localized: "No wait") : $0 >= 1000 ? "\($0 / 1000) s" : "\($0) ms") },
                     get: { String(AppSettings.instantDelay) },
-                    set: { AppSettings.instantDelay = Int($0) ?? 300 })),
+                    set: { AppSettings.instantDelay = Int($0) ?? 4000 })),
             .card(
                 title: String(localized: "Recent searches"),
                 detail: String(localized: "Listed under the box while typing, and in its clock menu."), icon: "clock",

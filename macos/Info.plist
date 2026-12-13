@@ -5,7 +5,9 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>rustyfiles</string>
+	<string>RustFilesPlus</string>
+	<key>RFBaseVersion</key>
+	<string>__BASE_VERSION__</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>
@@ -157,7 +159,7 @@
 		<string>zh-Hant</string>
 	</array>
 	<key>CFBundleName</key>
-	<string>rustyfiles</string>
+	<string>RustFilesPlus</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds the Rust core, generates its Swift bindings, builds the Swift app and wraps it in
-# macos/build/rustyfiles.app (ad-hoc signed). Usage: macos/build.sh [debug|release]
+# macos/build/RustFilesPlus.app (Krenaktron fork: the app is RustFilesPlus). Usage: macos/build.sh [debug|release]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -43,15 +43,19 @@ swift build --package-path macos -c "$CONFIG" ${SWIFT_ARCH[@]+"${SWIFT_ARCH[@]}"
 BIN="$(swift build --package-path macos -c "$CONFIG" ${SWIFT_ARCH[@]+"${SWIFT_ARCH[@]}"} --show-bin-path)"
 
 echo "==> Bundle"
-VERSION="$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' Cargo.toml)"
-APP=macos/build/rustyfiles.app
+# Krenaktron fork: RustFilesPlus has a version of its own (macos/VERSION); the rustyfiles it is
+# based on keeps its own (Cargo.toml), shown in About
+BASE_VERSION="$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' Cargo.toml)"
+VERSION="$(cat macos/VERSION)"
+APP=macos/build/RustFilesPlus.app
+rm -rf macos/build/rustyfiles.app
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN/RustyFiles" "$APP/Contents/MacOS/RustyFiles"
 cp target/mac/release/rf-mft-helper "$APP/Contents/MacOS/rf-mft-helper"
 mkdir -p "$APP/Contents/Resources/ntfs-service"
 cp macos/ntfs-service/install.sh macos/ntfs-service/uninstall.sh "$APP/Contents/Resources/ntfs-service/"
-sed "s/__VERSION__/$VERSION/g" macos/Info.plist > "$APP/Contents/Info.plist"
+sed -e "s/__VERSION__/$VERSION/g" -e "s/__BASE_VERSION__/$BASE_VERSION/g" macos/Info.plist > "$APP/Contents/Info.plist"
 
 # The app icon, from the logo the Windows icon is made from (made again only when it changes).
 LOGO=crates/rf-app/assets/rustyfiles.svg

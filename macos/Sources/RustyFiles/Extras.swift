@@ -99,7 +99,7 @@ final class ExtrasMenu: NSObject, NSMenuItemValidation {
             (String(localized: "Install NTFS Reading Service…"), #selector(installNtfsService(_:))),
             (String(localized: "Read NTFS Disks Again"), #selector(rescanNtfs(_:))),
             (String(localized: "Remove NTFS Reading Service…"), #selector(removeNtfsService(_:))),
-            (String(localized: "Uninstall rustyfiles…"), #selector(uninstallApp(_:))),
+            (String(localized: "Uninstall RustFilesPlus…"), #selector(uninstallApp(_:))),
         ] {
             let i = NSMenuItem(title: title, action: action, keyEquivalent: "")
             i.target = shared

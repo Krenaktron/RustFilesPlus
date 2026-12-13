@@ -18,6 +18,14 @@ enum MainMenu {
         let window = windowMenu()
         bar.addItem(submenu(window))
         let help = NSMenu(title: String(localized: "Help"))
+        // Krenaktron fork: RustFilesPlus' guide and its changes, on its GitHub page
+        help.addItem(ClosureMenuItem(title: String(localized: "RustFilesPlus Guide")) {
+            NSWorkspace.shared.open(URL(string: "https://github.com/Krenaktron/RustFilesPlus#readme")!)
+        })
+        help.addItem(ClosureMenuItem(title: String(localized: "What RustFilesPlus Adds")) {
+            NSWorkspace.shared.open(URL(string: "https://github.com/Krenaktron/RustFilesPlus/blob/main/docs/FEATURES.md")!)
+        })
+        help.addItem(ClosureMenuItem(title: String(localized: "RustFilesPlus Releases")) { NSWorkspace.shared.open(Updater.releasesPage) })
         bar.addItem(submenu(help))
         if install {
             NSApp.windowsMenu = window
@@ -48,16 +56,16 @@ enum MainMenu {
 
     private static func appMenu() -> NSMenu {
         let m = NSMenu(title: "rustyfiles")
-        m.addItem(item(String(localized: "About rustyfiles"), #selector(NSApplication.orderFrontStandardAboutPanel(_:))))
+        m.addItem(item(String(localized: "About RustFilesPlus"), #selector(NSApplication.orderFrontStandardAboutPanel(_:))))
         m.addItem(item(String(localized: "Check for Updates…"), #selector(AppDelegate.checkForUpdates(_:))))
         m.addItem(.separator())
         m.addItem(item(String(localized: "Settings…"), #selector(W.openSettings(_:)), ","))
         m.addItem(.separator())
-        m.addItem(item(String(localized: "Hide rustyfiles"), #selector(NSApplication.hide(_:)), "h"))
+        m.addItem(item(String(localized: "Hide RustFilesPlus"), #selector(NSApplication.hide(_:)), "h"))
         m.addItem(item(String(localized: "Hide Others"), #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]))
         m.addItem(item(String(localized: "Show All"), #selector(NSApplication.unhideAllApplications(_:))))
         m.addItem(.separator())
-        m.addItem(item(String(localized: "Quit rustyfiles"), #selector(NSApplication.terminate(_:)), "q"))
+        m.addItem(item(String(localized: "Quit RustFilesPlus"), #selector(NSApplication.terminate(_:)), "q"))
         return m
     }
 

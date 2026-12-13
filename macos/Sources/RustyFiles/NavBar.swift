@@ -204,6 +204,9 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
     let clearButton = IconButton(icon: "x", size: NSSize(width: 24, height: 24), iconSize: 13, tooltip: String(localized: "Clear"))
     let recentButton = IconButton(icon: "clock", size: NSSize(width: 24, height: 24), iconSize: 13, tooltip: String(localized: "Recent searches"))
     let disksButton = IconButton(icon: "hard-drive", size: NSSize(width: 24, height: 24), iconSize: 13, tooltip: String(localized: "Disks searched"))
+    /// Krenaktron fork: the classic Search button at the end of the box (what Enter does).
+    let goButton = SearchGoButton(String(localized: "Search"))
+    private var filterTimer: DispatchWorkItem?
     private let suggestions = SuggestionList()
     /// The text Enter last searched (search as you type off): Enter again on it goes to the results.
     private var submitted: String?
@@ -253,12 +256,14 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
         clearButton.action = { [weak self] _ in self?.clearText() }
         recentButton.action = { [weak self] b in self?.showRecentMenu(from: b) }
         disksButton.action = { b in InstantDisksFlyout.show(from: b) }
+        goButton.isHidden = true
+        goButton.action = { [weak self] in self?.submitSearch(fromButton: true) }
         suggestions.onPick = { [weak self] q in self?.pickRecent(q) }
         suggestions.onRemove = { [weak self] q in
             RecentSearches.remove(q)
             self?.updateSuggestions()
         }
-        [breadcrumb, field, divider, commandButton, searchButton, instantButton, clearButton, recentButton, disksButton].forEach(addSubview)
+        [breadcrumb, field, divider, commandButton, searchButton, instantButton, clearButton, recentButton, disksButton, goButton].forEach(addSubview)
     }
 
     @available(*, unavailable)
@@ -283,6 +288,11 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
         breadcrumb.frame = content
         // the box's own buttons, right to left, at the end of the text
         var fieldRight = content.maxX
+        if !goButton.isHidden {
+            let w = goButton.intrinsicContentSize.width
+            goButton.frame = NSRect(x: fieldRight - w, y: (h - 22) / 2, width: w, height: 22)
+            fieldRight -= w + 4
+        }
         for b in [disksButton, recentButton, clearButton] where !b.isHidden {
             b.frame = NSRect(x: fieldRight - 24, y: (h - 24) / 2, width: 24, height: 24)
             fieldRight -= 24
@@ -291,12 +301,47 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
         field.frame = NSRect(x: content.minX + 4, y: (h - fh) / 2, width: max(fieldRight - content.minX - 8, 0), height: fh)
     }
 
+    /// Krenaktron fork: Enter in a search box, or its Search button.
+    private func submitSearch(fromButton: Bool) {
+        if mode == .instant {
+            // a recent search highlighted in the list under the box is taken
+            if !fromButton, let q = suggestions.highlighted {
+                pickRecent(q)
+                return
+            }
+            let text = field.stringValue
+            suggestions.hide()
+            if !fromButton && (AppSettings.instantLive || submitted == text) {
+                // Enter leaves the box for the list; typed faster than the wait, it searches first
+                if submitted != text { onInstantNow?(text) }
+                RecentSearches.add(text)
+                end()
+            } else {
+                // Enter (or the button) searches; Enter again goes to the results
+                submitted = text
+                RecentSearches.add(text)
+                onInstantNow?(text)
+            }
+        } else if mode == .filter {
+            // Enter in the filter searches the subfolders too (Location::Search)
+            filterTimer?.cancel()
+            let text = field.stringValue
+            guard !text.trimmingCharacters(in: .whitespaces).isEmpty else {
+                window?.makeFirstResponder(nil)
+                return
+            }
+            end()
+            onSearch?(text)
+        }
+    }
+
     /// Krenaktron fork: which of the box's own buttons show (× only with text in the box).
     private func updateFieldButtons() {
         let searching = mode == .instant || mode == .filter
         clearButton.isHidden = !searching || field.stringValue.isEmpty
         recentButton.isHidden = mode != .instant
         disksButton.isHidden = mode != .instant
+        goButton.isHidden = !searching
         needsLayout = true
     }
 
@@ -381,7 +426,9 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
             field.placeholderString = instantHint?()
             field.stringValue = instantQuery
         } else {
-            field.placeholderString = String(localized: "Filter by name · Enter searches subfolders")
+            field.placeholderString = AppSettings.instantLive
+                ? String(localized: "Filter by name · Enter searches subfolders")
+                : String(localized: "Name · Enter or Search looks in this folder and its subfolders")
             field.stringValue = ""
         }
         window?.makeFirstResponder(field)
@@ -422,7 +469,17 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
     }
 
     func controlTextDidChange(_ note: Notification) {
-        if mode == .filter { onFilter?(field.stringValue) }
+        // Krenaktron fork: the filter follows the typing only with Search as you type, after its wait
+        if mode == .filter, AppSettings.instantLive {
+            filterTimer?.cancel()
+            let text = field.stringValue
+            let work = DispatchWorkItem { [weak self] in
+                guard let self, self.mode == .filter else { return }
+                self.onFilter?(text)
+            }
+            filterTimer = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(max(AppSettings.instantDelay, 0)), execute: work)
+        }
         if mode == .instant {
             submitted = nil
             if AppSettings.instantLive { onInstant?(field.stringValue) }
@@ -438,34 +495,8 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
                 let text = field.stringValue
                 end()
                 onSubmitPath?(text)
-            } else if mode == .instant {
-                // Krenaktron fork: a recent search highlighted in the list under the box is taken
-                if let q = suggestions.highlighted {
-                    pickRecent(q)
-                    return true
-                }
-                let text = field.stringValue
-                suggestions.hide()
-                if AppSettings.instantLive || submitted == text {
-                    // Enter leaves the box for the list; typed faster than the wait, it searches first
-                    if submitted != text { onInstantNow?(text) }
-                    RecentSearches.add(text)
-                    end()
-                } else {
-                    // search as you type off: Enter searches; Enter again goes to the results
-                    submitted = text
-                    RecentSearches.add(text)
-                    onInstantNow?(text)
-                }
             } else {
-                // Enter in the filter searches the subfolders too (Location::Search)
-                let text = field.stringValue
-                guard !text.trimmingCharacters(in: .whitespaces).isEmpty else {
-                    window?.makeFirstResponder(nil)
-                    return true
-                }
-                end()
-                onSearch?(text)
+                submitSearch(fromButton: false)
             }
             return true
         case #selector(NSResponder.cancelOperation(_:)):
@@ -540,5 +571,40 @@ final class NavBarView: FlippedView {
 
     override func mouseDown(with event: NSEvent) {
         if event.clickCount == 2 { window?.performZoom(nil) } else { window?.performDrag(with: event) }
+    }
+}
+
+/// Krenaktron fork: the classic Search button inside the search box: 22 high, small radius,
+/// the accent colour, a short word.
+@MainActor
+final class SearchGoButton: HoverView {
+    let title: String
+    var action: (() -> Void)?
+    private var pressed = false { didSet { needsDisplay = true } }
+
+    init(_ title: String) {
+        self.title = title
+        super.init(frame: .zero)
+        toolTip = title + " (Enter)"
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    override var mouseDownCanMoveWindow: Bool { false }
+    override var intrinsicContentSize: NSSize { NSSize(width: Draw.textWidth(title, font: Metrics.textXsSemibold) + 20, height: 22) }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let p = Palette.of(self)
+        let path = NSBezierPath(roundedRect: bounds, xRadius: 3, yRadius: 3)
+        p.accent.withAlphaComponent(pressed ? 0.75 : hovered ? 0.9 : 1).setFill()
+        path.fill()
+        Draw.text(title, in: bounds, font: Metrics.textXsSemibold, color: p.accentText, align: .center)
+    }
+
+    override func mouseDown(with event: NSEvent) { pressed = true }
+    override func mouseUp(with event: NSEvent) {
+        pressed = false
+        if bounds.contains(convert(event.locationInWindow, from: nil)) { action?() }
     }
 }
