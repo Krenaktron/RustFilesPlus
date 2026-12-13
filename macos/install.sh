@@ -1,0 +1,39 @@
+#!/bin/bash
+# Krenaktron fork: makes macos/build/rustyfiles.dmg from the app build.sh made, and installs the app
+# from it in /Applications (replacing the copy there), so System Settings lists it under
+# Privacy & Security like any other app. Run after build.sh:
+#   bash macos/build.sh release && bash macos/install.sh
+# --dmg-only: makes the DMG and installs nothing.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+APP=macos/build/rustyfiles.app
+DMG=macos/build/rustyfiles.dmg
+DEST=/Applications/rustyfiles.app
+[ -d "$APP" ] || { echo "no $APP: run bash macos/build.sh release first" >&2; exit 1; }
+
+# The DMG: the app and a link to Applications, to drag it there (a compressed, read-only image).
+STAGE="$(mktemp -d)"
+trap 'rm -rf "$STAGE"' EXIT
+ditto "$APP" "$STAGE/rustyfiles.app"
+ln -s /Applications "$STAGE/Applications"
+rm -f "$DMG"
+hdiutil create -quiet -volname "rustyfiles" -srcfolder "$STAGE" -fs HFS+ -format UDZO "$DMG"
+echo "$DMG"
+[ "${1:-}" = "--dmg-only" ] && exit 0
+
+# Installs from the DMG: quits the app if it runs, replaces the copy in /Applications, opens it.
+osascript -e 'quit app id "com.rustyfiles.mac"' 2>/dev/null || true
+for _ in $(seq 1 20); do pgrep -f "rustyfiles.app/Contents/MacOS/RustyFiles" >/dev/null || break; sleep 0.5; done
+MNT="$(mktemp -d)"
+hdiutil attach -quiet -nobrowse -readonly -mountpoint "$MNT" "$DMG"
+rm -rf "$DEST"
+ditto "$MNT/rustyfiles.app" "$DEST"
+hdiutil detach -quiet "$MNT"
+rmdir "$MNT" 2>/dev/null || true
+# the build folder's copy out of Launch Services, so "Open with" and Settings show only this one
+/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -u "$PWD/$APP" 2>/dev/null || true
+/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$DEST"
+codesign --verify --strict "$DEST"
+open "$DEST"
+echo "$DEST"
