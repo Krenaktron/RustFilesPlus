@@ -1,7 +1,9 @@
 # RustFilesPlus (português)
 
 Um gerenciador de arquivos para macOS com **busca instantânea em discos NTFS** no estilo do
-*Everything*: em vez de percorrer as pastas, ele lê a **MFT** (a tabela de arquivos do NTFS).
+*Everything*: em vez de percorrer as pastas, ele lê a **MFT** (a tabela de arquivos do NTFS). Todo o
+conceito vem da experiência com o *Everything* (voidtools) no Windows, onde dois HDs, um SSD
+e dois NVMe são indexados em cerca de um minuto.
 
 O RustFilesPlus 1.0.0 é um **fork do [rustyfiles](https://github.com/gelenmedya/rustyfiles) 1.2.1**
 (commit `0b490c3`, 13/12/2026), de Özer Güzel (gelenmedya), licença MIT. Tudo do rustyfiles continua;
@@ -12,8 +14,10 @@ estado em que se encontra, sem garantia de qualquer tipo.
 
 ## Principais novidades
 
-- **Busca instantânea NTFS** (botão raio): todos os discos NTFS ligados, só leitura. Medido num HD de
-  6 TB por USB: varrer as pastas passou de 7 min 27 s sem terminar; ler a MFT e montar o índice leva
+- **Busca instantânea NTFS** (botão raio): todos os discos NTFS ligados, só leitura. Medido num Mac mini
+  (Apple M6, 32 GB, macOS 27.2.1) com um HD externo de 6 TB por USB (1.868.346 arquivos, 227.083
+  pastas, MFT de 2 GB): varrer as pastas, como o rustyfiles 1.2.1 faz no Mac, passou de 7 min 27 s
+  sem terminar (1.063.995 itens, cerca de metade); ler a MFT e montar o índice leva
   ~16 s; com o índice guardado no Mac, a busca fica pronta em ~0,1 s ao ligar o disco; cada busca
   leva de 5 a 70 ms.
 - **Busca com Enter ou botão Buscar** por padrão. Buscar enquanto digita é opcional, com espera de 4 s.

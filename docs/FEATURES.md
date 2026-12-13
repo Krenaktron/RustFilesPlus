@@ -25,9 +25,9 @@ Code written for the fork is marked with the comment `Krenaktron fork`.
   in the box.
 - The **address bar** shows "Search: …" followed by the selected result's path, each part clickable.
 
-| 6 TB NTFS disk over USB, 1.87 million files | Time |
+| Mac mini (Apple M6, 32 GB, macOS 27.2.1), 6 TB NTFS hard drive over USB, 1.87 million files | Time |
 | --- | --- |
-| Folder walk (`find`) | over 7 min 27 s (stopped) |
+| Folder walk (`find`, the original rustyfiles 1.2.1 method on the Mac) | over 7 min 27 s (stopped at 1,063,995 items) |
 | MFT read + index | about 16 s |
 | Index from the Mac's cache | about 0.1 s |
 | A search | 5 to 70 ms |

@@ -44,13 +44,21 @@ search is a lookup, not a journey. The files are never opened, never moved, neve
 
 ## Why
 
-Because waiting is the most expensive thing in creative work. One real disk, one real Mac:
+Because waiting is the most expensive thing in creative work. The whole idea comes from years of
+using *Everything* (voidtools) on Windows, where two hard drives, an SSD and two NVMe drives are
+indexed in about a minute because it reads the MFT. On the Mac, the same NTFS drives meant minutes
+of waiting for every search. The original rustyfiles 1.2.1 already read the MFT on Windows, but on
+the Mac it walked the folders, like Finder; RustFilesPlus brings the MFT reader to the Mac.
 
-| Mac mini (Apple silicon), 6 TB NTFS disk over USB, 1.87 M files, 227 k folders | Time |
+Measured on a Mac mini (Apple M6, 12 cores, 32 GB, macOS 27.2.1) with an external 6 TB NTFS hard
+drive over USB (about 112 MB/s), 5.6 TB in use, 1,868,346 files and 227,083 folders, MFT of 2 GB:
+
+| Before and after | Time |
 | --- | --- |
-| Walking the folders with `find` | over 7 min 27 s (stopped) |
-| Reading the MFT (2 GB) and building the index | about 16 s |
+| Before: walking the folders (rustyfiles 1.2.1's method on the Mac, timed with `find`) | over 7 min 27 s, stopped at 1,063,995 items (about half) |
+| After: reading the MFT (2 GB) and building the index | about 16 s |
 | Opening the index kept on the Mac (next launches, disk reconnected) | about 0.1 s |
+| A search (typical range) | 5 to 70 ms |
 | A search (".psd" over two disks, 12,290 results) | 18 ms |
 | Everything (`*`, 2,034,518 items, sorted) | 0.31 s |
 
