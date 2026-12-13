@@ -503,8 +503,13 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
         omni.onSearch = { [weak self] text in self?.runSearch(text) }
         // Krenaktron fork: the instant search (NtfsDisks.swift)
         omni.onInstant = { [weak self] text in self?.runInstant(text) }
+        omni.onInstantNow = { [weak self] text in
+            self?.instantTimer?.cancel()
+            self?.showInstant(text)
+        }
         omni.instantHint = { NtfsDisks.shared.hint }
         NotificationCenter.default.addObserver(self, selector: #selector(ntfsIndexChanged), name: .rfNtfsIndexChanged, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(instantSettingsChanged(_:)), name: .rfSettingsChanged, object: nil)
         omni.onFilter = { [weak self] text in
             self?.list.filter = text
             self?.list.commandBar.filter.isOn = !text.isEmpty
@@ -737,7 +742,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
         if t === tab {
             watch()
             updateChrome()
-            l.focus()
+            // Krenaktron fork: results arriving while the search box is typed in leave the keyboard there
+            if !(t.instantQuery != nil && navBar.omnibar.mode == .instant) { l.focus() }
         } else {
             // the other pane went elsewhere: its watch follows it
             watch()
@@ -1204,7 +1210,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
         instantTimer?.cancel()
         let work = DispatchWorkItem { [weak self] in self?.showInstant(text) }
         instantTimer = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12, execute: work)
+        // Settings › Instant search › Wait after typing
+        DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(max(AppSettings.instantDelay, 0)), execute: work)
     }
 
     private func showInstant(_ text: String) {
@@ -1230,12 +1237,14 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
         t.search?.cancel()
         t.search = nil
         let pl = listFor(t) ?? list
-        let (column, ascending, first, hidden) = (pl.sortKey.sort, pl.ascending, pl.foldersFirst, pl.showHidden)
+        // system and hidden files, and what is left out, as Settings › Instant search says
+        let (column, ascending, first, hidden) = (pl.sortKey.sort, pl.ascending, pl.foldersFirst, AppSettings.instantShowSystem)
+        let excluded = AppSettings.instantExcluded
         let indexes = NtfsDisks.shared.ready
         let label = t.url.absoluteString
         Task.detached(priority: .userInitiated) {
             let t0 = Date()
-            let f = ntfsSearch(indexes: indexes, query: q, under: nil, label: label, column: column, ascending: ascending, foldersFirst: first, showHidden: hidden)
+            let f = ntfsSearch(indexes: indexes, query: q, under: nil, label: label, column: column, ascending: ascending, foldersFirst: first, showHidden: hidden, excluded: excluded)
             let ms = Date().timeIntervalSince(t0) * 1000
             await MainActor.run { [weak self] in
                 guard let self, t.loadID == id else { return }
@@ -1250,6 +1259,13 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
                 }
             }
         }
+    }
+
+    /// Settings › Instant search changed what is searched: the results shown follow.
+    @objc private func instantSettingsChanged(_ note: Notification) {
+        let key = AppSettings.changedKey(note)
+        guard ["instantShowSystem", "instantExcluded", "instantDisabledDisks", "import"].contains(key) else { return }
+        for t in tabs.flatMap({ [$0] + ($0.right.map { [$0] } ?? []) }) where t.instantQuery != nil { load(t) }
     }
 
     /// A disk was read or removed: the box says so, and results shown are searched again.

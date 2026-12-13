@@ -151,3 +151,5 @@ circle-play
 file-down
 magnet
 circle-check
+timer
+folder-x

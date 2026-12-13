@@ -26,6 +26,8 @@ final class NtfsDisks {
     struct Disk {
         let mount: URL
         let device: String
+        /// The volume's UUID: what Settings and the kept index know the disk by.
+        var uuid: String? = nil
         var state: State
         /// Searchable from the index kept on the Mac while the MFT is read again.
         var updating = false
@@ -66,12 +68,53 @@ final class NtfsDisks {
         scan()
     }
 
-    /// Indexes every NTFS disk not indexed yet. Without the service only the indexes kept on the Mac are there.
+    /// Indexes every NTFS disk not indexed yet (and not left out in Settings). Without the service
+    /// only the indexes kept on the Mac are there.
     func scan() {
-        for (mount, device) in Self.ntfsVolumes() where disks[mount.path] == nil {
+        var known = AppSettings.instantKnownDisks
+        let disabled = Set(AppSettings.instantDisabledDisks)
+        for (mount, device) in Self.ntfsVolumes() {
+            let uuid = Self.uuid(of: mount)
+            if let uuid, known[uuid] != mount.lastPathComponent { known[uuid] = mount.lastPathComponent }
+            guard disks[mount.path] == nil, !(uuid.map(disabled.contains) ?? false) else { continue }
             read(mount, device, fresh: serviceInstalled)
         }
+        if known != AppSettings.instantKnownDisks { AppSettings.instantKnownDisks = known }
         NotificationCenter.default.post(name: .rfNtfsIndexChanged, object: nil)
+    }
+
+    nonisolated static func uuid(of mount: URL) -> String? {
+        try? mount.resourceValues(forKeys: [.volumeUUIDStringKey]).volumeUUIDString
+    }
+
+    /// A disk taken into the instant search or left out of it (Settings, or the disk button in the box).
+    /// Left out, its index leaves memory; taken in, it is read (from the index kept on the Mac first).
+    func setEnabled(_ uuid: String, _ on: Bool) {
+        var off = AppSettings.instantDisabledDisks.filter { $0 != uuid }
+        if !on { off.append(uuid) }
+        AppSettings.instantDisabledDisks = off
+        if on {
+            scan()
+        } else {
+            for (path, d) in disks where d.uuid == uuid { disks.removeValue(forKey: path) }
+            NotificationCenter.default.post(name: .rfNtfsIndexChanged, object: nil)
+        }
+    }
+
+    struct KnownDisk {
+        let uuid: String
+        let name: String
+        let connected: Bool
+        let enabled: Bool
+    }
+
+    /// Every NTFS disk seen, connected ones first, by name.
+    static var knownDisks: [KnownDisk] {
+        let connected = Set(shared.disks.values.compactMap(\.uuid)).union(ntfsVolumes().compactMap { uuid(of: $0.0) })
+        let off = Set(AppSettings.instantDisabledDisks)
+        return AppSettings.instantKnownDisks
+            .map { KnownDisk(uuid: $0.key, name: $0.value, connected: connected.contains($0.key), enabled: !off.contains($0.key)) }
+            .sorted { ($0.connected ? 0 : 1, $0.name.lowercased()) < ($1.connected ? 0 : 1, $1.name.lowercased()) }
     }
 
     /// Reads every disk again (Extras › Read NTFS Disks Again).
@@ -95,7 +138,7 @@ final class NtfsDisks {
     /// once; then the MFT is read again (seconds: the disk may have changed on another computer)
     /// and that index replaces it and is kept in its turn.
     private func read(_ mount: URL, _ device: String, fresh: Bool) {
-        let disk = Disk(mount: mount, device: device, state: .reading)
+        let disk = Disk(mount: mount, device: device, uuid: Self.uuid(of: mount), state: .reading)
         disks[mount.path] = disk
         let (path, dev, token) = (mount.path, device, disk.token)
         let kept = Self.keptIndex(for: mount)

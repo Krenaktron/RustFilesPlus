@@ -200,6 +200,13 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
     let searchButton = IconButton(icon: "search", size: NSSize(width: 28, height: 28), iconSize: 15, tooltip: String(localized: "Filter this folder"))
     /// Krenaktron fork: the instant search of every NTFS disk, from their MFT.
     let instantButton = IconButton(icon: "zap", size: NSSize(width: 28, height: 28), iconSize: 15, tooltip: String(localized: "Instant search of NTFS disks"))
+    /// Krenaktron fork: inside the box while searching: clears it; the recent searches; the disks searched.
+    let clearButton = IconButton(icon: "x", size: NSSize(width: 24, height: 24), iconSize: 13, tooltip: String(localized: "Clear"))
+    let recentButton = IconButton(icon: "clock", size: NSSize(width: 24, height: 24), iconSize: 13, tooltip: String(localized: "Recent searches"))
+    let disksButton = IconButton(icon: "hard-drive", size: NSSize(width: 24, height: 24), iconSize: 13, tooltip: String(localized: "Disks searched"))
+    private let suggestions = SuggestionList()
+    /// The text Enter last searched (search as you type off): Enter again on it goes to the results.
+    private var submitted: String?
     private let divider = Divider()
 
     private(set) var mode: Mode = .breadcrumb
@@ -210,6 +217,8 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
     var onSearch: ((String) -> Void)?
     /// Krenaktron fork: each change of the instant search's text.
     var onInstant: ((String) -> Void)?
+    /// Krenaktron fork: Enter, a recent search picked, the box cleared: searched at once, without the wait.
+    var onInstantNow: ((String) -> Void)?
     /// Krenaktron fork: the instant search's box text (what it searches, or why it cannot yet).
     var instantHint: (() -> String)?
 
@@ -237,7 +246,19 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
             self.mode == .filter ? self.end() : self.begin(.filter)
         }
         breadcrumb.onEmptyClick = { [weak self] in self?.begin(.path) }
-        [breadcrumb, field, divider, commandButton, searchButton, instantButton].forEach(addSubview)
+        for b in [clearButton, recentButton, disksButton] {
+            b.tint = { $0.textSecondary }
+            b.isHidden = true
+        }
+        clearButton.action = { [weak self] _ in self?.clearText() }
+        recentButton.action = { [weak self] b in self?.showRecentMenu(from: b) }
+        disksButton.action = { b in InstantDisksFlyout.show(from: b) }
+        suggestions.onPick = { [weak self] q in self?.pickRecent(q) }
+        suggestions.onRemove = { [weak self] q in
+            RecentSearches.remove(q)
+            self?.updateSuggestions()
+        }
+        [breadcrumb, field, divider, commandButton, searchButton, instantButton, clearButton, recentButton, disksButton].forEach(addSubview)
     }
 
     @available(*, unavailable)
@@ -260,8 +281,71 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
         right -= 1 + 4 + 4
         let content = NSRect(x: 8, y: 0, width: max(right - 8, 0), height: h)
         breadcrumb.frame = content
+        // the box's own buttons, right to left, at the end of the text
+        var fieldRight = content.maxX
+        for b in [disksButton, recentButton, clearButton] where !b.isHidden {
+            b.frame = NSRect(x: fieldRight - 24, y: (h - 24) / 2, width: 24, height: 24)
+            fieldRight -= 24
+        }
         let fh: CGFloat = 20
-        field.frame = NSRect(x: content.minX + 4, y: (h - fh) / 2, width: content.width - 4, height: fh)
+        field.frame = NSRect(x: content.minX + 4, y: (h - fh) / 2, width: max(fieldRight - content.minX - 8, 0), height: fh)
+    }
+
+    /// Krenaktron fork: which of the box's own buttons show (× only with text in the box).
+    private func updateFieldButtons() {
+        let searching = mode == .instant || mode == .filter
+        clearButton.isHidden = !searching || field.stringValue.isEmpty
+        recentButton.isHidden = mode != .instant
+        disksButton.isHidden = mode != .instant
+        needsLayout = true
+    }
+
+    private func clearText() {
+        field.stringValue = ""
+        submitted = nil
+        suggestions.hide()
+        if mode == .filter { onFilter?("") }
+        if mode == .instant { onInstantNow?("") }
+        window?.makeFirstResponder(field)
+        updateFieldButtons()
+    }
+
+    private func pickRecent(_ q: String) {
+        if mode != .instant { begin(.instant) }
+        field.stringValue = q
+        field.currentEditor()?.selectedRange = NSRange(location: (q as NSString).length, length: 0)
+        suggestions.hide()
+        submitted = q
+        RecentSearches.add(q)
+        onInstantNow?(q)
+        updateFieldButtons()
+    }
+
+    private func showRecentMenu(from b: IconButton) {
+        let menu = NSMenu()
+        let recent = AppSettings.instantRecent
+        if recent.isEmpty {
+            let none = NSMenuItem(title: String(localized: "No recent searches"), action: nil, keyEquivalent: "")
+            none.isEnabled = false
+            menu.addItem(none)
+        }
+        for q in recent {
+            menu.addItem(ClosureMenuItem(title: q) { [weak self] in self?.pickRecent(q) })
+        }
+        if !recent.isEmpty {
+            menu.addItem(.separator())
+            menu.addItem(ClosureMenuItem(title: String(localized: "Clear recent searches")) { AppSettings.instantRecent = [] })
+        }
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: b.bounds.height + 4), in: b)
+    }
+
+    /// The recent searches holding the typed text, under the box (only while typing in it).
+    private func updateSuggestions() {
+        let t = field.stringValue
+        guard mode == .instant, !t.trimmingCharacters(in: .whitespaces).isEmpty, window?.firstResponder === field.currentEditor() else {
+            return suggestions.hide()
+        }
+        suggestions.show(RecentSearches.matching(t), under: self)
     }
 
     override func draw(_ dirtyRect: NSRect) {
@@ -287,6 +371,8 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
         searchButton.isOn = m == .filter
         commandButton.isOn = m == .path
         instantButton.isOn = m == .instant
+        submitted = nil
+        defer { updateFieldButtons() }
         if m == .path {
             field.placeholderString = nil
             field.stringValue = currentPath
@@ -314,6 +400,10 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
     /// Back to the breadcrumb (a filter is cleared).
     func end() {
         if mode == .filter { onFilter?("") }
+        // Krenaktron fork: a search left is kept among the recent ones
+        if mode == .instant { RecentSearches.add(field.stringValue) }
+        suggestions.hide()
+        defer { updateFieldButtons() }
         mode = .breadcrumb
         field.isHidden = true
         breadcrumb.isHidden = false
@@ -333,7 +423,12 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
 
     func controlTextDidChange(_ note: Notification) {
         if mode == .filter { onFilter?(field.stringValue) }
-        if mode == .instant { onInstant?(field.stringValue) }
+        if mode == .instant {
+            submitted = nil
+            if AppSettings.instantLive { onInstant?(field.stringValue) }
+            updateSuggestions()
+        }
+        updateFieldButtons()
     }
 
     func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
@@ -344,8 +439,22 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
                 end()
                 onSubmitPath?(text)
             } else if mode == .instant {
-                // the results are there already: Enter only leaves the box for the list
-                end()
+                // Krenaktron fork: a recent search highlighted in the list under the box is taken
+                if let q = suggestions.highlighted {
+                    pickRecent(q)
+                    return true
+                }
+                let text = field.stringValue
+                suggestions.hide()
+                if AppSettings.instantLive || submitted == text {
+                    // the results are there already: Enter leaves the box for the list
+                    end()
+                } else {
+                    // search as you type off: Enter searches; Enter again goes to the results
+                    submitted = text
+                    RecentSearches.add(text)
+                    onInstantNow?(text)
+                }
             } else {
                 // Enter in the filter searches the subfolders too (Location::Search)
                 let text = field.stringValue
@@ -358,7 +467,18 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
             }
             return true
         case #selector(NSResponder.cancelOperation(_:)):
+            // Krenaktron fork: Esc closes the list of recent searches first
+            if suggestions.isShown {
+                suggestions.hide()
+                return true
+            }
             end()
+            return true
+        case #selector(NSResponder.moveDown(_:)) where mode == .instant && suggestions.isShown:
+            suggestions.move(1)
+            return true
+        case #selector(NSResponder.moveUp(_:)) where mode == .instant && suggestions.isShown:
+            suggestions.move(-1)
             return true
         default:
             return false
@@ -367,6 +487,11 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
 
     func controlTextDidEndEditing(_ note: Notification) {
         if mode == .path { end() }
+        // Krenaktron fork: the list under the box goes with the typing; the search is kept among the recent ones
+        if mode == .instant {
+            suggestions.hide()
+            RecentSearches.add(field.stringValue)
+        }
     }
 }
 

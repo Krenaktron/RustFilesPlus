@@ -58,6 +58,78 @@ pub struct NtfsIndex {
     dir_hidden: Vec<bool>,
     files: u64,
     folders: u64,
+    /// The folders left out by the last exclusion list asked for (worked out once, not at every letter typed).
+    excluded: std::sync::Mutex<Option<(Vec<String>, Arc<Vec<bool>>)>>,
+}
+
+/// Krenaktron fork: what the instant search leaves out (Settings › Instant search › Excluded). An entry starting with "/" or "~"
+/// is a folder or file and all that is in it; any other is a name, with * and ?, matched against every file and folder name
+/// ("node_modules", "*.tmp", "$RECYCLE.BIN"), case ignored.
+pub(crate) struct Exclusions {
+    paths: Vec<String>,
+    names: Vec<Vec<char>>,
+}
+
+impl Exclusions {
+    pub(crate) fn parse(list: &[String]) -> Exclusions {
+        let home = std::env::var("HOME").unwrap_or_default();
+        let mut x = Exclusions { paths: Vec::new(), names: Vec::new() };
+        for raw in list {
+            let t = raw.trim();
+            if t.is_empty() {
+                continue;
+            }
+            if let Some(rest) = t.strip_prefix('~') {
+                x.paths.push(format!("{home}{rest}").trim_end_matches('/').to_string());
+            } else if t.starts_with('/') {
+                x.paths.push(t.trim_end_matches('/').to_string());
+            } else {
+                x.names.push(t.to_lowercase().chars().collect());
+            }
+        }
+        x
+    }
+
+    fn is_empty(&self) -> bool {
+        self.paths.is_empty() && self.names.is_empty()
+    }
+
+    fn path_out(&self, path: &str) -> bool {
+        self.paths.iter().any(|p| path == p || (path.starts_with(p.as_str()) && path.as_bytes().get(p.len()) == Some(&b'/')))
+    }
+
+    fn name_out(&self, name: &str) -> bool {
+        if self.names.is_empty() {
+            return false;
+        }
+        let n: Vec<char> = name.to_lowercase().chars().collect();
+        self.names.iter().any(|g| glob(g, &n))
+    }
+}
+
+/// `*` any run of characters, `?` one; both sides already lowercased.
+fn glob(p: &[char], s: &[char]) -> bool {
+    let (mut i, mut j) = (0, 0);
+    let mut star: Option<(usize, usize)> = None;
+    while j < s.len() {
+        if i < p.len() && (p[i] == '?' || p[i] == s[j]) {
+            i += 1;
+            j += 1;
+        } else if i < p.len() && p[i] == '*' {
+            star = Some((i, j));
+            i += 1;
+        } else if let Some((si, sj)) = star {
+            i = si + 1;
+            j = sj + 1;
+            star = Some((si, sj + 1));
+        } else {
+            return false;
+        }
+    }
+    while i < p.len() && p[i] == '*' {
+        i += 1;
+    }
+    i == p.len()
 }
 
 fn hidden(name: &str, attributes: u32) -> bool {
@@ -135,11 +207,40 @@ impl NtfsIndex {
                 }
             }
         }
-        NtfsIndex { mount, table, dir_paths, dir_hidden, files, folders }
+        NtfsIndex { mount, table, dir_paths, dir_hidden, files, folders, excluded: Default::default() }
+    }
+
+    /// Which folders `x` leaves out, by record number: the folder itself or any folder above it (within the disk) excluded.
+    fn excluded_dirs(&self, list: &[String], x: &Exclusions) -> Arc<Vec<bool>> {
+        let mut kept = self.excluded.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some((l, v)) = kept.as_ref() {
+            if l.as_slice() == list {
+                return v.clone();
+            }
+        }
+        let root = self.mount.display().to_string();
+        let v: Vec<bool> = self
+            .dir_paths
+            .par_iter()
+            .map(|p| {
+                let Some(p) = p else { return false };
+                x.path_out(p) || p.get(root.len()..).is_some_and(|inside| inside.split('/').any(|c| !c.is_empty() && x.name_out(c)))
+            })
+            .collect();
+        let v = Arc::new(v);
+        *kept = Some((list.to_vec(), v.clone()));
+        v
     }
 
     /// The hits for `q` (each with the folder it is in), under `under` when given.
     fn hits(&self, q: &NameQuery, under: Option<&str>, include_hidden: bool) -> Vec<(PathBuf, Entry)> {
+        self.hits_excluding(q, under, include_hidden, &[])
+    }
+
+    /// The same without what `excluded` leaves out (see [`Exclusions`]).
+    fn hits_excluding(&self, q: &NameQuery, under: Option<&str>, include_hidden: bool, excluded: &[String]) -> Vec<(PathBuf, Entry)> {
+        let x = Exclusions::parse(excluded);
+        let out = if x.is_empty() { Arc::new(Vec::new()) } else { self.excluded_dirs(excluded, &x) };
         let t = &self.table;
         let mut found: Vec<(PathBuf, Entry)> = t
             .links
@@ -161,6 +262,13 @@ impl NtfsIndex {
                 }
                 let dir = self.dir_paths.get(l.parent as usize)?.as_ref()?;
                 if !include_hidden && self.dir_hidden[l.parent as usize] {
+                    return None;
+                }
+                if !x.is_empty()
+                    && (out.get(l.parent as usize).copied().unwrap_or(false)
+                        || x.name_out(name)
+                        || (!x.paths.is_empty() && x.path_out(&format!("{dir}/{name}"))))
+                {
                     return None;
                 }
                 if let Some(u) = under {
@@ -262,7 +370,7 @@ impl NtfsIndex {
 #[uniffi::export]
 pub fn ntfs_search(
     indexes: Vec<Arc<NtfsIndex>>, query: String, under: Option<String>, label: String, column: SortColumn, ascending: bool,
-    folders_first: bool, show_hidden: bool,
+    folders_first: bool, show_hidden: bool, excluded: Vec<String>,
 ) -> Arc<Folder> {
     let q = NameQuery::parse(&query);
     let mut homes = Vec::new();
@@ -270,7 +378,7 @@ pub fn ntfs_search(
     if !q.is_empty() {
         let under = under.as_deref().map(|u| u.trim_end_matches('/'));
         for ix in &indexes {
-            for (home, e) in ix.hits(&q, under, show_hidden) {
+            for (home, e) in ix.hits_excluding(&q, under, show_hidden, &excluded) {
                 if entries.len() >= MAX_HITS {
                     break;
                 }
@@ -377,6 +485,17 @@ mod stream_tests {
         assert_eq!(a, b);
         let c: Vec<_> = again.hits(&q, None, true).into_iter().map(|(d, e)| d.join(&*e.name)).collect();
         assert_eq!(b, c);
+        // exclusions: a name anywhere, a folder by its path
+        let t3 = std::time::Instant::now();
+        let ex = vec!["*.psd".to_string(), "/Volumes/TEST/$RECYCLE.BIN".to_string()];
+        let left = again.hits_excluding(&q, None, true, &ex);
+        eprintln!("excluding {ex:?}: {} of {} left in {:?}", left.len(), c.len(), t3.elapsed());
+        assert!(left.iter().all(|(d, e)| !e.name.to_lowercase().ends_with(".psd") && !d.starts_with("/Volumes/TEST/$RECYCLE.BIN")));
+        let psd = NameQuery::parse(".psd");
+        let all = again.hits(&psd, None, true).len();
+        let rest = again.hits_excluding(&psd, None, true, &ex);
+        eprintln!(".psd: {all} found, {} once excluded (\".psd\" inside the name)", rest.len());
+        assert!(all > rest.len() && rest.iter().all(|(_, e)| !e.name.to_lowercase().ends_with(".psd")));
         let _ = std::fs::remove_file(&image_path);
     }
 }
@@ -401,5 +520,20 @@ mod service_tests {
             let hits = index.hits(&q, None, false).len();
             eprintln!("{mount}: {} files, {} folders, read in {read:?}; .psd: {hits} in {:?}", index.files(), index.folders(), t1.elapsed());
         }
+    }
+}
+
+#[cfg(test)]
+mod exclusion_tests {
+    use super::*;
+
+    #[test]
+    fn names_and_paths_are_excluded() {
+        let x = Exclusions::parse(&["node_modules".into(), "*.TMP".into(), "/Volumes/A/Old/".into(), "  ".into(), "a?c".into()]);
+        assert!(x.name_out("node_modules") && x.name_out("NODE_MODULES"));
+        assert!(x.name_out("x.tmp") && !x.name_out("x.tmpl"));
+        assert!(x.name_out("abc") && !x.name_out("abbc"));
+        assert!(x.path_out("/Volumes/A/Old") && x.path_out("/Volumes/A/Old/b.txt") && !x.path_out("/Volumes/A/Older"));
+        assert!(glob(&['*'], &[]) && glob(&"*a*b".chars().collect::<Vec<_>>(), &"xxaxxb".chars().collect::<Vec<_>>()));
     }
 }

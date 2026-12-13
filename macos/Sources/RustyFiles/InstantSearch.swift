@@ -1,0 +1,370 @@
+import AppKit
+
+// Krenaktron fork: the instant search's settings (Settings › Instant search), its recent
+// searches, the list of them under the search box and the quick choice of disks. Everything is
+// kept in the app's defaults with the other settings, so Settings › Advanced › Export takes it.
+
+extension AppSettings {
+    private static var d: UserDefaults { .standard }
+
+    private static func put(_ value: Any?, _ key: String) {
+        if let value { d.set(value, forKey: key) } else { d.removeObject(forKey: key) }
+        NotificationCenter.default.post(name: .rfSettingsChanged, object: nil, userInfo: ["key": key])
+    }
+
+    /// The results follow the typing (off: Enter searches).
+    static var instantLive: Bool {
+        get { d.object(forKey: "instantLive") == nil ? true : d.bool(forKey: "instantLive") }
+        set { put(newValue, "instantLive") }
+    }
+
+    /// How long typing must pause before the results follow it, in milliseconds.
+    static var instantDelay: Int {
+        get { d.object(forKey: "instantDelay") == nil ? 300 : d.integer(forKey: "instantDelay") }
+        set { put(newValue, "instantDelay") }
+    }
+
+    /// System and hidden files ($RECYCLE.BIN, System Volume Information, names starting with a dot) are searched too.
+    static var instantShowSystem: Bool {
+        get { d.bool(forKey: "instantShowSystem") }
+        set { put(newValue, "instantShowSystem") }
+    }
+
+    /// What the instant search leaves out: folders or files by path ("/Volumes/X/Old", "~/…"), or names with * and ?.
+    static var instantExcluded: [String] {
+        get { d.stringArray(forKey: "instantExcluded") ?? [] }
+        set { put(newValue, "instantExcluded") }
+    }
+
+    /// The disks left out of the instant search (by volume UUID): a disk connected for the first time is searched.
+    static var instantDisabledDisks: [String] {
+        get { d.stringArray(forKey: "instantDisabledDisks") ?? [] }
+        set { put(newValue, "instantDisabledDisks") }
+    }
+
+    /// Every NTFS disk seen, volume UUID → name, so Settings lists the ones not connected now too.
+    static var instantKnownDisks: [String: String] {
+        get { d.dictionary(forKey: "instantKnownDisks") as? [String: String] ?? [:] }
+        set { put(newValue, "instantKnownDisks") }
+    }
+
+    /// The last searches, newest first.
+    static var instantRecent: [String] {
+        get { d.stringArray(forKey: "instantRecent") ?? [] }
+        set { put(newValue, "instantRecent") }
+    }
+}
+
+@MainActor
+enum RecentSearches {
+    static let most = 30
+
+    static func add(_ query: String) {
+        let q = query.trimmingCharacters(in: .whitespaces)
+        guard !q.isEmpty else { return }
+        var list = AppSettings.instantRecent.filter { $0.caseInsensitiveCompare(q) != .orderedSame }
+        list.insert(q, at: 0)
+        AppSettings.instantRecent = Array(list.prefix(most))
+    }
+
+    static func remove(_ query: String) {
+        AppSettings.instantRecent = AppSettings.instantRecent.filter { $0 != query }
+    }
+
+    /// The recent searches that hold what is typed (all of them for an empty box), the typed text itself left out.
+    static func matching(_ text: String) -> [String] {
+        let t = text.trimmingCharacters(in: .whitespaces)
+        let all = AppSettings.instantRecent
+        guard !t.isEmpty else { return all }
+        return all.filter { $0.localizedCaseInsensitiveContains(t) && $0.caseInsensitiveCompare(t) != .orderedSame }
+    }
+}
+
+// MARK: - the list of recent searches under the box
+
+/// A list hanging under the search box while it is typed in: the recent searches holding the
+/// text. It never takes the keyboard (the box keeps it): ↑ ↓ move in it, Enter picks, Esc closes.
+@MainActor
+final class SuggestionList: NSObject {
+    private var window: NSPanel?
+    private let view = SuggestionView()
+    private(set) var items: [String] = []
+    var onPick: ((String) -> Void)?
+    var onRemove: ((String) -> Void)?
+
+    var isShown: Bool { window?.isVisible == true }
+    var highlighted: String? { view.highlighted.flatMap { items.indices.contains($0) ? items[$0] : nil } }
+
+    func show(_ items: [String], under anchor: NSView) {
+        self.items = Array(items.prefix(10))
+        guard !self.items.isEmpty, let parent = anchor.window else { return hide() }
+        let w = window ?? makeWindow()
+        view.items = self.items
+        view.highlighted = nil
+        view.onPick = { [weak self] i in
+            guard let self, self.items.indices.contains(i) else { return }
+            let q = self.items[i]
+            self.hide()
+            self.onPick?(q)
+        }
+        view.onRemove = { [weak self] i in
+            guard let self, self.items.indices.contains(i) else { return }
+            self.onRemove?(self.items[i])
+        }
+        let frame = anchor.window?.convertToScreen(anchor.convert(anchor.bounds, to: nil)) ?? .zero
+        let h = CGFloat(self.items.count) * SuggestionView.rowHeight + 8
+        // as wide as the box, up to a comfortable reading width
+        w.setFrame(NSRect(x: frame.minX, y: frame.minY - h - 4, width: min(frame.width, 520), height: h), display: true)
+        if w.parent == nil { parent.addChildWindow(w, ordered: .above) }
+        w.orderFront(nil)
+        view.needsDisplay = true
+    }
+
+    func hide() {
+        guard let w = window else { return }
+        w.parent?.removeChildWindow(w)
+        w.orderOut(nil)
+    }
+
+    /// ↑ / ↓: the highlighted row moves (none: the typed text stays as it is).
+    func move(_ delta: Int) {
+        guard !items.isEmpty else { return }
+        let n = items.count
+        if let h = view.highlighted {
+            let next = h + delta
+            view.highlighted = next < 0 || next >= n ? nil : next
+        } else {
+            view.highlighted = delta > 0 ? 0 : n - 1
+        }
+        view.needsDisplay = true
+    }
+
+    private func makeWindow() -> NSPanel {
+        let w = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
+        w.isOpaque = false
+        w.backgroundColor = .clear
+        w.hasShadow = true
+        w.level = .popUpMenu
+        w.becomesKeyOnlyIfNeeded = true
+        w.contentView = view
+        window = w
+        return w
+    }
+}
+
+@MainActor
+final class SuggestionView: FlippedView {
+    static let rowHeight: CGFloat = 26
+    var items: [String] = []
+    var highlighted: Int?
+    var onPick: ((Int) -> Void)?
+    var onRemove: ((Int) -> Void)?
+    private var hover: Int?
+    private var tracking: NSTrackingArea?
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let tracking { removeTrackingArea(tracking) }
+        let t = NSTrackingArea(rect: bounds, options: [.mouseMoved, .mouseEnteredAndExited, .activeAlways], owner: self)
+        addTrackingArea(t)
+        tracking = t
+    }
+
+    private func row(at p: NSPoint) -> Int? {
+        let i = Int((p.y - 4) / Self.rowHeight)
+        return items.indices.contains(i) ? i : nil
+    }
+
+    /// The small × at a row's right end forgets that search.
+    private func removeRect(_ i: Int) -> NSRect {
+        NSRect(x: bounds.width - 28, y: 4 + CGFloat(i) * Self.rowHeight + 3, width: 20, height: 20)
+    }
+
+    override func mouseMoved(with event: NSEvent) {
+        let h = row(at: convert(event.locationInWindow, from: nil))
+        if h != hover { hover = h; needsDisplay = true }
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        hover = nil
+        needsDisplay = true
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        let p = convert(event.locationInWindow, from: nil)
+        guard let i = row(at: p) else { return }
+        if removeRect(i).contains(p) { onRemove?(i) } else { onPick?(i) }
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let p = Palette.of(self)
+        let bg = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: 3, yRadius: 3)
+        p.cardBg.setFill()
+        bg.fill()
+        p.border.setStroke()
+        bg.lineWidth = 1
+        bg.stroke()
+        let font = Metrics.textSm
+        for (i, q) in items.enumerated() {
+            let r = NSRect(x: 4, y: 4 + CGFloat(i) * Self.rowHeight, width: bounds.width - 8, height: Self.rowHeight)
+            if i == highlighted || i == hover {
+                (i == highlighted ? p.selection : p.hover).setFill()
+                NSBezierPath(roundedRect: r, xRadius: 3, yRadius: 3).fill()
+            }
+            Draw.icon("clock", in: NSRect(x: r.minX + 4, y: r.minY, width: 22, height: r.height), size: 13, color: p.textSecondary)
+            let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: p.text]
+            let h = (q as NSString).size(withAttributes: attrs).height
+            (q as NSString).draw(
+                with: NSRect(x: r.minX + 30, y: r.midY - h / 2, width: r.width - 64, height: h),
+                options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine], attributes: attrs)
+            if i == hover { Draw.icon("x", in: removeRect(i), size: 12, color: p.textSecondary) }
+        }
+    }
+}
+
+// MARK: - which disks the instant search covers (the disk button in the box)
+
+@MainActor
+final class InstantDisksFlyout: NSViewController {
+    static func show(from button: NSView) {
+        let pop = NSPopover()
+        pop.behavior = .transient
+        pop.contentViewController = InstantDisksFlyout()
+        pop.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+    }
+
+    override func loadView() {
+        let stack = NSStackView()
+        stack.orientation = .vertical
+        stack.alignment = .leading
+        stack.spacing = 8
+        stack.edgeInsets = NSEdgeInsets(top: 14, left: 14, bottom: 14, right: 14)
+        let title = NSTextField(labelWithString: String(localized: "Disks searched"))
+        title.font = Metrics.textSmMedium
+        stack.addArrangedSubview(title)
+        let disks = NtfsDisks.knownDisks
+        if disks.isEmpty {
+            stack.addArrangedSubview(NSTextField(labelWithString: String(localized: "No NTFS disk seen yet")))
+        }
+        for disk in disks {
+            let box = NSButton(checkboxWithTitle: disk.connected ? disk.name : String(localized: "\(disk.name) (not connected)"), target: self, action: #selector(toggled(_:)))
+            box.state = disk.enabled ? .on : .off
+            box.identifier = NSUserInterfaceItemIdentifier(disk.uuid)
+            stack.addArrangedSubview(box)
+        }
+        let note = NSTextField(wrappingLabelWithString: String(localized: "The same choice as Settings › Instant search."))
+        note.textColor = .secondaryLabelColor
+        note.font = Metrics.textXs
+        note.preferredMaxLayoutWidth = 240
+        stack.addArrangedSubview(note)
+        stack.widthAnchor.constraint(greaterThanOrEqualToConstant: 260).isActive = true
+        view = stack
+    }
+
+    @objc private func toggled(_ sender: NSButton) {
+        guard let uuid = sender.identifier?.rawValue else { return }
+        NtfsDisks.shared.setEnabled(uuid, sender.state == .on)
+    }
+}
+
+// MARK: - Settings › Instant search
+
+extension SettingsContent {
+    static func instantSearchRows() -> [SettingsRow] {
+        let delays = [0, 150, 300, 500, 800, 1200]
+        var rows: [SettingsRow] = [
+            .card(
+                title: String(localized: "Search as you type"),
+                detail: String(localized: "Off: the results come when Enter is pressed."), icon: "zap",
+                control: .toggle(get: { AppSettings.instantLive }, set: { AppSettings.instantLive = $0 })),
+            .card(
+                title: String(localized: "Wait after typing"),
+                detail: String(localized: "How long typing pauses before the results follow it. Longer is calmer while typing."), icon: "timer",
+                control: .choice(
+                    options: delays.map { (String($0), $0 == 0 ? String(localized: "No wait") : "\($0) ms") },
+                    get: { String(AppSettings.instantDelay) },
+                    set: { AppSettings.instantDelay = Int($0) ?? 300 })),
+            .card(
+                title: String(localized: "Recent searches"),
+                detail: String(localized: "Listed under the box while typing, and in its clock menu."), icon: "clock",
+                control: .buttons([(String(localized: "Clear"), { AppSettings.instantRecent = [] })])),
+            .section(String(localized: "Disks")),
+        ]
+        let disks = NtfsDisks.knownDisks
+        if disks.isEmpty {
+            rows.append(.card(title: String(localized: "No NTFS disk seen yet"), detail: String(localized: "Connect one: it is listed here."), icon: "hard-drive", control: .none))
+        }
+        for disk in disks {
+            rows.append(.card(
+                title: disk.name,
+                detail: disk.connected ? String(localized: "NTFS · connected") : String(localized: "NTFS · not connected (its index kept on this Mac)"),
+                icon: "hard-drive",
+                control: .toggle(get: { !AppSettings.instantDisabledDisks.contains(disk.uuid) }, set: { NtfsDisks.shared.setEnabled(disk.uuid, $0) })))
+        }
+        rows += [
+            .section(String(localized: "Left out")),
+            .card(
+                title: String(localized: "Search system and hidden files"),
+                detail: String(localized: "$RECYCLE.BIN, System Volume Information, names starting with a dot…"), icon: "eye-off",
+                control: .toggle(get: { AppSettings.instantShowSystem }, set: { AppSettings.instantShowSystem = $0 })),
+            .list(
+                title: String(localized: "Excluded"),
+                detail: String(localized: "A folder or file leaves out all that is in it. A name (with * and ?) leaves out every file and folder called so, on every disk: node_modules, *.tmp."),
+                icon: "folder-x",
+                entries: AppSettings.instantExcluded.map { ($0, $0.hasPrefix("/") || $0.hasPrefix("~") ? String(localized: "Folder or file") : String(localized: "Name")) },
+                empty: String(localized: "Nothing excluded"),
+                remove: { i in
+                    var l = AppSettings.instantExcluded
+                    if l.indices.contains(i) { l.remove(at: i) }
+                    AppSettings.instantExcluded = l
+                },
+                buttons: [
+                    (String(localized: "Add folder or file…"), { InstantExclusionPrompt.addPath() }),
+                    (String(localized: "Add name…"), { InstantExclusionPrompt.addName() }),
+                ]),
+            .section(String(localized: "Reading service")),
+            .card(
+                title: NtfsDisks.shared.serviceInstalled ? String(localized: "Installed") : String(localized: "Not installed"),
+                detail: String(localized: "Reads the MFT of NTFS disks, read-only. It needs Full Disk Access (System Settings › Privacy & Security)."),
+                icon: "shield",
+                control: .buttons(NtfsDisks.shared.serviceInstalled
+                    ? [(String(localized: "Read disks again"), { NtfsDisks.shared.rescan() }), (String(localized: "Remove…"), { NtfsDisks.shared.removeService() })]
+                    : [(String(localized: "Install…"), { NtfsDisks.shared.installService() })])),
+        ]
+        return rows
+    }
+}
+
+@MainActor
+enum InstantExclusionPrompt {
+    static func addPath() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = true
+        panel.allowsMultipleSelection = true
+        panel.prompt = String(localized: "Exclude")
+        guard panel.runModal() == .OK else { return }
+        add(panel.urls.map(\.path))
+    }
+
+    static func addName() {
+        let alert = NSAlert()
+        alert.messageText = String(localized: "Name to leave out")
+        alert.informativeText = String(localized: "Every file and folder with this name is left out, on every disk. * stands for any letters, ? for one.")
+        let field = NSTextField(string: "")
+        field.placeholderString = "node_modules, *.tmp"
+        field.frame = NSRect(x: 0, y: 0, width: 260, height: 24)
+        alert.accessoryView = field
+        alert.addButton(withTitle: String(localized: "Add"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
+        alert.window.initialFirstResponder = field
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        add(field.stringValue.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) })
+    }
+
+    private static func add(_ entries: [String]) {
+        var l = AppSettings.instantExcluded
+        for e in entries where !e.isEmpty && !l.contains(e) { l.append(e) }
+        AppSettings.instantExcluded = l
+    }
+}
