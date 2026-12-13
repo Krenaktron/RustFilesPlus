@@ -171,6 +171,9 @@ there after a restart).
 
 - **Swift 6 / AppKit**, native macOS interface (Swift Package, built with `swift build`).
 - **Rust** core shared with rustyfiles' Windows app, bound to Swift with **UniFFI** (`crates/rf-mac`).
+  Rust for **universality and performance**: one engine that compiles for macOS, Windows and Linux,
+  at native speed with memory safety. The 2 GB MFT becomes an index of 2 million entries in 0.36 s;
+  the rest of the 16 s is the USB drive.
 - **MFT reader** ported from rustyfiles' Windows reader (`rf-win`), pure Rust.
 - **LaunchDaemon** helper for raw-disk reading; **Security.framework** to check signatures.
 - **Quick Look** (`QLThumbnailGenerator`) for thumbnails.
