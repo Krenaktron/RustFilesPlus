@@ -82,5 +82,15 @@ cp "$LUCIDE/../../LICENSE-LUCIDE" "$APP/Contents/Resources/icons/"
 python3 macos/tools/l10n.py macos/Sources/RustyFiles macos/Localization "$APP/Contents/Resources"
 # the shared crates' texts (archive errors…) in every language, from the Windows app's translations (issue 1225)
 python3 macos/tools/core_texts.py . macos/Localization > "$APP/Contents/Resources/core-texts.json"
-codesign --force --sign - "$APP" >/dev/null
+# Krenaktron fork: signed with the local certificate "rustyfiles local signing" (login keychain)
+# when this Mac has it, so every build is the same app to macOS: the Desktop / Documents
+# permission and the reading service's Full Disk Access are not asked again after each build.
+# Without it, an ad hoc signature as before (each build a new app to macOS).
+SIGN_ID="$(security find-identity -p codesigning 2>/dev/null | awk '/"rustyfiles local signing"/ {print $2; exit}')"
+if [ -n "$SIGN_ID" ]; then
+    codesign --force --sign "$SIGN_ID" --identifier com.krenaktron.rustyfiles.mfthelper "$APP/Contents/MacOS/rf-mft-helper" >/dev/null
+    codesign --force --sign "$SIGN_ID" "$APP" >/dev/null
+else
+    codesign --force --sign - "$APP" >/dev/null
+fi
 echo "$APP"
