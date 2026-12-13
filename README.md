@@ -165,9 +165,9 @@ the same components (`SettingsCardView`, `PlainButton`, `IconButton`, `Palette`)
 
 ## Languages
 
-The interface follows rustyfiles' 48 languages. RustFilesPlus' own texts are translated in English,
-British English, Portuguese (Brazil and Portugal), Spanish (Spain and Latin America), French, German,
-Italian and Dutch; other languages show them in English until translated (contributions welcome).
+The interface follows rustyfiles' 48 languages, and RustFilesPlus' own texts are translated into all
+48 of them. Corrections from native speakers are welcome: the fork's texts are listed in
+`macos/tools/fork-l10n/keys.json`.
 
 ---
 

@@ -139,6 +139,5 @@ section moves with its items), and menus on the "Pinned" title, each section, sp
 
 ## Translations
 
-The fork's texts are translated in English, British English, Portuguese (Brazil, Portugal), Spanish
-(Spain, Latin America), French, German, Italian and Dutch, with more languages being added. The list
-of the fork's texts is `macos/tools/fork-l10n/keys.json`.
+Every text the fork adds is translated into all 48 languages of rustyfiles. The list of the fork's
+texts is `macos/tools/fork-l10n/keys.json`; `merge_tr.py` adds a language's translations to its file.
