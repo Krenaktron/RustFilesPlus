@@ -18,6 +18,16 @@ extension AppSettings {
         set { store(newValue, "wheelLayouts") }
     }
 
+    /// Krenaktron fork: how little ⌘+wheel takes for one step, 1 (very low) to 5 (very high).
+    /// A mouse wheel: one notch a step from Normal up, 2 at Low, 3 at Very low. A trackpad: the
+    /// distance of a swipe (`wheelThresholds`, in points).
+    static var wheelSensitivity: Int {
+        get { min(max(d.object(forKey: "wheelSensitivity") == nil ? 3 : d.integer(forKey: "wheelSensitivity"), 1), 5) }
+        set { store(newValue, "wheelSensitivity") }
+    }
+    static let wheelNotches = [3, 2, 1, 1, 1]
+    static let wheelThresholds: [CGFloat] = [90, 55, 32, 18, 9]
+
     static var syncLayout: Bool {
         get { d.object(forKey: "syncLayout") == nil ? true : d.bool(forKey: "syncLayout") }
         set { store(newValue, "syncLayout") }
@@ -116,6 +126,14 @@ extension SettingsContent {
                 detail: String(localized: "When on, ⌘+wheel steps through the layouts and ⌘⇧+wheel through the sizes of the one shown. When off, it zooms."),
                 icon: "mouse-pointer",
                 control: .toggle(get: { AppSettings.wheelLayouts }, set: { AppSettings.wheelLayouts = $0 })),
+            .card(
+                title: String(localized: "⌘+wheel sensitivity"),
+                detail: String(localized: "How little of the wheel or the trackpad changes the layout or the size. From Normal up, one notch of a mouse wheel is one step."),
+                icon: "gauge",
+                control: .choice(
+                    options: [("1", String(localized: "Very low")), ("2", String(localized: "Low")), ("3", String(localized: "Normal")),
+                              ("4", String(localized: "High")), ("5", String(localized: "Very high"))],
+                    get: { String(AppSettings.wheelSensitivity) }, set: { AppSettings.wheelSensitivity = Int($0) ?? 3 })),
             .card(
                 title: String(localized: "Same layout and sort in every folder"),
                 detail: String(localized: "Off: each folder remembers its own layout, sort and grouping."), icon: "folder-sync",

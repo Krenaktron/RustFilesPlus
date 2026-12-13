@@ -1548,8 +1548,14 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         guard event.modifierFlags.contains(.command) else { return false }
         // (with ⇧ held a mouse wheel turns into a sideways scroll)
         let dy = event.scrollingDeltaY != 0 ? event.scrollingDeltaY : event.scrollingDeltaX
-        pinch += dy * (event.hasPreciseScrollingDeltas ? 0.01 : 0.1)
-        if abs(pinch) >= 0.3 {
+        // Krenaktron fork: a wheel notch counts as one (it took three before); a trackpad's own
+        // distance, without the glide after the fingers lift (that stepped again by itself)
+        guard event.momentumPhase.isEmpty, dy != 0 else { return true }
+        if event.phase == .began || (pinch != 0 && (pinch > 0) != (dy > 0)) { pinch = 0 }
+        let s = AppSettings.wheelSensitivity - 1
+        let precise = event.hasPreciseScrollingDeltas
+        pinch += precise ? dy : (dy > 0 ? 1 : -1)
+        if abs(pinch) >= (precise ? AppSettings.wheelThresholds[s] : CGFloat(AppSettings.wheelNotches[s])) {
             let step = pinch > 0 ? 1 : -1
             pinch = 0
             if AppSettings.wheelLayouts && !event.modifierFlags.contains(.shift) {

@@ -1,4 +1,10 @@
 {
+"⌘+wheel sensitivity": "Sensibilidade do ⌘+roda",
+"How little of the wheel or the trackpad changes the layout or the size. From Normal up, one notch of a mouse wheel is one step.": "Quanto da roda ou do trackpad basta para trocar o layout ou o tamanho. De Normal para cima, cada clique da roda do mouse é um passo.",
+"Very low": "Muito baixa",
+"Low": "Baixa",
+"High": "Alta",
+"Very high": "Muito alta",
 "Auto scroll (makes the thumbnails)": "Rolagem automática (gera as miniaturas)",
 "Auto scroll": "Rolagem automática",
 "Scrolls the list by itself so macOS makes the thumbnail of every file that passes. Slower for crowded screens.": "Rola a lista sozinha para o macOS gerar a miniatura de cada arquivo que passa. Mais lento para telas cheias.",
