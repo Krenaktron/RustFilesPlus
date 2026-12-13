@@ -21,9 +21,17 @@ Everything I publish here is free and MIT: [RustFilesPlus](https://github.com/Kr
 [Claude Account Switch](https://github.com/Krenaktron/claude-account-switch), and what comes next.
 It stays free whether or not anyone supports it. That is not a strategy; it is the point.
 
-Each of these tools started as a small daily frustration: a disk that took minutes to search, a
-quota that ran out in the middle of a thought. Each one ends the same way: someone, somewhere, gets
-that time back. Mine is the time spent in between, learning, measuring, building and giving it away.
+Almost everything I build starts with a need of my own: a disk that took minutes to search, an
+account that ran out in the middle of a thought, a file manager that did a few things beautifully and
+left me wanting in many others. Most software is like that. It gets some things right and leaves out
+the ergonomics, the features and the small gestures that would make a real difference. When one of
+those gaps hurts enough, I build what was missing, sometimes a small fix, sometimes a whole
+application.
+
+And almost every time, my own pain turns out to be the same pain of a lot of other people. That is
+where my path meets theirs: what I build for myself goes out to everyone, and someone, somewhere,
+gets that time back. Mine is the time spent in between, learning, measuring, building and giving it
+away.
 
 I am a designer changing careers, learning to build with tools that are still within reach of few
 people, and choosing to share what I make with them. Some months that choice pays the bills; many
@@ -66,10 +74,16 @@ Tudo o que publico aqui é gratuito e MIT: o [RustFilesPlus](https://github.com/
 o [Claude Account Switch](https://github.com/Krenaktron/claude-account-switch) e o que vier depois.
 Continua gratuito, com ou sem apoio. Isso não é estratégia; é o propósito.
 
-Cada uma dessas ferramentas nasceu de uma pequena frustração do dia a dia: um disco que levava
-minutos para ser pesquisado, uma cota que acabava no meio de um raciocínio. E cada uma termina do
-mesmo jeito: alguém, em algum lugar, recupera esse tempo. O meu é o tempo do meio: aprender, medir,
-construir e entregar.
+Quase tudo o que eu construo começa com uma necessidade minha: um disco que levava minutos para ser
+pesquisado, uma conta que acabava no meio de um raciocínio, um gerenciador de arquivos que fazia
+algumas coisas lindamente e me deixava na mão em muitas outras. A maioria dos programas é assim:
+acerta em algumas coisas e deixa de fora a ergonomia, os recursos e os pequenos gestos que fariam
+diferença de verdade. Quando uma dessas lacunas dói o bastante, eu construo o que faltava, às vezes
+um ajuste pequeno, às vezes um aplicativo inteiro.
+
+E quase sempre a minha dor acaba sendo a mesma de muita gente. É aí que o meu caminho encontra o de
+outras pessoas: o que eu construo para mim vai para todo mundo, e alguém, em algum lugar, recupera
+esse tempo. O meu é o tempo do meio: aprender, medir, construir e entregar.
 
 Sou um designer mudando de carreira, aprendendo a construir com ferramentas que ainda estão ao
 alcance de poucas pessoas, e escolhendo dividir o que faço com elas. Em alguns meses essa escolha
