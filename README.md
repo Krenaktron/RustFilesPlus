@@ -47,8 +47,9 @@ search is a lookup, not a journey. The files are never opened, never moved, neve
 Because waiting is the most expensive thing in creative work. The whole idea comes from years of
 using *Everything* (voidtools) on Windows, where two hard drives, an SSD and two NVMe drives are
 indexed in about a minute because it reads the MFT. On the Mac, the same NTFS drives meant minutes
-of waiting for every search. The original rustyfiles 1.2.1 already read the MFT on Windows, but on
-the Mac it walked the folders, like Finder; RustFilesPlus brings the MFT reader to the Mac.
+of waiting for every search. The original rustyfiles 1.2.1 already had an MFT reader in its Windows
+code, but on the Mac it walked the folders, like Finder; RustFilesPlus brings that reader to the Mac
+(see [Where the engine comes from](#where-the-engine-comes-from)).
 
 Measured on a Mac mini (Apple M6, 12 cores, 32 GB, macOS 27.2.1) with an external 6 TB NTFS hard
 drive over USB (about 112 MB/s), 5.6 TB in use, 1,868,346 files and 227,083 folders, MFT of 2 GB:
@@ -167,6 +168,24 @@ there after a restart).
 
 ---
 
+## Where the engine comes from
+
+The MFT reader was not written from scratch. It is Özer Güzel's, from the original rustyfiles, and
+RustFilesPlus adapted it to the Mac. Checked in the code of **rustyfiles 1.2.1, commit `0b490c3`**:
+
+| | Original rustyfiles 1.2.1 (Windows code, `crates/rf-win`) | RustFilesPlus 1.0 (macOS, `crates/rf-mac`) |
+| --- | --- | --- |
+| **Who** | Özer Güzel (gelenmedya), MIT | Krenaktron, MIT, on top of his work |
+| **For** | Windows only. On the Mac, rustyfiles 1.2.1 walks the folders | macOS, NTFS disks (internal or external) |
+| **Parsing the MFT** | `mft.rs`, 846 lines: boot sector, record fixups, attributes, data runs; tested on records made by hand | The same parsing, **kept as it is** (`rf-mac/src/mft.rs`). Only the reading around it differs |
+| **Using the MFT** | Builds the search name index and the disk usage tree from it (`nameindex.rs`, `diskusage.rs`); catches up with the USN journal (`usn.rs`) | New `ntfsindex.rs`: one in-memory index per disk, searched across all NTFS disks at once, saved on the Mac and reopened in 0.1 s. No USN journal yet: the table is read again in the background |
+| **Opening the raw disk** | Needs administrator rights. Its own comment says an optional "fast index helper" does it, but that helper **is not in the public code** at this commit, and nothing outside the tests calls the MFT reading. Whether the released Windows app searches through the MFT today was not checked | New **read-only service** (`rf-mft-helper`, LaunchDaemon, about 100 lines): accepts only `/dev/rdiskNsM`, checks the NTFS signature, sends only the MFT's bytes over a socket only your account can use. The app parses them with no privilege |
+| **Interface** | GPUI app for Windows | Swift / AppKit: the lightning button, the instant search field, disk menu, System Access window |
+
+In short: **the knowledge of the format is his; the way to reach it on a Mac, safely and without
+privileges in the app, is what RustFilesPlus added.** If the engine is useful to you, he deserves the
+credit first.
+
 ## Built with
 
 - **Swift 6 / AppKit**, native macOS interface (Swift Package, built with `swift build`).
@@ -174,7 +193,8 @@ there after a restart).
   Rust for **universality and performance**: one engine that compiles for macOS, Windows and Linux,
   at native speed with memory safety. The 2 GB MFT becomes an index of 2 million entries in 0.36 s;
   the rest of the 16 s is the USB drive.
-- **MFT reader** ported from rustyfiles' Windows reader (`rf-win`), pure Rust.
+- **MFT reader** ported from rustyfiles' Windows reader (`rf-win/src/mft.rs`, by Özer Güzel), pure
+  Rust; the parsing is unchanged, the reading is new.
 - **LaunchDaemon** helper for raw-disk reading; **Security.framework** to check signatures.
 - **Quick Look** (`QLThumbnailGenerator`) for thumbnails.
 

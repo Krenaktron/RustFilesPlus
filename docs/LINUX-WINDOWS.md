@@ -25,7 +25,9 @@ everything around it.
 NTFS drives are common there on machines that share disks with Windows.
 
 **Windows** is where the idea came from. Everything (voidtools) already searches NTFS instantly
-there, and the original rustyfiles for Windows already has an MFT reader: ours was ported from it.
+there, and the original rustyfiles already has an MFT reader in its Windows code: ours was ported from it.
+The piece that opens the disk with administrator rights is not in its public code at the version we
+forked (details: [README](../README.md#where-the-engine-comes-from)).
 So on Windows the question is not the engine. It is what RustFilesPlus adds on top: the search
 window described below, and the conveniences of the Mac version.
 
@@ -109,7 +111,9 @@ volta dela.
 NTFS são comuns lá, em máquinas que dividem discos com o Windows.
 
 **O Windows** é de onde a ideia veio. Lá o Everything (voidtools) já busca em NTFS na hora, e o
-rustyfiles original para Windows já tem um leitor de MFT: o nosso foi portado dele. Então, no
+rustyfiles original já tem um leitor de MFT no código para Windows: o nosso foi portado dele. A peça
+que abre o disco com direitos de administrador não está no código público da versão que usamos
+(detalhes: [LEIA-ME](LEIA-ME.pt-BR.md#de-onde-vem-o-motor)). Então, no
 Windows, a questão não é o motor. É o que o RustFilesPlus acrescenta: a janela de busca descrita
 abaixo e as conveniências da versão para Mac.
 

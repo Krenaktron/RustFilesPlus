@@ -79,6 +79,27 @@ Quick Look para miniaturas. O design system é o do rustyfiles: a paleta do app 
 claro, escuro e preto, cor de destaque sua), ícones **Lucide** (nunca emoji), cartões com borda de
 1 px e cantos pequenos.
 
+## De onde vem o motor
+
+O leitor de MFT não foi escrito do zero. Ele é do Özer Güzel, do rustyfiles original, e o
+RustFilesPlus o adaptou para o Mac. Conferido no código do **rustyfiles 1.2.1, commit `0b490c3`**:
+
+- **No original (código para Windows, `crates/rf-win`):** o `mft.rs`, com 846 linhas, interpreta a MFT;
+  o índice de nomes da busca e o mapa de uso do disco são montados a partir dela; o diário USN
+  atualiza o índice. Ler o disco exige administrador, e o próprio comentário do código diz que isso é
+  feito por um "ajudante opcional de índice rápido", que **não está no código público** neste commit.
+  Não foi conferido se o app publicado para Windows busca pela MFT hoje. **No Mac, o rustyfiles 1.2.1
+  percorre as pastas.**
+- **No RustFilesPlus (macOS, `crates/rf-mac`):** a interpretação da MFT foi **mantida como está**; o que
+  mudou é a leitura em volta dela. Novos: o **serviço só de leitura** (`rf-mft-helper`, aceita só
+  `/dev/rdiskNsM`, confere a assinatura NTFS, entrega só os bytes da MFT por um canal que só a sua
+  conta usa), o `ntfsindex.rs` (um índice por disco, busca em todos os discos NTFS de uma vez, guardado
+  no Mac e reaberto em 0,1 s) e a interface (botão raio, campo de busca instantânea, menu de discos,
+  janela Acessos do sistema). Ainda sem o diário USN: a tabela é relida em segundo plano.
+
+Em resumo: **o conhecimento do formato é dele; o jeito de chegar até ele no Mac, com segurança e sem
+privilégios no app, é o que o RustFilesPlus acrescentou.**
+
 ## Próximos passos: Linux e Windows
 
 O motor é em Rust, então o mapa pode viajar. O plano, degrau por degrau, com o que já existe e o que
