@@ -35,8 +35,10 @@ rm -rf "$DEST" "$OLD"
 ditto "$MNT/RustFilesPlus.app" "$DEST"
 hdiutil detach -quiet "$MNT"
 rmdir "$MNT" 2>/dev/null || true
-# the build folder's copy out of Launch Services, so "Open with" and Settings show only this one
+# the build folder's copy out of Launch Services, so "Open with" and Settings show only this one,
+# and then deleted: the DMG holds the same app, and Spotlight and Launchpad listed both (2026-12-13)
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -u "$PWD/$APP" 2>/dev/null || true
+rm -rf "$APP"
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$DEST"
 codesign --verify --strict "$DEST"
 open "$DEST"
