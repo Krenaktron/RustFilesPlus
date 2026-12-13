@@ -6,7 +6,8 @@ import AppKit
 /// background of its own: the window's glass shows.
 @MainActor
 final class SidebarView: FlippedView {
-    enum Kind { case home, place, pinned, cloud, drive, tag, tree, downloads, trash, settings, header }
+    // Krenaktron fork: pinSection and pinSpacer, the Pinned zone's sections and spacers (PinBoard.swift)
+    enum Kind { case home, place, pinned, cloud, drive, tag, tree, downloads, trash, settings, header, pinSection, pinSpacer }
 
     struct Item {
         let kind: Kind
@@ -27,6 +28,11 @@ final class SidebarView: FlippedView {
         var space: String? = nil
         /// A drive that can be ejected: an eject button at the end of its row (Windows issue 406).
         var ejectable = false
+        /// Krenaktron fork: a Pinned entry's id on the board, its colour, and whether it is a file.
+        var pinID: String? = nil
+        var tint: NSColor? = nil
+        var isFile = false
+        var onBoard: Bool { pinID != nil }
     }
 
     /// A USB stick, a disc, a disk image, a server: what macOS can eject.
@@ -181,7 +187,7 @@ final class SidebarView: FlippedView {
     }
 
     @objc private func settingsChanged(_ note: Notification) {
-        if ["addons", "sidebarSectionOrder", "sidebarHidden", "sidebarFolded", "sidebarTree", "tagList", "hiddenPlaces", "sidebarDriveSpace", "compactSidebar", "sidebarTextPercent"].contains(AppSettings.changedKey(note)) { reload() }
+        if ["addons", "sidebarSectionOrder", "sidebarHidden", "sidebarFolded", "sidebarTree", "tagList", "hiddenPlaces", "sidebarDriveSpace", "compactSidebar", "sidebarTextPercent", "nameTruncation", "pinBoard", "import"].contains(AppSettings.changedKey(note)) { reload() }
     }
 
     @available(*, unavailable)
@@ -221,9 +227,7 @@ final class SidebarView: FlippedView {
                     items.append(Item(kind: .place, title: String(localized: "Library"), icon: "library", url: lib))
                 }
             case .pinned:
-                addSection(.pinned, String(localized: "Pinned")) {
-                    Pins.load().map { Item(kind: .pinned, title: fm.displayName(atPath: $0.path), icon: Self.placeIcon($0), url: $0) }
-                }
+                addSection(.pinned, String(localized: "Pinned")) { Self.boardItems() }
             case .cloud:
                 let clouds = Self.cloudPlaces()
                 if !clouds.isEmpty {
@@ -315,7 +319,49 @@ final class SidebarView: FlippedView {
         lens.move(to: list.selectedRect ?? .zero, animated: animated && !inLiveResize)
     }
 
-    func clicked(_ item: Item) { onSelect?(item) }
+    func clicked(_ item: Item) {
+        // Krenaktron fork: a pinned file opens in its app; a section folds
+        if item.kind == .pinSection, let id = item.pinID { return PinBoard.toggleFold(id) }
+        if item.kind == .pinSpacer { return }
+        if item.isFile, let url = item.url {
+            NSWorkspace.shared.open(url)
+            return
+        }
+        onSelect?(item)
+    }
+
+    /// Krenaktron fork: a pinned file's folder, with it selected.
+    var onReveal: ((URL) -> Void)?
+
+    /// Krenaktron fork: the Pinned zone's rows, from the board: sections (their pins hidden
+    /// while folded), spacers, folders and files, each pin in its own or its section's colour.
+    static func boardItems() -> [Item] {
+        let fm = FileManager.default
+        var out: [Item] = []
+        var sectionColor: NSColor?
+        var folded = false
+        for e in PinBoard.load() {
+            switch e.kind {
+            case .section:
+                sectionColor = PinColors.color(e.color)
+                folded = e.folded ?? false
+                out.append(Item(kind: .pinSection, title: e.name ?? "", icon: "", url: nil, expanded: !folded, pinID: e.id, tint: sectionColor))
+            case .spacer:
+                if !folded { out.append(Item(kind: .pinSpacer, title: "", icon: "", url: nil, pinID: e.id)) }
+            case .pin:
+                guard !folded, let path = e.path else { continue }
+                let url = URL(fileURLWithPath: path)
+                var isDir: ObjCBool = false
+                let exists = fm.fileExists(atPath: path, isDirectory: &isDir)
+                let isFile = exists && !isDir.boolValue || (!exists && !url.pathExtension.isEmpty)
+                let package = isDir.boolValue && ItemDisplay.isPackageDirectory(named: url.lastPathComponent)
+                out.append(Item(kind: .pinned, title: e.name ?? fm.displayName(atPath: path),
+                                icon: isFile || package ? "file" : placeIcon(url), url: url,
+                                pinID: e.id, tint: PinColors.color(e.color) ?? sectionColor, isFile: isFile || package))
+            }
+        }
+        return out
+    }
 
     /// File URLs compared in their standard form; other places (Settings) as they are.
     static func norm(_ u: URL) -> URL { u.isFileURL ? u.standardizedFileURL : u }
@@ -378,6 +424,9 @@ final class SidebarListView: HoverView {
         return items.map { item in
             let compact = AppSettings.compactSidebar
             var h: CGFloat = item.kind == .header ? (compact ? 6 : 12) + 16 + 4 : (compact ? 24 : 32)
+            // Krenaktron fork: a section's title is a little lower than a heading; a spacer is a gap
+            if item.kind == .pinSection { h = (compact ? 4 : 8) + 16 + 4 }
+            if item.kind == .pinSpacer { h = compact ? 8 : 14 }
             // a drive's bar, and its numbers under it (Settings › Show drive space in numbers)
             if item.used != nil { h = AppSettings.sidebarDriveSpace ? 54 : 38 }
             let r = NSRect(x: 8, y: y, width: bounds.width - 16, height: h)
@@ -415,9 +464,9 @@ final class SidebarListView: HoverView {
         }
         let urls = FileListController.droppedURLs(info)
         fileDrag = !urls.isEmpty
-        // on the "Pinned" header, folders get pinned (files are ignored, as in Explorer)
-        if let h = rowIndex(at: pt), items[h].pinHeader {
-            dropIndex = Self.folders(urls).isEmpty ? nil : h
+        // on the "Pinned" header or one of its sections, folders and files get pinned (Krenaktron fork: files too)
+        if let h = rowIndex(at: pt), items[h].pinHeader || items[h].kind == .pinSection || items[h].kind == .pinSpacer {
+            dropIndex = urls.isEmpty || items[h].kind == .pinSpacer ? nil : h
             return dropIndex == nil ? [] : .link
         }
         dropIndex = index(at: pt).flatMap { dropURL($0) != nil ? $0 : nil }
@@ -465,7 +514,11 @@ final class SidebarListView: HoverView {
         }
         let urls = FileListController.droppedURLs(sender)
         if let i = dropIndex, items[i].pinHeader {
-            for d in Self.folders(urls) where !MenuActions.isPinned(d) { MenuActions.setPinned(d, true) }
+            PinBoard.add(urls)
+            return true
+        }
+        if let i = dropIndex, items[i].kind == .pinSection {
+            PinBoard.add(urls, toSection: items[i].pinID)
             return true
         }
         guard let i = dropIndex, let dest = dropURL(i) else { return false }
@@ -532,6 +585,38 @@ final class SidebarListView: HoverView {
                           in: NSRect(x: r.maxX - 20, y: y, width: 12, height: 16), size: 12, color: color)
                 continue
             }
+            // Krenaktron fork: a section of Pinned: its colour as a dot, its title, a chevron
+            if item.kind == .pinSection {
+                if dropIndex == i { Draw.roundedRect(r, radius: Metrics.radiusSmall, fill: p.selection) }
+                if let to = pinTarget, to == i, let from = pinPress?.index, from != to {
+                    p.accent.setFill()
+                    NSRect(x: r.minX + 4, y: (from < to ? r.maxY : r.minY) - 1, width: r.width - 8, height: 2).fill()
+                }
+                let y = r.minY + (AppSettings.compactSidebar ? 4 : 8)
+                var x = r.minX + 8
+                if let c = item.tint {
+                    c.setFill()
+                    NSBezierPath(roundedRect: NSRect(x: x, y: y + 4, width: 8, height: 8), xRadius: 2, yRadius: 2).fill()
+                    x += 14
+                }
+                let color = item.tint ?? (hot == i ? p.textSecondary : p.textTertiary)
+                Draw.text(item.title, in: NSRect(x: x, y: y, width: r.maxX - 24 - x, height: 16), font: Metrics.textXsSemibold, color: color)
+                if hot == i || !item.expanded {
+                    Draw.icon(item.expanded ? "chevron-down" : "chevron-right", in: NSRect(x: r.maxX - 20, y: y, width: 12, height: 16), size: 12, color: p.textTertiary)
+                }
+                continue
+            }
+            if item.kind == .pinSpacer {
+                if let to = pinTarget, to == i, let from = pinPress?.index, from != to {
+                    p.accent.setFill()
+                    NSRect(x: r.minX + 4, y: r.midY - 1, width: r.width - 8, height: 2).fill()
+                } else if hot == i {
+                    // only seen under the pointer, so it can be grabbed and right-clicked
+                    p.divider.setFill()
+                    NSRect(x: r.minX + 8, y: r.midY, width: r.width - 16, height: 1).fill()
+                }
+                continue
+            }
             // a pin being moved: a line where it will go (after the target moving down, before it moving up)
             if let to = pinTarget, to == i, let from = pinPress?.index, from != to {
                 let y = from < to ? r.maxY - 1 : r.minY - 1
@@ -556,7 +641,7 @@ final class SidebarListView: HoverView {
                 Draw.roundedRect(r, radius: Metrics.radiusSmall, fill: p.hover)
             }
             // px_2, icon 16, gap_2, text_sm
-            let iconColor: NSColor = (item.kind == .home || item.kind == .place || item.kind == .pinned || item.kind == .cloud) ? p.accent : p.textSecondary
+            let iconColor: NSColor = item.tint ?? ((item.kind == .home || item.kind == .place || item.kind == .pinned || item.kind == .cloud) ? p.accent : p.textSecondary)
             if item.kind == .tag {
                 let dot = NSRect(x: r.minX + 8 + 2, y: r.midY - 6, width: 12, height: 12)
                 if let c = item.color {
@@ -596,7 +681,12 @@ final class SidebarListView: HoverView {
                 }
                 continue
             }
-            Draw.text(item.title, in: NSRect(x: r.minX + 8 + 16 + 8, y: r.minY, width: r.width - 40 - ejectW, height: r.height), font: Self.itemFont, color: p.text)
+            // Krenaktron fork: names cut by Extras › Name Truncation, as in every view
+            let nameW = r.width - 40 - ejectW
+            let mode = AppSettings.nameTruncation
+            let shown = mode == .keepExtension ? NameFit.line(item.title, width: nameW, font: Self.itemFont, mode: mode) : item.title
+            Draw.text(shown, in: NSRect(x: r.minX + 8 + 16 + 8, y: r.minY, width: nameW, height: r.height), font: Self.itemFont, color: p.text,
+                      truncation: mode == .middle ? .byTruncatingMiddle : .byTruncatingTail)
         }
     }
 
@@ -609,7 +699,7 @@ final class SidebarListView: HoverView {
 
     /// A middle click on a place opens it in a new tab (issue 325).
     override func otherMouseUp(with event: NSEvent) {
-        guard event.buttonNumber == 2, let i = index(at: convert(event.locationInWindow, from: nil)), let url = items[i].url else { return }
+        guard event.buttonNumber == 2, let i = index(at: convert(event.locationInWindow, from: nil)), let url = items[i].url, !items[i].isFile else { return }
         owner?.onOpenInNewTab?(url)
     }
 
@@ -625,7 +715,7 @@ final class SidebarListView: HoverView {
         let p = convert(event.locationInWindow, from: nil)
         let i = rowIndex(at: p)
         pressedSection = i.flatMap { items[$0].section }
-        pinPress = i.flatMap { items[$0].kind == .pinned ? ($0, p) : nil }
+        pinPress = i.flatMap { items[$0].onBoard ? ($0, p) : nil }
         pinTarget = nil
     }
 
@@ -635,7 +725,7 @@ final class SidebarListView: HoverView {
         guard pinTarget != nil || hypot(p.x - press.at.x, p.y - press.at.y) > 4 else { return }
         autoscroll(with: event)
         // the nearest pin up or down the list, so the ends are easy to reach
-        let pins = items.indices.filter { items[$0].kind == .pinned }
+        let pins = items.indices.filter { items[$0].onBoard }
         let r = rects()
         pinTarget = pins.min { abs(r[$0].midY - p.y) < abs(r[$1].midY - p.y) } ?? press.index
     }
@@ -647,7 +737,7 @@ final class SidebarListView: HoverView {
             pressedSection = nil
         }
         if let press = pinPress, let to = pinTarget {
-            if to != press.index, let from = items[press.index].url, let onto = items[to].url { Pins.move(from, onto: onto) }
+            if to != press.index, let from = items[press.index].pinID, let onto = items[to].pinID { PinBoard.move(from, onto: onto) }
             return
         }
         let p = convert(event.locationInWindow, from: nil)
@@ -668,6 +758,49 @@ final class SidebarListView: HoverView {
         owner?.clicked(items[i])
     }
 
+    /// Krenaktron fork: what a pin's menu adds: its name in the sidebar, its colour, spacing, unpin.
+    private func pinItems(_ b: MenuBuilder, id: String) {
+        let entry = PinBoard.entry(id)
+        b.add(String(localized: "Rename in sidebar…"), "pencil") { PinBoard.rename(id) }
+        if entry?.name != nil {
+            b.add(String(localized: "Use its own name"), "rotate-ccw") { PinBoard.edit(id) { $0.name = nil } }
+        }
+        PinColors.menu(b, current: entry?.color) { c in PinBoard.edit(id) { $0.color = c } }
+        b.add(String(localized: "Add spacer below"), "separator-horizontal") { PinBoard.addSpacer(after: id) }
+        b.add(String(localized: "New section below…"), "heading") { PinBoard.newSection(after: id) }
+        b.add(String(localized: "Remove from sidebar"), "pin-off") { PinBoard.remove(id) }
+    }
+
+    /// Krenaktron fork: the menus of the Pinned heading, a section and a spacer.
+    private func boardMenu(_ item: SidebarView.Item) -> NSMenu? {
+        let b = MenuBuilder()
+        if item.pinHeader {
+            b.add(String(localized: "Pin folder or file…"), "pin") { PinBoard.choose() }
+            b.add(String(localized: "New section…"), "heading") { PinBoard.newSection() }
+            b.add(String(localized: "Add spacer"), "separator-horizontal") { PinBoard.addSpacer() }
+            return b.done()
+        }
+        guard let id = item.pinID else { return nil }
+        if item.kind == .pinSection {
+            let entry = PinBoard.entry(id)
+            b.add(String(localized: "Pin folder or file here…"), "pin") { PinBoard.choose(toSection: id) }
+            b.add(item.expanded ? String(localized: "Fold") : String(localized: "Unfold"), item.expanded ? "chevron-up" : "chevron-down") { PinBoard.toggleFold(id) }
+            b.separator()
+            b.add(String(localized: "Rename section…"), "pencil") { PinBoard.rename(id) }
+            PinColors.menu(b, current: entry?.color) { c in PinBoard.edit(id) { $0.color = c } }
+            b.add(String(localized: "Add spacer below"), "separator-horizontal") { PinBoard.addSpacer(after: id) }
+            b.add(String(localized: "New section below…"), "heading") { PinBoard.newSection(after: id) }
+            b.separator()
+            b.add(String(localized: "Remove section (keep its pins)"), "trash") { PinBoard.remove(id) }
+            return b.done()
+        }
+        if item.kind == .pinSpacer {
+            b.add(String(localized: "Remove spacer"), "trash") { PinBoard.remove(id) }
+            return b.done()
+        }
+        return nil
+    }
+
     private func chevronRect(_ i: Int) -> NSRect {
         let r = rects()[i]
         return NSRect(x: r.minX + 4 + CGFloat(items[i].depth) * 14, y: r.midY - 6, width: 12, height: 12)
@@ -678,11 +811,28 @@ final class SidebarListView: HoverView {
     /// copy the path, Terminal; a drive that can be ejected also offers Eject. Home, Trash and
     /// Settings have none, as on Windows.
     override func menu(for event: NSEvent) -> NSMenu? {
+        // Krenaktron fork: the Pinned heading, its sections and spacers have menus of their own
+        if let i = rowIndex(at: convert(event.locationInWindow, from: nil)), let m = boardMenu(items[i]) { return m }
         guard let i = index(at: convert(event.locationInWindow, from: nil)), let url = items[i].url, url.isFileURL,
             items[i].kind != .trash, let owner
         else { return nil }
         let item = items[i]
+        if item.isFile, let id = item.pinID {
+            // a pinned file: open it, its folder, its path; its sidebar name and colour
+            let b = MenuBuilder()
+            b.add(String(localized: "Open"), "square-arrow-out-up-right") { NSWorkspace.shared.open(url) }
+            b.add(String(localized: "Show in folder"), "folder-search") { owner.onReveal?(url) }
+            b.add(String(localized: "Copy path"), "clipboard-copy") { MenuActions.copyPaths([url]) }
+            b.add(String(localized: "Properties"), "wrench") { PropertiesWindow.show([url]) }
+            b.separator()
+            pinItems(b, id: id)
+            return b.done()
+        }
         let b = owner.folderMenu(url, pinnable: item.kind != .drive) { owner.clicked(item) }
+        if let id = item.pinID {
+            b.separator()
+            pinItems(b, id: id)
+        }
         // a cloud folder, a drive, Applications or Library can be hidden on its own (issue 141)
         if [.cloud, .drive, .place].contains(item.kind) {
             b.separator()
@@ -704,7 +854,11 @@ final class SidebarListView: HoverView {
 enum Pins {
     private static let key = "pinned"
 
-    static func load() -> [URL] {
+    /// Krenaktron fork: the pinned files and folders now come from the board (PinBoard.swift).
+    static func load() -> [URL] { PinBoard.urls }
+
+    /// The plain list the board was made from the first time.
+    static func legacy() -> [URL] {
         if let paths = UserDefaults.standard.stringArray(forKey: key) {
             return paths.map { URL(fileURLWithPath: $0) }
         }

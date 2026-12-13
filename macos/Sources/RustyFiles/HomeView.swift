@@ -95,7 +95,8 @@ final class HomeView: FlippedView {
         ] {
             if let u = fm.urls(for: dir, in: .userDomainMask).first { known[u.standardizedFileURL.path] = icon }
         }
-        return Pins.load().map { u in
+        // Krenaktron fork: Quick access shows the pinned folders (files are pinned only in the sidebar)
+        return Pins.load().filter { (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? true }.map { u in
             Place(title: fm.displayName(atPath: u.path), icon: known[u.standardizedFileURL.path] ?? "folder", url: u)
         }
     }

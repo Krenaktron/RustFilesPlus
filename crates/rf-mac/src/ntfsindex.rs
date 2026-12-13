@@ -20,8 +20,8 @@ use crate::{Folder, SortColumn};
 /// Where the reading service listens (`bin/rf-mft-helper.rs`); only the account that installed it may connect.
 pub const SOCKET: &str = "/var/run/com.krenaktron.rustyfiles.mft.sock";
 
-/// The most hits a search shows (as the folder walk).
-const MAX_HITS: usize = 50_000;
+// Krenaktron fork: no cap on the hits. Every match is shown (only system and hidden files, and
+// what Settings › Instant search excludes, are left out), as the owner asked on 2026-12-13.
 
 /// The root folder is record 5; records below 16 are the volume's own files ($MFT, $Bitmap…), and $Extend (11) holds more.
 const ROOT: u32 = 5;
@@ -289,7 +289,6 @@ impl NtfsIndex {
                 Some((PathBuf::from(dir.as_ref()), Entry::new(name, kind, size, unix_ms(e.modified), 0, a)))
             })
             .collect();
-        found.truncate(MAX_HITS);
         found
     }
 }
@@ -379,9 +378,6 @@ pub fn ntfs_search(
         let under = under.as_deref().map(|u| u.trim_end_matches('/'));
         for ix in &indexes {
             for (home, e) in ix.hits_excluding(&q, under, show_hidden, &excluded) {
-                if entries.len() >= MAX_HITS {
-                    break;
-                }
                 homes.push(home);
                 entries.push(e);
             }
@@ -413,6 +409,15 @@ mod tests {
         let t = std::time::Instant::now();
         let all = ix.hits(&NameQuery::parse("*"), None, true);
         eprintln!("everything: {} in {:?}", all.len(), t.elapsed());
+        drop(all);
+        // the whole search as the app runs it: no cap, sorted by name
+        for q in ["*", "a", ".psd"] {
+            let t = std::time::Instant::now();
+            let f = ntfs_search(vec![ix.clone()], q.into(), None, "x".into(), SortColumn::Name, true, true, false, vec![]);
+            eprintln!("ntfs_search {q:>5}: {} in {:?}", f.count(), t.elapsed());
+        }
+        let rss = std::process::Command::new("ps").args(["-o", "rss=", "-p", &std::process::id().to_string()]).output().unwrap();
+        eprintln!("memory now {} MB", String::from_utf8_lossy(&rss.stdout).trim().parse::<u64>().unwrap_or(0) / 1024);
     }
 }
 

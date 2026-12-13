@@ -96,6 +96,11 @@ final class MillerColumn: NSScrollView {
 
     func item(_ i: Int) -> FileItem? { folder?.item(row: UInt32(i)) }
 
+    /// Krenaktron fork: as wide as its longest name needs (a double click on its divider).
+    func fitWidth() -> CGFloat {
+        ColumnMetrics.fit((0..<min(count, 20_000)).compactMap { item($0) }.map { ($0.name, self.tagColors[$0.name]?.count ?? 0) }, chevron: true)
+    }
+
     private func resize() {
         rows.frame = NSRect(x: 0, y: 0, width: contentSize.width, height: max(CGFloat(count) * ColumnMetrics.rowH + 8, contentSize.height))
         rows.needsDisplay = true
@@ -239,16 +244,29 @@ extension AppSettings {
 extension ColumnMetrics {
     static let minWidth: CGFloat = 120
     static let maxWidth: CGFloat = 900
+
+    /// The width that shows the longest of `names` whole: icon, name (as the selected row's
+    /// bolder font draws it), its tag dots and the chevron, inside the column's margins.
+    @MainActor
+    static func fit(_ names: [(String, Int)], chevron: Bool) -> CGFloat {
+        let font = Metrics.textSmMedium
+        let widest = names.map { name, dots in
+            Draw.textWidth(name, font: font) + (dots > 0 && AppSettings.showTagColors ? TagColors.width(dots, diameter: 9) + 8 : 0)
+        }.max() ?? 0
+        return min(max((4 + 32 + widest + (chevron ? 24 : 8) + 9 + 8).rounded(.up), minWidth), maxWidth)
+    }
 }
 
 /// A divider between two depths of Columns: dragged anywhere along its height (not only at its
 /// foot as in Finder), it widens or narrows the column at its left. Option-drag: every column at
-/// once. A double click puts the width back (with Option: all of them).
+/// once. A double click fits the column to its longest name (with Option: every column).
 @MainActor
 final class MillerResizeHandle: FlippedView {
     /// Which place it sizes: 0 and 1 the parents, 2 the open folder.
     var slot = 0
     var onResize: (() -> Void)?
+    /// The width that fits a place's longest name.
+    var fit: ((Int) -> CGFloat)?
     private var start: (x: CGFloat, widths: [CGFloat])?
     private var hovering = false { didSet { needsDisplay = true } }
     private var tracking: NSTrackingArea?
@@ -262,6 +280,11 @@ final class MillerResizeHandle: FlippedView {
         let t = NSTrackingArea(rect: bounds, options: [.mouseEnteredAndExited, .activeInKeyWindow], owner: self)
         addTrackingArea(t)
         tracking = t
+        // the handle moved (a column resized): lit only if the pointer is still over it
+        if start == nil, let w = window {
+            let over = bounds.contains(convert(w.mouseLocationOutsideOfEventStream, from: nil))
+            if over != hovering { hovering = over }
+        }
     }
 
     override func mouseEntered(with event: NSEvent) { hovering = true }
@@ -269,8 +292,10 @@ final class MillerResizeHandle: FlippedView {
 
     override func mouseDown(with event: NSEvent) {
         if event.clickCount == 2 {
+            // fitted to the longest name of the column (with Option: every column to its own)
             var w = AppSettings.millerWidths
-            if event.modifierFlags.contains(.option) { w = w.map { _ in ColumnMetrics.width } } else { w[slot] = ColumnMetrics.width }
+            let slots = event.modifierFlags.contains(.option) ? Array(0..<w.count) : [slot]
+            for s in slots { w[s] = fit?(s) ?? ColumnMetrics.width }
             AppSettings.millerWidths = w
             onResize?()
             return
@@ -302,6 +327,6 @@ final class MillerResizeHandle: FlippedView {
         guard hovering || start != nil else { return }
         // a visible grip line over the divider while it is under the pointer or dragged
         Palette.of(self).accent.setFill()
-        NSRect(x: bounds.midX - 1, y: 0, width: 2, height: bounds.height).fill()
+        NSRect(x: 2, y: 0, width: 2, height: bounds.height).fill()
     }
 }

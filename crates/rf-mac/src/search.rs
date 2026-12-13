@@ -11,8 +11,7 @@ use std::sync::{Arc, Mutex};
 /// Folders that are one item to the user: they are found, not walked into.
 const PACKAGES: &[&str] = &["app", "bundle", "framework", "photoslibrary", "musiclibrary", "tvlibrary", "plugin", "kext", "xcarchive", "pkg", "rtfd", "pages", "numbers", "key", "imovielibrary", "fcpbundle"];
 
-/// The most hits a search keeps.
-const MAX_HITS: usize = 50_000;
+// Krenaktron fork: no cap on the hits: the walk finds everything (2026-12-13).
 
 /// What a typed query asks for: see namequery (words, a * / ? pattern, ext:, kind:).
 type Query = crate::namequery::NameQuery;
@@ -120,12 +119,7 @@ impl Walk {
             }
         }
         if !found.is_empty() {
-            let mut hits = self.hits.lock().unwrap();
-            if hits.len() < MAX_HITS {
-                hits.extend(found);
-            } else {
-                self.cancelled.store(true, Ordering::Relaxed);
-            }
+            self.hits.lock().unwrap().extend(found);
         }
         use rayon::prelude::*;
         below.par_iter().for_each(|d| self.walk(d));

@@ -40,6 +40,16 @@ extension AppSettings {
         }
     }
 
+    /// Extras › Name Truncation › Keep at Least: the fewest characters of a name kept before the
+    /// "…" ("R….pdf" with 1, the default), however narrow its place.
+    static var nameMinKeep: Int {
+        get { UserDefaults.standard.object(forKey: "nameMinKeep") as? Int ?? 1 }
+        set {
+            UserDefaults.standard.set(max(newValue, 0), forKey: "nameMinKeep")
+            NotificationCenter.default.post(name: .rfSettingsChanged, object: nil, userInfo: ["key": "nameTruncation"])
+        }
+    }
+
     /// Extras › Show Tag Colors: Finder's coloured dots beside tagged names, in every view.
     static var showTagColors: Bool {
         get { UserDefaults.standard.object(forKey: "showTagColors") as? Bool ?? true }
@@ -65,6 +75,17 @@ final class ExtrasMenu: NSObject, NSMenuItemValidation {
             i.representedObject = mode.rawValue
             names.addItem(i)
         }
+        names.addItem(.separator())
+        let keep = NSMenu(title: String(localized: "Keep at Least"))
+        for n in NameFit.minKeepChoices {
+            let i = NSMenuItem(title: n == 1 ? String(localized: "1 character") : String(localized: "\(n) characters"), action: #selector(pickMinKeep(_:)), keyEquivalent: "")
+            i.target = shared
+            i.tag = n
+            keep.addItem(i)
+        }
+        let keepItem = NSMenuItem(title: keep.title, action: nil, keyEquivalent: "")
+        keepItem.submenu = keep
+        names.addItem(keepItem)
         let namesItem = NSMenuItem(title: names.title, action: nil, keyEquivalent: "")
         namesItem.submenu = names
         m.addItem(namesItem)
@@ -94,6 +115,8 @@ final class ExtrasMenu: NSObject, NSMenuItemValidation {
         AppSettings.nameTruncation = mode
     }
 
+    @objc func pickMinKeep(_ sender: NSMenuItem) { AppSettings.nameMinKeep = sender.tag }
+
     @objc func toggleTagColors(_ sender: NSMenuItem) {
         AppSettings.showTagColors.toggle()
     }
@@ -101,6 +124,8 @@ final class ExtrasMenu: NSObject, NSMenuItemValidation {
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         if item.action == #selector(pickTruncation(_:)) {
             item.state = (item.representedObject as? String) == AppSettings.nameTruncation.rawValue ? .on : .off
+        } else if item.action == #selector(pickMinKeep(_:)) {
+            item.state = item.tag == AppSettings.nameMinKeep ? .on : .off
         } else if item.action == #selector(toggleTagColors(_:)) {
             item.state = AppSettings.showTagColors ? .on : .off
         } else if item.action == #selector(rescanNtfs(_:)) || item.action == #selector(removeNtfsService(_:)) {
@@ -122,12 +147,16 @@ enum NameFit {
         return ext
     }
 
+    static let minKeepChoices = [0, 1, 2, 3, 4, 5, 6, 8, 10]
+
     /// `name` itself when `fits` takes it, else the longest cut of it by `mode` that fits.
     static func fitted(_ name: String, mode: NameTruncation, fits: (String) -> Bool) -> String {
         guard !fits(name) else { return name }
+        // Krenaktron fork: never fewer than Keep at Least characters before the "…"
+        let minKeep = max(UserDefaults.standard.object(forKey: "nameMinKeep") as? Int ?? 1, 0)
         /// The cut keeping the most characters (k of n, binary search) that still fits.
         func longest(_ n: Int, _ make: (Int) -> String) -> String {
-            var lo = 0, hi = max(n - 1, 0)
+            var lo = min(minKeep, max(n - 1, 0)), hi = max(n - 1, 0)
             while lo < hi {
                 let mid = (lo + hi + 1) / 2
                 if fits(make(mid)) { lo = mid } else { hi = mid - 1 }

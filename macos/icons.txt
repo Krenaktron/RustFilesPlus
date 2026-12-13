@@ -153,3 +153,6 @@ magnet
 circle-check
 timer
 folder-x
+heading
+separator-horizontal
+text-cursor

@@ -140,6 +140,21 @@ enum SettingsContent {
         case .files:
             return [
                 .section(String(localized: "View")),
+                // Krenaktron fork: how long names are cut, in every view (Extras.swift)
+                .card(
+                    title: String(localized: "Name Truncation"),
+                    detail: String(localized: "How a name too long for its place is cut, in every view and the sidebar."), icon: "scissors",
+                    control: .choice(
+                        options: NameTruncation.allCases.map { ($0.rawValue, $0.title) },
+                        get: { AppSettings.nameTruncation.rawValue },
+                        set: { AppSettings.nameTruncation = NameTruncation(rawValue: $0) ?? .keepExtension })),
+                .card(
+                    title: String(localized: "Keep at least"),
+                    detail: String(localized: "The fewest characters of a name kept before the “…”, however narrow its place."), icon: "text-cursor",
+                    control: .choice(
+                        options: NameFit.minKeepChoices.map { (String($0), $0 == 1 ? String(localized: "1 character") : String(localized: "\($0) characters")) },
+                        get: { String(AppSettings.nameMinKeep) },
+                        set: { AppSettings.nameMinKeep = Int($0) ?? 1 })),
                 .card(
                     title: String(localized: "Show hidden items"), detail: String(localized: "Items whose name starts with a dot, and items hidden with “chflags hidden”."),
                     icon: "eye-off",

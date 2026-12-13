@@ -116,10 +116,13 @@ enum MenuActions {
     static func isPinned(_ url: URL) -> Bool { Pins.load().contains { $0.standardizedFileURL == url.standardizedFileURL } }
 
     static func setPinned(_ url: URL, _ on: Bool) {
-        var pins = Pins.load().filter { $0.standardizedFileURL != url.standardizedFileURL }
-        if on { pins.append(url) }
-        Pins.save(pins)
-        NotificationCenter.default.post(name: .rfPinsChanged, object: nil)
+        // Krenaktron fork: on the board (sections, spacers and names kept)
+        if on {
+            PinBoard.add([url])
+        } else {
+            let path = url.standardizedFileURL.path
+            PinBoard.update { $0.removeAll { $0.kind == .pin && $0.path.map { URL(fileURLWithPath: $0).standardizedFileURL.path } == path } }
+        }
     }
 
     // MARK: Open with

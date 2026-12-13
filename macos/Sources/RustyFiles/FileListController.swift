@@ -270,6 +270,14 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
             h.slot = i
             h.isHidden = true
             h.onResize = { [weak self] in self?.card.needsLayout = true }
+            h.fit = { [weak self] slot in
+                guard let self else { return ColumnMetrics.width }
+                if slot < self.millerLeft.count { return self.millerLeft[slot].fitWidth() }
+                // the open folder's column: its own names (no chevron: the list marks folders itself)
+                guard let f = self.folder else { return ColumnMetrics.width }
+                let names = (0..<min(Int(f.count()), 20_000)).compactMap { f.item(row: UInt32($0)) }.map { ($0.name, 0) }
+                return ColumnMetrics.fit(names, chevron: true)
+            }
             card.addSubview(h)
         }
         shelfPane.isHidden = true
@@ -471,7 +479,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
                 if shown {
                     col.frame = NSRect(x: x, y: barH, width: widths[i], height: h)
                     x += widths[i]
-                    millerHandles[i].frame = NSRect(x: x - 5, y: barH, width: 9, height: h)
+                    millerHandles[i].frame = NSRect(x: x - 3, y: barH, width: 11, height: h)
                     millerHandles[i].isHidden = false
                 }
             }
@@ -479,7 +487,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
             x += w
             millerDivider.frame = NSRect(x: x - 1, y: barH, width: 1, height: h)
             millerDivider.isHidden = false
-            millerHandles[2].frame = NSRect(x: x - 5, y: barH, width: 9, height: h)
+            millerHandles[2].frame = NSRect(x: x - 3, y: barH, width: 11, height: h)
             millerHandles[2].isHidden = false
             millerNext.isHidden = !next
             millerNext.frame = NSRect(x: x, y: barH, width: max(w, b.width - x), height: h)
@@ -585,7 +593,10 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
     /// Every column at its width (dragged, else measured) and the name with all that is left.
     func applyColumnWidths() {
         measure()
-        let avail = max(scroll.contentSize.width, 200)
+        // Krenaktron fork: in Columns the list is exactly as wide as its column, however narrow it
+        // was dragged (with the Details floors of 200 and 130 it ran wider and cut names at its edge)
+        let inColumns = viewMode == .columns
+        let avail = inColumns ? max(scroll.contentSize.width, 40) : max(scroll.contentSize.width, 200)
         var others: CGFloat = 0
         for c in table.tableColumns {
             guard let col = ListColumn(rawValue: c.identifier.rawValue), col != .name, !c.isHidden else { continue }
@@ -595,10 +606,15 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
             others += width
         }
         if let name = table.tableColumns.first {
-            let width = max(avail - others, 120 + ListGeometry.lead)
+            let floor = inColumns ? 40 : 120 + ListGeometry.lead
+            if name.minWidth != floor { name.minWidth = floor }
+            let width = max(avail - others, floor)
             if abs(name.width - width) > 0.5 { name.width = width }
         }
-        if abs(table.frame.width - avail) > 0.5 { table.setFrameSize(NSSize(width: max(avail, table.tableColumns.reduce(0) { $0 + $1.width }), height: table.frame.height)) }
+        // Krenaktron fork: only the columns shown count (Columns hides all but the name; counted,
+        // the hidden ones made the list wider than its column and names ran under its edge uncut)
+        let shownWidth = table.tableColumns.filter { !$0.isHidden }.reduce(0) { $0 + $1.width }
+        if abs(table.frame.width - max(avail, shownWidth)) > 0.5 { table.setFrameSize(NSSize(width: max(avail, shownWidth), height: table.frame.height)) }
         header.needsDisplay = true
     }
 

@@ -531,6 +531,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
             }
         }
         sidebar.onEject = { [weak self] url in self?.eject(url) }
+        // Krenaktron fork: a pinned file's folder, with it selected
+        sidebar.onReveal = { [weak self] url in self?.navigate(to: url.deletingLastPathComponent(), selecting: url.lastPathComponent) }
         handle.currentWidth = { [weak self] in self?.sidebarWidth ?? Metrics.sidebarWidth }
         handle.onDrag = { [weak self] w in
             guard let self else { return }
