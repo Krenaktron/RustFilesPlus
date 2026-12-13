@@ -1,0 +1,80 @@
+# RustFilesPlus (português)
+
+Um gerenciador de arquivos para macOS com **busca instantânea em discos NTFS** no estilo do
+*Everything*: em vez de percorrer as pastas, ele lê a **MFT** (a tabela de arquivos do NTFS).
+
+O RustFilesPlus 1.0.0 é um **fork do [rustyfiles](https://github.com/gelenmedya/rustyfiles) 1.2.1**
+(commit `0b490c3`, 13/12/2026), de Özer Güzel (gelenmedya), licença MIT. Tudo do rustyfiles continua;
+a lista completa do que foi acrescentado está em [FEATURES.md](FEATURES.md) (em inglês).
+
+**Leia a [isenção de responsabilidade](../DISCLAIMER.md) antes de usar.** O software é fornecido no
+estado em que se encontra, sem garantia de qualquer tipo.
+
+## Principais novidades
+
+- **Busca instantânea NTFS** (botão raio): todos os discos NTFS ligados, só leitura. Medido num HD de
+  6 TB por USB: varrer as pastas passou de 7 min 27 s sem terminar; ler a MFT e montar o índice leva
+  ~16 s; com o índice guardado no Mac, a busca fica pronta em ~0,1 s ao ligar o disco; cada busca
+  leva de 5 a 70 ms.
+- **Busca com Enter ou botão Buscar** por padrão. Buscar enquanto digita é opcional, com espera de 4 s.
+- **Acessos do sistema**: janela passo a passo para as permissões do macOS. Dadas uma vez, valem
+  para updates e novos builds.
+- **Barra de comandos**: copiar caminho, etiquetas, nova pasta com a seleção, renomear em lote,
+  compactar, **extrair** (com submenu), **desagrupar pasta** e scripts.
+- **Desagrupar pasta**: o conteúdo sai para a pasta aberta, subpastas inteiras, nada é substituído;
+  ⌘Z desfaz.
+- **Scripts** numa pasta compartilhada, com exemplos (estruturas de projeto de design, fotografia e
+  motion design para After Effects).
+- **Fixados com seções**, cores das etiquetas do Finder, truncamento de nomes mantendo a extensão,
+  contador em letras no renomear em lote, seleção estilo Windows, ⌘+roda passo a passo, backup
+  completo dos ajustes, desinstalação pelo menu Extras.
+
+## Rolagem automática: miniaturas sem invadir a segurança da Apple
+
+Em discos externos grandes, as miniaturas só existem depois que o macOS as gera, e ele as gera quando
+os arquivos aparecem na tela. A rolagem automática **rola a lista por você**, na velocidade que você
+escolher, para que cada arquivo passe pela tela e o **próprio macOS gere a miniatura pelo Quick Look,
+do jeito de sempre**. O RustFilesPlus não lê nem grava o cache de miniaturas do sistema, não pede
+permissões extras e não contorna nenhuma das proteções de privacidade e segurança impostas pela Apple:
+só automatiza a rolagem que você faria à mão. As miniaturas ficam no cache do macOS (testado: continuam
+lá depois de reiniciar o Mac).
+
+## Instalar
+
+1. Baixe o `RustFilesPlus-1.0.0.dmg` na pasta [releases/](../releases/) (cada versão tem a sua, com o
+   SHA-256 e, quando houver, o relatório do VirusTotal).
+2. Abra o DMG e arraste o RustFilesPlus para Aplicativos.
+3. O app **não é notarizado pela Apple**. Na primeira vez, clique com o botão direito nele em
+   Aplicativos e escolha **Abrir**, ou libere em Ajustes do Sistema › Privacidade e Segurança.
+4. Siga **Extras › Acessos do sistema…**.
+
+Requisitos: macOS 26 ou mais novo, Apple Silicon.
+
+## Compilar
+
+Precisa das Command Line Tools do Xcode (Swift 6) e do Rust (`rustup`). Não precisa do Xcode.
+
+```bash
+git clone https://github.com/Krenaktron/RustFilesPlus.git
+cd RustFilesPlus
+bash macos/build.sh release
+bash macos/install.sh
+```
+
+Para não pedir as permissões de novo a cada build, crie uma vez nas Chaves (login) um certificado de
+assinatura de código chamado `rustyfiles local signing` (Acesso às Chaves › Assistente de Certificado ›
+Criar um Certificado…, tipo *Assinatura de Código*). O `build.sh` usa esse certificado quando existe.
+
+## Tecnologias e design system
+
+Swift 6 / AppKit nativo, núcleo em Rust ligado ao Swift por UniFFI, leitor de MFT em Rust puro
+(portado do leitor do rustyfiles para Windows), serviço LaunchDaemon só para a leitura bruta do disco,
+Quick Look para miniaturas. O design system é o do rustyfiles: a paleta do app de Windows (temas
+claro, escuro e preto, cor de destaque sua), ícones **Lucide** (nunca emoji), cartões com borda de
+1 px e cantos pequenos.
+
+## Licença
+
+[MIT](../LICENSE). © 2026 Özer Güzel (gelenmedya) pelo rustyfiles; © 2026 Krenaktron pelas mudanças
+do RustFilesPlus. Sem garantia: veja [DISCLAIMER.md](../DISCLAIMER.md). O manifesto está no
+[README](../README.md#manifest).

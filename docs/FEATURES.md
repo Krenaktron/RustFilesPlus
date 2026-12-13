@@ -1,0 +1,144 @@
+# What RustFilesPlus adds to rustyfiles
+
+RustFilesPlus 1.0.0 is based on **rustyfiles 1.2.1** (commit `0b490c3`, 2026-12-13) by Özer Güzel
+(gelenmedya), MIT. Everything below is new in RustFilesPlus; everything else is rustyfiles.
+Code written for the fork is marked with the comment `Krenaktron fork`.
+
+> Português: [LEIA-ME.pt-BR.md](LEIA-ME.pt-BR.md).
+
+## Instant search of NTFS disks
+
+- **Lightning button** next to the search box: the box turns into a search of every NTFS disk
+  connected, read from each disk's **Master File Table (MFT)** instead of walking its folders.
+- **Read-only, from start to end.** A small helper (`rf-mft-helper`, a LaunchDaemon installed once
+  with your password) opens the raw partition read-only, checks the NTFS signature and sends only the
+  MFT bytes over a socket that only your account can open. Parsing, paths and the index are made in
+  the app, without privileges.
+- **Index kept on the Mac** (`~/Library/Caches/com.rustyfiles.mac/ntfs-index/<volume UUID>.idx`): a
+  disk is searchable about 0.1 s after it is connected, and while it is plugged in again the MFT is
+  read in the background and the index replaced ("updating…" in the box).
+- **No result limit**: everything that matches is listed, sorted (2 million items in 0.3 s).
+- **Settings › Instant search**: search as you type or on Enter, the wait after typing, the disks
+  searched, system and hidden files, exclusions (a folder, a file, or a name with `*` and `?`), and the
+  reading service.
+- **Recent searches** under the box as you type (↑ ↓ Enter Esc) and in the clock menu; **disks menu**
+  in the box.
+- The **address bar** shows "Search: …" followed by the selected result's path, each part clickable.
+
+| 6 TB NTFS disk over USB, 1.87 million files | Time |
+| --- | --- |
+| Folder walk (`find`) | over 7 min 27 s (stopped) |
+| MFT read + index | about 16 s |
+| Index from the Mac's cache | about 0.1 s |
+| A search | 5 to 70 ms |
+
+## Search on Enter, with a classic Search button
+
+Searching at every pause in typing made macOS build the thumbnails of whole disks while you were
+still typing. By default the results now come only with **Enter** or the **Search** button inside the
+box (instant search and the folder search). Search as you type stays available, with a wait you
+choose: **4 s** by default, from 0 to 5 s.
+
+## System Access
+
+**Extras › System Access…** (also in Settings › Advanced) opens a step-by-step window for what macOS
+asks: Full Disk Access for the app, the NTFS reading service, Full Disk Access for the service,
+notifications and local network (the last two optional, for Ferry). Each step shows its state live,
+opens the right list in System Settings with the app already in it, and offers its icon to drag into
+the list. "Step by step" moves on by itself. It opens at launch while something needed is missing
+(can be turned off).
+
+**Permissions survive updates**: builds are signed with a stable local certificate, so macOS sees the
+same app every time and never asks again. Installing never resets anything.
+
+## Command bar
+
+New buttons, each can be hidden in Settings › Appearance › command bar:
+
+- **Copy path** (with the file name; several items, one per line).
+- **Tags**: a panel with checkboxes for several at once; a dash when only part of the selection has it.
+- **New folder with selection** (⌘Z undoes it).
+- **Bulk rename** (2 items or more).
+- **Compress**: one click compresses at once in the quick format from Settings (ZIP by default);
+  Option-click or right-click lists the formats and "Create archive…".
+- **Extract**: a menu with the ways rustyfiles already extracts (here, to a folder, choose where).
+- **Ungroup folder** (below).
+- **Scripts** (below).
+
+## Ungroup folder
+
+Takes what one or more folders hold out into the folder shown, and sends the emptied folders to the
+Trash. **Subfolders come out whole**: their insides keep the same structure, nothing is flattened.
+Nothing is replaced: a name already there becomes "name 2". `.DS_Store` is left behind. **⌘Z puts
+everything back** exactly as it was. Also in the right-click menu.
+
+## Scripts
+
+- A **Scripts** button and a Scripts submenu in the right-click menu show the tree of the scripts
+  folder (default `/Users/Shared/rustyfiles/Scripts`, the same for every account on the Mac;
+  changeable in Settings › Advanced › Scripts). Subfolders become headings.
+- A script runs in the folder shown (in a search, the first result's folder) with the selection as
+  arguments, plus `RF_FOLDER`, `RF_SELECTION` and `RF_SCRIPTS`. Its output appears in a window, and the
+  folder reloads.
+- Accepts `.sh .zsh .command .py .rb .pl .applescript .js` or any executable; a `# Description:` line
+  becomes the tooltip.
+- **Samples** (they only create, never move or overwrite): folder structures for a design project, a
+  dated folder, photography, one folder per file, and **motion design (After Effects)**, which asks
+  for client and project and builds `YYYYMMDD_CLIENT_PROJECT` with admin docs, references, assets,
+  project files, pre-renders, dated WIP renders and final deliverables; JPG copies and 1920 px copies
+  with `sips`; lists. "Restore sample scripts" brings back only the missing ones.
+
+## Auto scroll (thumbnails, the natural way)
+
+The double-chevron button opens a panel: direction (↑ ↓ ← →), speed from 0.5 to 4000 points per
+second on a logarithmic scale ("Very slow" … "Fast"), Start and Stop.
+
+**Why it exists.** On big external disks, thumbnails only exist once macOS has made them, and it
+makes them when files are shown. Auto scroll scrolls the view for you so every file passes on screen
+and **macOS makes the thumbnails itself, through Quick Look, the way it always does**. RustFilesPlus
+does not read, write or work around the system's thumbnail cache, does not ask for extra permissions
+and does not bypass any of the privacy and security protections Apple imposes. It only automates the
+scrolling you would do by hand. Tested: the thumbnails made this way are still there after a restart
+of the Mac (40 PSD/JPG files: 22.5 s the first time, 0.17 s after the restart).
+
+## Pinned, with sections
+
+Pin folders **and files**; organize them in sections with titles and colours of their own (not the
+tag colours), spacers, aliases shown only in the sidebar, collapsible sections, drag to reorder (a
+section moves with its items), and menus on the "Pinned" title, each section, spacer and item.
+
+## Names, tags and views
+
+- **Name truncation** in every view and in the sidebar: at the end, in the middle, or **keeping the
+  extension** (default), with a minimum number of characters kept before the "…".
+- **Finder tag colours** in every view (Details, Tiles, Cards, List, Columns), updated at once.
+- **Kind column**: a file without a real extension shows "-".
+- **Column view**: a drag handle the full height of each divider; Option drags all; double-click fits
+  the longest name (Option: all).
+- **⌘ + mouse wheel**: one notch is one step; on a trackpad the gesture distance counts, not the
+  inertia. Sensitivity in Settings › Layout.
+
+## Selection and rename
+
+- **Selection mode Windows/Mac** (Settings › Files and folders): in Windows mode Shift-click selects
+  from the anchor, ⌘⇧ adds a range, ⌘-click toggles and moves the anchor.
+- **Duplicate shortcuts** card at the top of the Shortcuts page.
+- **Bulk rename with letter counters**: `{a}` (a, b … z, aa, ab) and `{A}`; Start accepts a number or a
+  letter ("c" = 3, "aa" = 27).
+
+## Backup, install, uninstall
+
+- **Settings › Advanced › Export/Import** carries every preference plus the bookmarks bar, the Dock
+  icon and the scripts (up to 1 MB each, 20 MB in all). Import only recreates missing scripts.
+- **`macos/install.sh`** makes `RustFilesPlus-<version>.dmg` and installs the app in /Applications.
+- **Extras › Uninstall RustFilesPlus…** removes the reading service and moves the app to the Trash.
+  Two options, off by default: reset the permissions (for tests), and delete settings, bookmarks and
+  NTFS indexes. The scripts folder is never deleted.
+- **Automatic updates of rustyfiles are off** (they would replace this app with upstream's).
+  Help › RustFilesPlus Releases opens this repository's releases.
+
+## Translations
+
+The fork's texts are translated in English, British English, Portuguese (Brazil, Portugal), Spanish
+(Spain, Latin America), French, German, Italian and Dutch, with more languages being added. The list
+of the fork's texts is `macos/tools/fork-l10n/keys.json`.
