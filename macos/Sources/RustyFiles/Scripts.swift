@@ -287,3 +287,58 @@ extension NSFont {
         NSFont.systemFont(ofSize: pointSize, weight: w)
     }
 }
+
+// MARK: - the settings backup's files
+
+/// Krenaktron fork: Settings › Export keeps the preferences; these are kept in files, so they
+/// go in the same .plist under keys of their own: the bookmarks bar, the Dock icon chosen and
+/// the scripts (each up to 1 MB, 20 MB in all).
+@MainActor
+enum BackupFiles {
+    static let prefix = "rf.backup."
+
+    static func collect() -> [String: Any] {
+        var out: [String: Any] = [:]
+        if let b = Bookmarks.fileData { out[prefix + "bookmarks"] = b }
+        if let i = AppIcon.customData { out[prefix + "appIcon"] = i }
+        var scripts: [String: Data] = [:]
+        var total = 0
+        let root = Scripts.folder.standardizedFileURL.path
+        if let walk = FileManager.default.enumerator(at: Scripts.folder, includingPropertiesForKeys: [.isRegularFileKey, .fileSizeKey], options: [.skipsHiddenFiles]) {
+            for case let u as URL in walk {
+                let v = try? u.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
+                guard v?.isRegularFile == true, let size = v?.fileSize, size <= 1 << 20, total + size <= 20 << 20,
+                    let data = try? Data(contentsOf: u) else { continue }
+                let rel = String(u.standardizedFileURL.path.dropFirst(root.count)).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+                guard !rel.isEmpty else { continue }
+                scripts[rel] = data
+                total += size
+            }
+        }
+        if !scripts.isEmpty {
+            out[prefix + "scripts"] = scripts
+            out[prefix + "scriptsFolder"] = AppSettings.scriptsFolder
+        }
+        return out
+    }
+
+    /// Puts them back. Bookmarks and the icon are replaced, as the settings are; a script is
+    /// written only where there is none of that name (never over one).
+    static func restore(_ dict: [String: Any]) {
+        if let b = dict[prefix + "bookmarks"] as? Data, let list = try? JSONDecoder().decode([Bookmark].self, from: b) {
+            Bookmarks.update { $0 = list }
+        }
+        if let i = dict[prefix + "appIcon"] as? Data { AppIcon.restore(i) }
+        if let scripts = dict[prefix + "scripts"] as? [String: Data] {
+            let fm = FileManager.default
+            for (rel, data) in scripts where !rel.contains("..") {
+                let u = Scripts.folder.appendingPathComponent(rel)
+                guard !fm.fileExists(atPath: u.path) else { continue }
+                try? fm.createDirectory(at: u.deletingLastPathComponent(), withIntermediateDirectories: true)
+                if fm.createFile(atPath: u.path, contents: data), Scripts.isScript(u) || u.pathExtension == "sh" {
+                    try? fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: u.path)
+                }
+            }
+        }
+    }
+}

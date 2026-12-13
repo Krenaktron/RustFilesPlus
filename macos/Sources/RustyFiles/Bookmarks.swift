@@ -91,6 +91,9 @@ enum Bookmarks {
         NotificationCenter.default.post(name: .rfBookmarksChanged, object: nil)
     }
 
+    /// Krenaktron fork: the list as it is kept, for the settings backup.
+    static var fileData: Data? { try? Data(contentsOf: file) }
+
     static func add(_ urls: [URL]) {
         update { list in
             for u in urls where !list.contains(where: { if case .link(_, let t) = $0 { return t == u.path } else { return false } }) {

@@ -211,7 +211,10 @@ enum SettingsFile {
         panel.allowedContentTypes = [.propertyList]
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
-            let data = try PropertyListSerialization.data(fromPropertyList: mine, format: .xml, options: 0)
+            var all = mine
+            // Krenaktron fork: what is kept in files of its own goes in the backup too
+            all.merge(BackupFiles.collect()) { a, _ in a }
+            let data = try PropertyListSerialization.data(fromPropertyList: all, format: .xml, options: 0)
             try data.write(to: url)
         } catch { NSAlert(error: error).runModal() }
     }
@@ -223,7 +226,8 @@ enum SettingsFile {
         do {
             let data = try Data(contentsOf: url)
             guard let dict = try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any] else { return }
-            for (k, v) in dict where !k.hasPrefix("NS") { UserDefaults.standard.set(v, forKey: k) }
+            for (k, v) in dict where !k.hasPrefix("NS") && !k.hasPrefix(BackupFiles.prefix) { UserDefaults.standard.set(v, forKey: k) }
+            BackupFiles.restore(dict)
             AppSettings.apply()
             Metrics.fontsChanged()
             NSApp.mainMenu = MainMenu.make()

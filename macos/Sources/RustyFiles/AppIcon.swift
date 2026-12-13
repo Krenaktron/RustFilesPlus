@@ -15,6 +15,15 @@ enum AppIcon {
 
     static var isCustom: Bool { FileManager.default.fileExists(atPath: file.path) }
 
+    /// Krenaktron fork: the chosen picture, for the settings backup; nil when it is the app's own.
+    static var customData: Data? { isCustom ? try? Data(contentsOf: file) : nil }
+
+    static func restore(_ data: Data) {
+        guard NSImage(data: data) != nil else { return }
+        try? data.write(to: file, options: .atomic)
+        apply()
+    }
+
     /// Puts the chosen picture on the Dock, or the app's own icon back.
     static func apply() {
         NSApp.applicationIconImage = isCustom ? NSImage(contentsOf: file) : nil
