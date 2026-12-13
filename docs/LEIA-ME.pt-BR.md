@@ -79,6 +79,11 @@ Quick Look para miniaturas. O design system é o do rustyfiles: a paleta do app 
 claro, escuro e preto, cor de destaque sua), ícones **Lucide** (nunca emoji), cartões com borda de
 1 px e cantos pequenos.
 
+## Próximos passos: Linux e Windows
+
+O motor é em Rust, então o mapa pode viajar. O plano, degrau por degrau, com o que já existe e o que
+não existe: **[LINUX-WINDOWS.md](LINUX-WINDOWS.md)** (em inglês e português). Planejado, não iniciado.
+
 ## Apoie e construa junto
 
 O RustFilesPlus é gratuito e MIT, e continua assim. Se ele devolve tempo para você, dá para devolver

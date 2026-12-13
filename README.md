@@ -193,6 +193,11 @@ build is a new app to macOS, which asks for its permissions again.
 
 ---
 
+## Next: Linux and Windows
+
+The engine is Rust, so the map can travel. The plan, step by step, with what is already there and
+what is not: **[docs/LINUX-WINDOWS.md](docs/LINUX-WINDOWS.md)**. Planned, not started.
+
 ## Support the work
 
 ```
