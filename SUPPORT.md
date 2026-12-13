@@ -7,7 +7,8 @@
    ╚══════╝ ╚═════╝ ╚═╝     ╚═╝      ╚═════╝ ╚═╝  ╚═╝   ╚═╝
 ```
 
-### Time is the raw material. Free tools are made of it.
+### Free tools, made of time and dedication.
+### Ferramentas gratuitas, feitas de tempo e dedicação.
 
 **[patreon.com/krenaktron](https://www.patreon.com/krenaktron)** · any amount · once or monthly
 
