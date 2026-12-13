@@ -1,0 +1,347 @@
+//! Krenaktron fork: the instant search of NTFS disks (the second search button). Each disk's MFT is read once when it is
+//! connected (see [`crate::mft`]); a search then only looks through names in memory, every disk at once, as Everything does.
+//!
+//! WHY an index and not the folder walk: Apple's NTFS mounts disks read-only, so nothing on them changes while they are connected,
+//! and one read of the MFT (16 s for a 6 TB disk of two million entries) answers every search after it in milliseconds; walking
+//! the same disk's folders ran for more than 7 minutes without finishing.
+
+use std::io::{BufReader, Read, Seek, Write};
+use std::path::PathBuf;
+use std::sync::atomic::AtomicBool;
+use std::sync::Arc;
+
+use rayon::prelude::*;
+use rf_core::entry::{Entry, EntryKind, attrs};
+
+use crate::mft::{self, Table};
+use crate::namequery::NameQuery;
+use crate::{Folder, SortColumn};
+
+/// Where the reading service listens (`bin/rf-mft-helper.rs`); only the account that installed it may connect.
+pub const SOCKET: &str = "/var/run/com.krenaktron.rustyfiles.mft.sock";
+
+/// The most hits a search shows (as the folder walk).
+const MAX_HITS: usize = 50_000;
+
+/// The root folder is record 5; records below 16 are the volume's own files ($MFT, $Bitmap…), and $Extend (11) holds more.
+const ROOT: u32 = 5;
+const FIRST_USER_RECORD: u32 = 16;
+
+/// FILETIME (100 ns since 1601) to Unix milliseconds.
+fn unix_ms(ft: u64) -> i64 {
+    if ft == 0 { 0 } else { (ft / 10_000) as i64 - 11_644_473_600_000 }
+}
+
+#[derive(Debug, thiserror::Error, uniffi::Error)]
+pub enum NtfsError {
+    /// The reading service is not installed (or not running): Settings installs it.
+    #[error("the NTFS reading service is not installed")]
+    NoService,
+    #[error("{message}")]
+    Failed { message: String },
+}
+
+impl From<std::io::Error> for NtfsError {
+    fn from(e: std::io::Error) -> Self {
+        NtfsError::Failed { message: e.to_string() }
+    }
+}
+
+/// One NTFS disk's names, folders, sizes and dates, read from its MFT.
+#[derive(uniffi::Object)]
+pub struct NtfsIndex {
+    mount: PathBuf,
+    table: Table,
+    /// Each folder's full path (by record number), `None` for what is not a folder reached from the root.
+    dir_paths: Vec<Option<Arc<str>>>,
+    /// Whether a folder is hidden or inside a hidden one ($RECYCLE.BIN, System Volume Information…).
+    dir_hidden: Vec<bool>,
+    files: u64,
+    folders: u64,
+}
+
+fn hidden(name: &str, attributes: u32) -> bool {
+    name.starts_with('.') || attributes & (attrs::HIDDEN | attrs::SYSTEM) != 0
+}
+
+impl NtfsIndex {
+    fn build(mount: PathBuf, table: Table) -> NtfsIndex {
+        let n = table.entries.len();
+        // a folder's name: its first link (folders have no hard links)
+        let mut link_of = vec![u32::MAX; n];
+        for (k, l) in table.links.iter().enumerate() {
+            if let Some(slot) = link_of.get_mut(l.record as usize) {
+                if *slot == u32::MAX {
+                    *slot = k as u32;
+                }
+            }
+        }
+        let mut dir_paths: Vec<Option<Arc<str>>> = vec![None; n];
+        let mut dir_hidden = vec![false; n];
+        // 0 not worked out yet, 1 being worked out (a loop guard), 2 done
+        let mut state = vec![0u8; n];
+        let root: Arc<str> = mount.display().to_string().into();
+        if (ROOT as usize) < n {
+            dir_paths[ROOT as usize] = Some(root);
+            state[ROOT as usize] = 2;
+        }
+        let mut chain = Vec::new();
+        for start in 0..n as u32 {
+            if state[start as usize] != 0 || !table.entries[start as usize].dir() {
+                continue;
+            }
+            // up to the first folder already known, then down again
+            chain.clear();
+            let mut at = start;
+            loop {
+                let i = at as usize;
+                if i >= n || state[i] == 2 {
+                    break;
+                }
+                let e = &table.entries[i];
+                if state[i] == 1 || at < FIRST_USER_RECORD || !e.used() || !e.dir() || link_of[i] == u32::MAX {
+                    // a loop, a system folder or a folder whose parent is gone: not reachable
+                    for &c in &chain {
+                        state[c as usize] = 2;
+                    }
+                    state[i] = 2;
+                    chain.clear();
+                    break;
+                }
+                state[i] = 1;
+                chain.push(at);
+                at = table.links[link_of[i] as usize].parent;
+            }
+            for &c in chain.iter().rev() {
+                let i = c as usize;
+                let l = &table.links[link_of[i] as usize];
+                let p = l.parent as usize;
+                if let Some(parent) = dir_paths.get(p).cloned().flatten() {
+                    let name = table.name(l);
+                    dir_paths[i] = Some(format!("{parent}/{name}").into());
+                    dir_hidden[i] = dir_hidden[p] || hidden(name, table.entries[i].attrs);
+                }
+                state[i] = 2;
+            }
+        }
+        let mut files = 0;
+        let mut folders = 0;
+        for (i, e) in table.entries.iter().enumerate() {
+            if e.used() && i as u32 >= FIRST_USER_RECORD {
+                if e.dir() {
+                    folders += 1;
+                } else {
+                    files += 1;
+                }
+            }
+        }
+        NtfsIndex { mount, table, dir_paths, dir_hidden, files, folders }
+    }
+
+    /// The hits for `q` (each with the folder it is in), under `under` when given.
+    fn hits(&self, q: &NameQuery, under: Option<&str>, include_hidden: bool) -> Vec<(PathBuf, Entry)> {
+        let t = &self.table;
+        let mut found: Vec<(PathBuf, Entry)> = t
+            .links
+            .par_iter()
+            .filter_map(|l| {
+                if l.record < FIRST_USER_RECORD {
+                    return None;
+                }
+                let e = t.entries.get(l.record as usize)?;
+                if !e.used() {
+                    return None;
+                }
+                let name = t.name(l);
+                if !include_hidden && hidden(name, e.attrs) {
+                    return None;
+                }
+                if !q.matches(name) {
+                    return None;
+                }
+                let dir = self.dir_paths.get(l.parent as usize)?.as_ref()?;
+                if !include_hidden && self.dir_hidden[l.parent as usize] {
+                    return None;
+                }
+                if let Some(u) = under {
+                    let inside = dir.as_ref() == u || (dir.starts_with(u) && dir.as_bytes().get(u.len()) == Some(&b'/'));
+                    if !inside {
+                        return None;
+                    }
+                }
+                let kind = if e.dir() { EntryKind::Dir } else { EntryKind::File };
+                let mut a = e.attrs & (attrs::READONLY | attrs::HIDDEN | attrs::SYSTEM);
+                if name.starts_with('.') {
+                    a |= attrs::HIDDEN;
+                }
+                if e.dir() {
+                    a |= attrs::DIRECTORY;
+                }
+                let size = if e.dir() { 0 } else { e.size };
+                Some((PathBuf::from(dir.as_ref()), Entry::new(name, kind, size, unix_ms(e.modified), 0, a)))
+            })
+            .collect();
+        found.truncate(MAX_HITS);
+        found
+    }
+}
+
+#[uniffi::export]
+impl NtfsIndex {
+    /// Reads the MFT of the NTFS disk mounted at `mount` (its raw device `device`, "/dev/rdisk4s2") through the reading service.
+    /// Takes seconds: call it off the main thread.
+    #[uniffi::constructor]
+    pub fn load(mount: String, device: String) -> Result<Arc<Self>, NtfsError> {
+        let mut s = std::os::unix::net::UnixStream::connect(SOCKET).map_err(|_| NtfsError::NoService)?;
+        writeln!(s, "MFT {device}")?;
+        let mut input = BufReader::with_capacity(4 << 20, s);
+        let head = mft::read_head(&mut input)?;
+        let table = mft::parse_stream(input, head, &AtomicBool::new(false))?;
+        Ok(Arc::new(NtfsIndex::build(PathBuf::from(mount), table)))
+    }
+
+    /// An index from a `$MFT` file copied off a disk (Sleuth Kit's `icat -f ntfs <device> 0`), its names shown under `mount`.
+    #[uniffi::constructor]
+    pub fn from_mft_file(mount: String, path: String) -> Result<Arc<Self>, NtfsError> {
+        let mut f = std::fs::File::open(&path)?;
+        let total = f.metadata()?.len();
+        // record 0 says its own size (0x1C) and, by its update sequence, the sector size
+        let mut rec0 = [0u8; 64];
+        f.read_exact(&mut rec0)?;
+        let rs = u32::from_le_bytes(rec0[0x1C..0x20].try_into().unwrap_or_default());
+        let usa = u16::from_le_bytes([rec0[6], rec0[7]]) as u32;
+        if &rec0[0..4] != b"FILE" || usa < 2 || rs == 0 || rs % (usa - 1) != 0 {
+            return Err(NtfsError::Failed { message: format!("{path} is not an MFT") });
+        }
+        let head = mft::StreamHead { bytes_per_sector: rs / (usa - 1), record_size: rs, total: total / rs as u64 * rs as u64 };
+        // the same file, read again from its start (not opened a second time)
+        f.seek(std::io::SeekFrom::Start(0))?;
+        let table = mft::parse_stream(BufReader::with_capacity(4 << 20, f), head, &AtomicBool::new(false))?;
+        Ok(Arc::new(NtfsIndex::build(PathBuf::from(mount), table)))
+    }
+
+    /// Where the disk is mounted ("/Volumes/HD 6TB NTFS").
+    pub fn mount(&self) -> String {
+        self.mount.display().to_string()
+    }
+
+    pub fn files(&self) -> u64 {
+        self.files
+    }
+
+    pub fn folders(&self) -> u64 {
+        self.folders
+    }
+}
+
+/// Searches every index at once and lists the hits (sizes and dates from the index: the disks are not asked again). `under`
+/// keeps only what is in that folder.
+#[uniffi::export]
+pub fn ntfs_search(
+    indexes: Vec<Arc<NtfsIndex>>, query: String, under: Option<String>, label: String, column: SortColumn, ascending: bool,
+    folders_first: bool, show_hidden: bool,
+) -> Arc<Folder> {
+    let q = NameQuery::parse(&query);
+    let mut homes = Vec::new();
+    let mut entries = Vec::new();
+    if !q.is_empty() {
+        let under = under.as_deref().map(|u| u.trim_end_matches('/'));
+        for ix in &indexes {
+            for (home, e) in ix.hits(&q, under, show_hidden) {
+                if entries.len() >= MAX_HITS {
+                    break;
+                }
+                homes.push(home);
+                entries.push(e);
+            }
+        }
+    }
+    let folder = Folder::gathered_from(PathBuf::from(label), homes, entries);
+    folder.arrange(column, ascending, folders_first, show_hidden, String::new(), None, true);
+    Arc::new(folder)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A real disk's MFT (not in the repository: it holds personal names). RF_MFT_FILE=…/MFT.bin cargo test --release -- --ignored
+    #[test]
+    #[ignore]
+    fn a_real_mft_is_indexed_and_searched() {
+        let Ok(path) = std::env::var("RF_MFT_FILE") else { return };
+        let t0 = std::time::Instant::now();
+        let ix = NtfsIndex::from_mft_file("/Volumes/TEST".into(), path).unwrap();
+        let built = t0.elapsed();
+        eprintln!("files {} folders {} in {:?}", ix.files(), ix.folders(), built);
+        for q in ["pdf", "*.mp4", "kind:video", "2019"] {
+            let t = std::time::Instant::now();
+            let hits = ix.hits(&NameQuery::parse(q), None, false);
+            eprintln!("{q:>12}: {} hits in {:?}  e.g. {:?}", hits.len(), t.elapsed(), hits.first().map(|(d, e)| d.join(&*e.name)));
+        }
+        let t = std::time::Instant::now();
+        let all = ix.hits(&NameQuery::parse("*"), None, true);
+        eprintln!("everything: {} in {:?}", all.len(), t.elapsed());
+    }
+}
+
+#[cfg(test)]
+mod stream_tests {
+    use super::*;
+    use std::os::unix::fs::FileExt;
+
+    /// The reading service's side tested without root: a sparse disk image with a boot sector and a real MFT laid out in its own
+    /// pieces (as on the disk) is streamed and parsed, and must give the same index as the MFT file itself.
+    /// RF_MFT_FILE=…/MFT.bin RF_SCRATCH=<folder> cargo test --release -- --ignored
+    #[test]
+    #[ignore]
+    fn the_stream_of_a_disk_image_matches_its_mft() {
+        let (Ok(path), Ok(scratch)) = (std::env::var("RF_MFT_FILE"), std::env::var("RF_SCRATCH")) else { return };
+        let mft_bytes = std::fs::read(&path).unwrap();
+        let mut rec0 = mft_bytes[..1024].to_vec();
+        assert!(mft::fixup(&mut rec0, 512));
+        let pieces = mft::data_runs(&rec0).unwrap();
+        let image_path = PathBuf::from(scratch).join("ntfs-image.sparse");
+        let image = std::fs::File::create(&image_path).unwrap();
+        // the boot sector: 512-byte sectors, 8 per cluster, records of 2^10 bytes, the MFT at its first piece
+        let mut boot = vec![0u8; 512];
+        boot[3..11].copy_from_slice(b"NTFS    ");
+        boot[0x0B..0x0D].copy_from_slice(&512u16.to_le_bytes());
+        boot[0x0D] = 8;
+        boot[0x30..0x38].copy_from_slice(&pieces[0].0.unwrap().to_le_bytes());
+        boot[0x40] = (-10i8) as u8;
+        image.write_all_at(&boot, 0).unwrap();
+        let mut at = 0usize;
+        for (start, count) in &pieces {
+            let len = (*count as usize * 4096).min(mft_bytes.len() - at);
+            if let Some(s) = start {
+                image.write_all_at(&mft_bytes[at..at + len], s * 4096).unwrap();
+            }
+            at += len;
+            if at >= mft_bytes.len() {
+                break;
+            }
+        }
+        drop(image);
+        let t0 = std::time::Instant::now();
+        let dev = std::fs::File::open(&image_path).unwrap();
+        let (reader, mut writer) = std::io::pipe().unwrap();
+        let sender = std::thread::spawn(move || {
+            let mut out = std::io::BufWriter::with_capacity(4 << 20, &mut writer);
+            mft::stream_mft(&dev, &mut out, &AtomicBool::new(false)).unwrap()
+        });
+        let mut input = BufReader::with_capacity(4 << 20, reader);
+        let head = mft::read_head(&mut input).unwrap();
+        let table = mft::parse_stream(input, head, &AtomicBool::new(false)).unwrap();
+        assert_eq!(sender.join().unwrap(), head);
+        let streamed = NtfsIndex::build("/Volumes/TEST".into(), table);
+        eprintln!("streamed {} pieces in {:?}: {} files, {} folders", pieces.len(), t0.elapsed(), streamed.files(), streamed.folders());
+        let direct = NtfsIndex::from_mft_file("/Volumes/TEST".into(), path).unwrap();
+        assert_eq!((streamed.files(), streamed.folders()), (direct.files(), direct.folders()));
+        let q = NameQuery::parse("*");
+        let a: Vec<_> = streamed.hits(&q, None, true).into_iter().map(|(d, e)| d.join(&*e.name)).collect();
+        let b: Vec<_> = direct.hits(&q, None, true).into_iter().map(|(d, e)| d.join(&*e.name)).collect();
+        assert_eq!(a, b);
+        let _ = std::fs::remove_file(&image_path);
+    }
+}

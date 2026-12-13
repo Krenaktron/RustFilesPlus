@@ -15,6 +15,8 @@ RF_MAC=(--manifest-path crates/rf-mac/Cargo.toml --target-dir target/mac)
 
 echo "==> Rust core (rf-mac)"
 cargo build "${RF_MAC[@]}" --lib --release
+# Krenaktron fork: the NTFS reading service of the instant search (installed once from Settings)
+cargo build "${RF_MAC[@]}" --bin rf-mft-helper --release
 # RF_UNIVERSAL=1 (release.sh): Apple silicon and Intel in one app. The core is built for
 # both and joined into one library; Package.swift links that one (RF_RUST_LIB).
 SWIFT_ARCH=()
@@ -46,6 +48,9 @@ APP=macos/build/rustyfiles.app
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN/RustyFiles" "$APP/Contents/MacOS/RustyFiles"
+cp target/mac/release/rf-mft-helper "$APP/Contents/MacOS/rf-mft-helper"
+mkdir -p "$APP/Contents/Resources/ntfs-service"
+cp macos/ntfs-service/install.sh macos/ntfs-service/uninstall.sh "$APP/Contents/Resources/ntfs-service/"
 sed "s/__VERSION__/$VERSION/g" macos/Info.plist > "$APP/Contents/Info.plist"
 
 # The app icon, from the logo the Windows icon is made from (made again only when it changes).

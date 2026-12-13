@@ -24,6 +24,9 @@ mod rename;
 mod diskusage;
 mod updates;
 mod namequery;
+// Krenaktron fork: the instant search of NTFS disks, from their MFT
+pub mod mft;
+pub mod ntfsindex;
 pub use archive::{Archive, ArchiveError, ArchiveFormat, can_make_rar, compress, is_archive, smart_extract_target};
 pub use ferry::{
     Ferry, FerryConfig, FerryError, FerryEstimate, FerryLink, FerryListener, FerryOffer, FerryPeer, FerryResult, FerrySpeed, FerryStatus,
@@ -124,6 +127,11 @@ impl Folder {
     /// A listing made from entries that are not on the disk (a folder inside an archive).
     pub(crate) fn from_entries(path: PathBuf, entries: Vec<Entry>) -> Folder {
         Folder { path, entries, order: RwLock::new(Vec::new()), homes: Vec::new(), dir_sizes: Default::default() }
+    }
+
+    /// Krenaktron fork: a gathered listing whose entries are already known (the NTFS index): nothing is read from the disk.
+    pub(crate) fn gathered_from(label: PathBuf, homes: Vec<PathBuf>, entries: Vec<Entry>) -> Folder {
+        Folder { path: label, entries, order: RwLock::new(Vec::new()), homes, dir_sizes: Default::default() }
     }
 }
 

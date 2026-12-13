@@ -77,6 +77,20 @@ final class BrowserTab {
         return c.url!
     }
 
+    /// Krenaktron fork: the instant search of NTFS disks (rustyfiles:instant?q=…), from their MFT.
+    static func instantURL(query: String) -> URL {
+        var c = URLComponents()
+        c.scheme = "rustyfiles"
+        c.path = "instant"
+        c.queryItems = [URLQueryItem(name: "q", value: query)]
+        return c.url!
+    }
+
+    var instantQuery: String? {
+        guard url.scheme == "rustyfiles", let c = URLComponents(url: url, resolvingAgainstBaseURL: false), c.path == "instant" else { return nil }
+        return c.queryItems?.first(where: { $0.name == "q" })?.value ?? ""
+    }
+
     /// Disk usage of a folder (rustyfiles:diskusage?root=…, Location::DiskUsage).
     static func diskUsageURL(_ root: URL) -> URL {
         var c = URLComponents()
@@ -107,6 +121,7 @@ final class BrowserTab {
         if let tag = tagName { return TabInfo(title: tag, icon: "tag") }
         if let s = smartFolder { return TabInfo(title: s.deletingPathExtension().lastPathComponent, icon: "folder-search") }
         if let s = searchSpec { return TabInfo(title: "“\(s.query)”", icon: "search") }
+        if let q = instantQuery { return TabInfo(title: "“\(q)”", icon: "zap") }
         if let r = diskRoot { return TabInfo(title: String(localized: "Disk usage — \(FileManager.default.displayName(atPath: r.path))"), icon: "chart-pie") }
         let fm = FileManager.default
         let home = fm.homeDirectoryForCurrentUser.standardizedFileURL
@@ -486,6 +501,10 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
         }
         omni.onSubmitPath = { [weak self] text in self?.submitPath(text) }
         omni.onSearch = { [weak self] text in self?.runSearch(text) }
+        // Krenaktron fork: the instant search (NtfsDisks.swift)
+        omni.onInstant = { [weak self] text in self?.runInstant(text) }
+        omni.instantHint = { NtfsDisks.shared.hint }
+        NotificationCenter.default.addObserver(self, selector: #selector(ntfsIndexChanged), name: .rfNtfsIndexChanged, object: nil)
         omni.onFilter = { [weak self] text in
             self?.list.filter = text
             self?.list.commandBar.filter.isOn = !text.isEmpty
@@ -1091,6 +1110,10 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
             if t === tab { updateChrome() }
             return startSearch(t, spec, id: id)
         }
+        if let q = t.instantQuery {
+            if t === tab { updateChrome() }
+            return startInstant(t, q, id: id)
+        }
         let pl = listFor(t) ?? list
         let (column, ascending, first, hidden) = (pl.sortKey.sort, pl.ascending, pl.foldersFirst, pl.showHidden)
         if t === tab { updateChrome() }
@@ -1168,6 +1191,73 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
         guard !q.isEmpty else { return }
         let root = tab.searchSpec?.root ?? (tab.url.isFileURL ? tab.url : FileManager.default.homeDirectoryForCurrentUser)
         navigate(to: BrowserTab.searchURL(root: root, query: q))
+    }
+
+    // MARK: instant search (Krenaktron fork)
+
+    private var instantTimer: DispatchWorkItem?
+
+    /// Each change of the instant box: the results follow the text (briefly waited for, so a
+    /// fast typist is not searched for at every letter). The first one opens the results in the
+    /// tab, the next ones replace them without adding to the history.
+    func runInstant(_ text: String) {
+        instantTimer?.cancel()
+        let work = DispatchWorkItem { [weak self] in self?.showInstant(text) }
+        instantTimer = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12, execute: work)
+    }
+
+    private func showInstant(_ text: String) {
+        let q = text.trimmingCharacters(in: .whitespaces)
+        let url = BrowserTab.instantURL(query: q)
+        guard url != tab.url else { return }
+        if tab.instantQuery == nil {
+            guard !q.isEmpty else { return }
+            // as navigate(to:) does, but the box stays open for the next letters
+            saveTabState()
+            tab.back.append(tab.url)
+            tab.forward.removeAll()
+            tab.selection = []
+            tab.scrollY = nil
+        }
+        tab.url = url
+        load(tab)
+        refreshTabs()
+    }
+
+    /// Lists what the indexes hold for `q`: every NTFS disk at once, sizes and dates from them.
+    private func startInstant(_ t: BrowserTab, _ q: String, id: Int) {
+        t.search?.cancel()
+        t.search = nil
+        let pl = listFor(t) ?? list
+        let (column, ascending, first, hidden) = (pl.sortKey.sort, pl.ascending, pl.foldersFirst, pl.showHidden)
+        let indexes = NtfsDisks.shared.ready
+        let label = t.url.absoluteString
+        Task.detached(priority: .userInitiated) {
+            let t0 = Date()
+            let f = ntfsSearch(indexes: indexes, query: q, under: nil, label: label, column: column, ascending: ascending, foldersFirst: first, showHidden: hidden)
+            let ms = Date().timeIntervalSince(t0) * 1000
+            await MainActor.run { [weak self] in
+                guard let self, t.loadID == id else { return }
+                t.cancelLoadingDelay()
+                t.folder = f
+                t.error = nil
+                t.searchDone = true
+                self.refreshPane(t)
+                if let l = self.listFor(t) {
+                    l.status.performance = q.isEmpty ? NtfsDisks.shared.hint
+                        : String(localized: "Instant search · \(Int(f.total()).formatted()) found in \(String(format: "%.0f", ms)) ms")
+                }
+            }
+        }
+    }
+
+    /// A disk was read or removed: the box says so, and results shown are searched again.
+    @objc private func ntfsIndexChanged() {
+        navBar.omnibar.refreshInstantHint()
+        for t in tabs.flatMap({ [$0] + ($0.right.map { [$0] } ?? []) }) where t.instantQuery != nil {
+            load(t)
+        }
     }
 
     /// Starts the walk and shows what it finds as it finds it (four times a second).
@@ -1433,6 +1523,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
             navBar.omnibar.breadcrumb.segments = BreadcrumbView.segments(for: s.deletingLastPathComponent()) + [BreadcrumbView.Segment(title: s.deletingPathExtension().lastPathComponent, url: tab.url)]
         } else if let r = tab.diskRoot {
             navBar.omnibar.breadcrumb.segments = BreadcrumbView.segments(for: r) + [BreadcrumbView.Segment(title: String(localized: "Disk usage"), url: tab.url)]
+        } else if let q = tab.instantQuery {
+            navBar.omnibar.breadcrumb.segments = [BreadcrumbView.Segment(title: String(localized: "Instant search: “\(q)”"), url: tab.url)]
         } else if let s = tab.searchSpec {
             // the folder searched, then the search
             navBar.omnibar.breadcrumb.segments = BreadcrumbView.segments(for: s.root) + [BreadcrumbView.Segment(title: String(localized: "Search: “\(s.query)”"), url: tab.url)]
@@ -1440,6 +1532,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
             navBar.omnibar.breadcrumb.segments = BreadcrumbView.segments(for: tab.url)
         }
         navBar.omnibar.currentPath = tab.isPage || !tab.url.isFileURL ? "" : tab.url.path
+        navBar.omnibar.instantQuery = tab.instantQuery ?? ""
         sidebar.selectedURL = tab.url
     }
 
@@ -1513,6 +1606,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
         if let s = tab.smartFolder { return navigate(to: s.deletingLastPathComponent(), selecting: s.lastPathComponent) }
         // a search goes up to the folder it searched
         if let s = tab.searchSpec { return navigate(to: s.root) }
+        if tab.instantQuery != nil { return goBack(sender) }
         if let r = tab.diskRoot { return navigate(to: r) }
         let parent = tab.url.deletingLastPathComponent()
         guard parent.path != tab.url.path else { return }

@@ -191,12 +191,15 @@ final class BreadcrumbView: HoverView {
 /// (accent while typing), the breadcrumb, a divider and the two mode buttons.
 @MainActor
 final class OmnibarView: FlippedView, NSTextFieldDelegate {
-    enum Mode { case breadcrumb, path, filter }
+    // Krenaktron fork: `instant` is the instant search of NTFS disks (NtfsDisks.swift)
+    enum Mode { case breadcrumb, path, filter, instant }
 
     let breadcrumb = BreadcrumbView()
     let field = NSTextField()
     let commandButton = IconButton(icon: "square-chevron-right", size: NSSize(width: 28, height: 28), iconSize: 15, tooltip: String(localized: "Go to a path"))
     let searchButton = IconButton(icon: "search", size: NSSize(width: 28, height: 28), iconSize: 15, tooltip: String(localized: "Filter this folder"))
+    /// Krenaktron fork: the instant search of every NTFS disk, from their MFT.
+    let instantButton = IconButton(icon: "zap", size: NSSize(width: 28, height: 28), iconSize: 15, tooltip: String(localized: "Instant search of NTFS disks"))
     private let divider = Divider()
 
     private(set) var mode: Mode = .breadcrumb
@@ -205,6 +208,10 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
     var onFilter: ((String) -> Void)?
     /// Enter in the filter: the folder and every folder under it are searched.
     var onSearch: ((String) -> Void)?
+    /// Krenaktron fork: each change of the instant search's text.
+    var onInstant: ((String) -> Void)?
+    /// Krenaktron fork: the instant search's box text (what it searches, or why it cannot yet).
+    var instantHint: (() -> String)?
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -219,13 +226,18 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
         field.cell?.wraps = false
         commandButton.tint = { $0.textSecondary }
         searchButton.tint = { $0.textSecondary }
+        instantButton.tint = { $0.textSecondary }
+        instantButton.action = { [weak self] _ in
+            guard let self else { return }
+            self.mode == .instant ? self.end() : self.begin(.instant)
+        }
         commandButton.action = { [weak self] _ in self?.begin(.path) }
         searchButton.action = { [weak self] _ in
             guard let self else { return }
             self.mode == .filter ? self.end() : self.begin(.filter)
         }
         breadcrumb.onEmptyClick = { [weak self] in self?.begin(.path) }
-        [breadcrumb, field, divider, commandButton, searchButton].forEach(addSubview)
+        [breadcrumb, field, divider, commandButton, searchButton, instantButton].forEach(addSubview)
     }
 
     @available(*, unavailable)
@@ -239,6 +251,8 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
         // pl_2 … gap_1 · divider (mx_1) · 28 · 28 · pr_1
         var right = bounds.width - 4
         searchButton.frame = NSRect(x: right - 28, y: (h - 28) / 2, width: 28, height: 28)
+        right -= 28
+        instantButton.frame = NSRect(x: right - 28, y: (h - 28) / 2, width: 28, height: 28)
         right -= 28
         commandButton.frame = NSRect(x: right - 28, y: (h - 28) / 2, width: 28, height: 28)
         right -= 28 + 4
@@ -272,9 +286,14 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
         field.isHidden = false
         searchButton.isOn = m == .filter
         commandButton.isOn = m == .path
+        instantButton.isOn = m == .instant
         if m == .path {
             field.placeholderString = nil
             field.stringValue = currentPath
+        } else if m == .instant {
+            // the box says what the instant search covers; a search already shown keeps its text
+            field.placeholderString = instantHint?()
+            field.stringValue = instantQuery
         } else {
             field.placeholderString = String(localized: "Filter by name · Enter searches subfolders")
             field.stringValue = ""
@@ -300,11 +319,21 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
         breadcrumb.isHidden = false
         searchButton.isOn = false
         commandButton.isOn = false
+        instantButton.isOn = false
         needsDisplay = true
+    }
+
+    /// Krenaktron fork: the text of the instant search shown in the tab (the box opens with it).
+    var instantQuery = ""
+
+    /// Krenaktron fork: a disk was read or removed: the instant box says so at once.
+    func refreshInstantHint() {
+        if mode == .instant { field.placeholderString = instantHint?() }
     }
 
     func controlTextDidChange(_ note: Notification) {
         if mode == .filter { onFilter?(field.stringValue) }
+        if mode == .instant { onInstant?(field.stringValue) }
     }
 
     func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
@@ -314,6 +343,9 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
                 let text = field.stringValue
                 end()
                 onSubmitPath?(text)
+            } else if mode == .instant {
+                // the results are there already: Enter only leaves the box for the list
+                end()
             } else {
                 // Enter in the filter searches the subfolders too (Location::Search)
                 let text = field.stringValue

@@ -71,8 +71,23 @@ final class ExtrasMenu: NSObject, NSMenuItemValidation {
         let tags = NSMenuItem(title: String(localized: "Show Tag Colors"), action: #selector(toggleTagColors(_:)), keyEquivalent: "")
         tags.target = shared
         m.addItem(tags)
+        // the instant search's reading service (NtfsDisks.swift)
+        m.addItem(.separator())
+        for (title, action) in [
+            (String(localized: "Install NTFS Reading Service…"), #selector(installNtfsService(_:))),
+            (String(localized: "Read NTFS Disks Again"), #selector(rescanNtfs(_:))),
+            (String(localized: "Remove NTFS Reading Service…"), #selector(removeNtfsService(_:))),
+        ] {
+            let i = NSMenuItem(title: title, action: action, keyEquivalent: "")
+            i.target = shared
+            m.addItem(i)
+        }
         return m
     }
+
+    @objc func installNtfsService(_ sender: NSMenuItem) { NtfsDisks.shared.installService() }
+    @objc func rescanNtfs(_ sender: NSMenuItem) { NtfsDisks.shared.rescan() }
+    @objc func removeNtfsService(_ sender: NSMenuItem) { NtfsDisks.shared.removeService() }
 
     @objc func pickTruncation(_ sender: NSMenuItem) {
         guard let raw = sender.representedObject as? String, let mode = NameTruncation(rawValue: raw) else { return }
@@ -88,6 +103,8 @@ final class ExtrasMenu: NSObject, NSMenuItemValidation {
             item.state = (item.representedObject as? String) == AppSettings.nameTruncation.rawValue ? .on : .off
         } else if item.action == #selector(toggleTagColors(_:)) {
             item.state = AppSettings.showTagColors ? .on : .off
+        } else if item.action == #selector(rescanNtfs(_:)) || item.action == #selector(removeNtfsService(_:)) {
+            return NtfsDisks.shared.serviceInstalled
         }
         return true
     }

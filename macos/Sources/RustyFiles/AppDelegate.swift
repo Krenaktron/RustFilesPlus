@@ -21,6 +21,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         GlobalHotKey.apply()
         Shortcuts.installMouseMonitor()
         MountWatcher.start()
+        // Krenaktron fork: the NTFS disks connected are read for the instant search (NtfsDisks.swift)
+        NtfsDisks.shared.start()
         // sizes and dates speak the interface's language ("bayt", decimal comma)
         setEnglish(on: !AppSettings.speaksTurkish)
         // with its own words where it has them: "Przed chwilą", "5 min temu", "1,50 MB"
