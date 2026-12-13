@@ -1,40 +1,67 @@
 # Security policy
 
+RustFilesPlus reads raw disks through a service that runs as root, so its security model is kept
+small on purpose, and written down here so you can check it against the code.
+
 ## Supported versions
 
-Only the latest release gets security fixes. rustyfiles updates itself (Settings › About), so the
-latest version is one click or one restart away; WinGet and Scoop follow within a day.
+Only the **latest release** gets fixes: <https://github.com/Krenaktron/RustFilesPlus/releases/latest>.
 
-| Version | Supported |
-|---|---|
-| Latest release | Yes |
-| Anything older | No: update first |
+RustFilesPlus **does not update itself**. rustyfiles' automatic updates are turned off in the code
+(they would replace RustFilesPlus with rustyfiles). **RustFilesPlus › Check for Updates…** and
+**Help › RustFilesPlus Releases** only open the Releases page; nothing is downloaded in the
+background.
 
 ## Reporting a vulnerability
 
-Please report security problems **privately**, not in a public issue:
+Please report it **privately**: on GitHub, open the **Security** tab of this repository and choose
+**Report a vulnerability**. Describe what an attacker could do, the steps, and the version. Do not
+open a public issue for a vulnerability, and do not include names of your own files.
 
-- **GitHub:** [Report a vulnerability](https://github.com/gelenmedya/rustyfiles/security/advisories/new)
-  (the repository's private security advisories). This is the preferred way.
+What comes from rustyfiles itself (outside what RustFilesPlus adds) belongs to rustyfiles:
+<https://github.com/gelenmedya/rustyfiles/security>.
 
-Tell us what an attacker can do, on which version, and how to reproduce it (a proof of concept
-helps). A file manager touches many things that come from elsewhere: archives, folders from other
-users or the network, Git repositories, settings imports, other apps' Open / Save dialogs, Ferry
-connections on the local network. Reports about any of them are welcome.
+## The security model, in short
 
-## What happens next
+```
+  NTFS disk ──read-only──► rf-mft-helper (root) ──MFT bytes, socket 0600──► RustFilesPlus (you)
+```
 
-- We confirm the report, usually within a day.
-- We fix it on `main` and ship it in the next release, which for a real vulnerability is soon:
-  past reports were fixed within one to two days.
-- The advisory is published once the fixed release is out, crediting you unless you prefer
-  otherwise.
+**The reading service** (`rf-mft-helper`, a LaunchDaemon installed once with your password):
+
+- takes requests of one line: `MFT /dev/rdiskNsM`;
+- accepts **only disk partitions** (`/dev/rdisk` + digits + `s` + digits): not a whole disk, not a
+  file, not a path with anything after it (tested in `rf-mft-helper.rs`);
+- opens the device **for reading only**, checks the **NTFS signature** in the boot sector, and sends
+  the bytes of the MFT; nothing else;
+- **writes nothing**, **runs nothing**, has **no network code**;
+- listens on `/var/run/com.krenaktron.rustyfiles.mft.sock`, owned by your account, mode **0600**:
+  other accounts on the Mac cannot open it;
+- needs **Full Disk Access** to read a raw disk: macOS refuses it even to root otherwise.
+
+**The app** runs as your account, without privileges. It parses the MFT, rebuilds the paths and
+keeps the index in `~/Library/Caches/com.krenaktron.rustfilesplus/ntfs-index/`. That index holds the
+**names, sizes and dates** of the files on your disks (not their contents): treat it as private, and
+do not attach it to an issue.
+
+**Removing it:** Extras › Uninstall RustFilesPlus…, or Extras › Remove NTFS Reading Service…, takes
+the service, its LaunchDaemon and its socket away. The scripts in `macos/ntfs-service/` show exactly
+what is installed and removed.
+
+## Trusting a download
+
+- The DMGs are signed with a **local certificate, not notarized by Apple**. macOS asks you to confirm
+  the first launch.
+- Each release lists its **SHA-256**, also in [releases/](releases/): `shasum -a 256 <file>.dmg`
+  must print the same. A VirusTotal report is linked when available; it is a third-party scan, not
+  a guarantee.
+- The safest copy is the one you build yourself from this source (see the
+  [README](README.md#quick-start)).
 
 ## Scope
 
-In scope: the rustyfiles app for Windows and macOS, its Open / Save dialog component, the Dock and
-desktop, DirectLook, Ferry, the archive and copy engines, the updater, and the HyperDownload
-add-on. Out of scope: problems that need an attacker who already runs code as your user or as an
-administrator, and bugs in Windows or macOS themselves (report those to Microsoft or Apple).
+In scope: the reading service, its socket and installer, the index files, and the features
+RustFilesPlus adds. Out of scope: macOS' own NTFS driver, other NTFS drivers, and problems that need
+an account that is already an administrator or root.
 
-Thanks to everyone who has reported problems privately so far, among them Ruchir317.
+Provided as is, without warranty: see [DISCLAIMER.md](DISCLAIMER.md).
