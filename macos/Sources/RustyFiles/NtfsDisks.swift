@@ -40,6 +40,9 @@ final class NtfsDisks {
     private var started = false
 
     var serviceInstalled: Bool { FileManager.default.fileExists(atPath: Self.socket) }
+    /// The service read a disk / was refused one by macOS (it lacks Full Disk Access): AccessSetup.swift.
+    var serviceReadOK = false
+    var serviceDenied = false
 
     /// The indexes ready to search.
     var ready: [NtfsIndex] {
@@ -173,6 +176,11 @@ final class NtfsDisks {
                 d.updating = false
                 var searchable = false
                 if case .ready = d.state { searchable = true }
+                switch result {
+                case .success: NtfsDisks.shared.serviceReadOK = true; NtfsDisks.shared.serviceDenied = false
+                case .failure(NtfsError.Failed(let message)) where message.contains("not permitted"): NtfsDisks.shared.serviceDenied = true
+                default: break
+                }
                 switch result {
                 case .success(let index): d.state = .ready(index, seconds: seconds)
                 // the kept index stays when the disk cannot be read now

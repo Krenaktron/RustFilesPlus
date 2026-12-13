@@ -374,6 +374,16 @@ extension SettingsContent {
     static func advancedRows() -> [SettingsRow] {
         let login = SMAppService.mainApp.status == .enabled
         return [
+            // Krenaktron fork: the permissions macOS has to give (AccessSetup.swift)
+            .section(String(localized: "System Access")),
+            .card(
+                title: String(localized: "Permissions in System Settings"),
+                detail: String(localized: "Full Disk Access, the NTFS reading service, notifications and the local network, step by step."),
+                icon: "shield-check",
+                control: .buttons([(String(localized: "Open…"), { AccessSetup.shared.show() })])),
+            .card(
+                title: String(localized: "Open the window at launch while something needed is missing"), detail: nil, icon: "shield-check",
+                control: .toggle(get: { AppSettings.accessSetupAtLaunch }, set: { AppSettings.accessSetupAtLaunch = $0 })),
             .section(String(localized: "Starting and closing")),
             .card(
                 title: String(localized: "Open rustyfiles when you log in"), detail: nil, icon: "power",

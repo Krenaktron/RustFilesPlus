@@ -95,6 +95,7 @@ final class ExtrasMenu: NSObject, NSMenuItemValidation {
         // the instant search's reading service (NtfsDisks.swift)
         m.addItem(.separator())
         for (title, action) in [
+            (String(localized: "System Access…"), #selector(openAccessSetup(_:))),
             (String(localized: "Install NTFS Reading Service…"), #selector(installNtfsService(_:))),
             (String(localized: "Read NTFS Disks Again"), #selector(rescanNtfs(_:))),
             (String(localized: "Remove NTFS Reading Service…"), #selector(removeNtfsService(_:))),
@@ -106,6 +107,7 @@ final class ExtrasMenu: NSObject, NSMenuItemValidation {
         return m
     }
 
+    @objc func openAccessSetup(_ sender: NSMenuItem) { AccessSetup.shared.show() }
     @objc func installNtfsService(_ sender: NSMenuItem) { NtfsDisks.shared.installService() }
     @objc func rescanNtfs(_ sender: NSMenuItem) { NtfsDisks.shared.rescan() }
     @objc func removeNtfsService(_ sender: NSMenuItem) { NtfsDisks.shared.removeService() }

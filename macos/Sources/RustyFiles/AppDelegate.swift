@@ -23,6 +23,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         MountWatcher.start()
         // Krenaktron fork: the NTFS disks connected are read for the instant search (NtfsDisks.swift)
         NtfsDisks.shared.start()
+        // the permissions macOS has to give, step by step, while one that is needed is missing (AccessSetup.swift)
+        if ProcessInfo.processInfo.environment["RF_SELFTEST"] == nil {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { AccessSetup.shared.showIfNeeded() }
+        }
         // sizes and dates speak the interface's language ("bayt", decimal comma)
         setEnglish(on: !AppSettings.speaksTurkish)
         // with its own words where it has them: "Przed chwilą", "5 min temu", "1,50 MB"
