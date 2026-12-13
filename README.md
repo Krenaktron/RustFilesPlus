@@ -52,12 +52,13 @@ code, but on the Mac it walked the folders, like Finder; RustFilesPlus brings th
 (see [Where the engine comes from](#where-the-engine-comes-from)).
 
 Measured on a Mac mini (Apple M6, 12 cores, 32 GB, macOS 27.2.1) with an external 6 TB NTFS hard
-drive over USB (about 112 MB/s), 5.6 TB in use, 1,868,346 files and 227,083 folders, MFT of 2 GB:
+drive over USB (about 112 MB/s), 5.6 TB in use, 1,868,346 files and 227,083 folders; the MFT, the table
+that lists them all, takes up 2 GB of the 6 TB:
 
 | Before and after | Time |
 | --- | --- |
 | Before: walking the folders (rustyfiles 1.2.1's method on the Mac, timed with `find`) | over 7 min 27 s, stopped at 1,063,995 items (about half) |
-| After: reading the MFT (2 GB) and building the index | about 16 s |
+| After: reading the MFT (2 GB, not the whole 6 TB drive) and building the index | about 16 s |
 | Opening the index kept on the Mac (next launches, disk reconnected) | about 0.1 s |
 | A search (typical range) | 5 to 70 ms |
 | A search (".psd" over two disks, 12,290 results) | 18 ms |
@@ -193,7 +194,7 @@ a full index in 16 s and searches in milliseconds. Credit to Özer Güzel for th
 - **Swift 6 / AppKit**, native macOS interface (Swift Package, built with `swift build`).
 - **Rust** core shared with rustyfiles' Windows app, bound to Swift with **UniFFI** (`crates/rf-mac`).
   Rust for **universality and performance**: one engine that compiles for macOS, Windows and Linux,
-  at native speed with memory safety. The 2 GB MFT becomes an index of 2 million entries in 0.36 s;
+  at native speed with memory safety. The MFT (2 GB on a 6 TB drive) becomes an index of 2 million entries in 0.36 s;
   the rest of the 16 s is the USB drive.
 - **MFT reader** ported from rustyfiles' Windows reader (`rf-win/src/mft.rs`, by Özer Güzel), pure
   Rust; the parsing is unchanged, the reading is new.

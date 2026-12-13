@@ -14,7 +14,7 @@ RustFilesPlus has two halves. The interface is Swift and AppKit, and it only exi
 engine that reads the NTFS **Master File Table** and turns it into an index is **Rust**, chosen for
 universality and performance: about 1,500 lines (`crates/rf-mac/src/mft.rs` and `ntfsindex.rs`) that
 use only the standard library and `rayon`, with nothing specific to the Mac in them. On the test
-Mac, that engine turns a 2 GB MFT into an index of more than two million entries in 0.36 s.
+Mac, that engine turns the MFT of a 6 TB drive (a 2 GB table) into an index of more than two million entries in 0.36 s.
 
 The hard part, reading the disk's map fast and correctly, can travel. What has to be rebuilt is
 everything around it.
@@ -100,7 +100,7 @@ O RustFilesPlus tem duas metades. A interface é em Swift e AppKit, e só existe
 a **Master File Table** do NTFS e a transforma num índice é em **Rust**, escolhido por universalidade
 e desempenho: cerca de 1.500 linhas (`crates/rf-mac/src/mft.rs` e `ntfsindex.rs`) que usam só a
 biblioteca padrão e o `rayon`, sem nada específico do Mac. No Mac de teste, esse motor transforma uma
-MFT de 2 GB num índice com mais de dois milhões de entradas em 0,36 s.
+MFT de um disco de 6 TB (uma tabela de 2 GB) num índice com mais de dois milhões de entradas em 0,36 s.
 
 A parte difícil, ler o mapa do disco rápido e certo, pode viajar. O que precisa ser refeito é tudo em
 volta dela.

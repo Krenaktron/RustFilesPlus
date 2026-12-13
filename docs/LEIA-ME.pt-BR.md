@@ -18,7 +18,7 @@ estado em que se encontra, sem garantia de qualquer tipo.
 
 - **Busca instantânea NTFS** (botão raio): todos os discos NTFS ligados, só leitura. Medido num Mac mini
   (Apple M6, 32 GB, macOS 27.2.1) com um HD externo de 6 TB por USB (1.868.346 arquivos, 227.083
-  pastas, MFT de 2 GB): varrer as pastas, como o rustyfiles 1.2.1 faz no Mac, passou de 7 min 27 s
+  pastas; a MFT, a tabela que lista todos eles, ocupa 2 GB dos 6 TB): varrer as pastas, como o rustyfiles 1.2.1 faz no Mac, passou de 7 min 27 s
   sem terminar (1.063.995 itens, cerca de metade); ler a MFT e montar o índice leva
   ~16 s; com o índice guardado no Mac, a busca fica pronta em ~0,1 s ao ligar o disco; cada busca
   leva de 5 a 70 ms.
