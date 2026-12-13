@@ -490,9 +490,28 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
         navBar.up.action = { [weak self] _ in self?.goUp(nil) }
         navBar.refresh.action = { [weak self] _ in self?.refresh(nil) }
         navBar.statusCenter.action = { [weak self] _ in self?.toggleStatusCenter() }
+        // Krenaktron fork: Auto scroll, on the active pane's list whichever it is when each step runs
+        navBar.autoScroll.action = { [weak self] b in
+            AutoScrollFlyout.show(from: b) { [weak self] in self?.list.shownScrollView }
+        }
+        NotificationCenter.default.addObserver(forName: AutoScroller.changed, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.navBar.autoScroll.isOn = AutoScroller.shared.isRunning
+                self.navBar.autoScroll.tint = { p in AutoScroller.shared.isRunning ? p.accent : p.text }
+            }
+        }
         NotificationCenter.default.addObserver(self, selector: #selector(statusChanged), name: .rfStatusCenterChanged, object: nil)
         let omni = navBar.omnibar
-        omni.breadcrumb.onNavigate = { [weak self] url in self?.navigate(to: url) }
+        omni.breadcrumb.onNavigate = { [weak self] url in
+            // Krenaktron fork: a search result's own segment (a file) opens its folder with it selected
+            var isDir: ObjCBool = false
+            if url.isFileURL, FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir), !isDir.boolValue {
+                self?.navigate(to: url.deletingLastPathComponent(), selecting: url.lastPathComponent)
+            } else {
+                self?.navigate(to: url)
+            }
+        }
         omni.breadcrumb.onHome = { [weak self] in self?.goHome(nil) }
         omni.breadcrumb.onOpenInNewTab = { [weak self] url in self?.openTab(url) }
         omni.breadcrumb.folderMenu = { [weak self] url in
@@ -1549,7 +1568,18 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
         } else {
             navBar.omnibar.breadcrumb.segments = BreadcrumbView.segments(for: tab.url)
         }
+        // Krenaktron fork: in results gathered from many folders (instant search, search, tags, smart
+        // folders) the selected item's own path follows the search's name, each part clickable
+        if tab.instantQuery != nil || tab.searchSpec != nil || tab.tagName != nil || tab.smartFolder != nil,
+            list.selectedURLs.count == 1, let picked = list.selectedURLs.first, picked.isFileURL
+        {
+            navBar.omnibar.breadcrumb.segments = Array(navBar.omnibar.breadcrumb.segments.suffix(1)) + BreadcrumbView.segments(for: picked)
+        }
         navBar.omnibar.currentPath = tab.isPage || !tab.url.isFileURL ? "" : tab.url.path
+        // the path to copy or edit: the selected result's when there is one
+        if tab.instantQuery != nil || tab.searchSpec != nil, list.selectedURLs.count == 1, let picked = list.selectedURLs.first {
+            navBar.omnibar.currentPath = picked.path
+        }
         navBar.omnibar.instantQuery = tab.instantQuery ?? ""
         sidebar.selectedURL = tab.url
     }

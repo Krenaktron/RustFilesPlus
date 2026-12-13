@@ -55,6 +55,11 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
     let table = FileTableView()
     let status = StatusBarView()
     private let scroll = SwipeScrollView()
+    /// Krenaktron fork: the scroll view showing now (the grid's or the list's), for Auto scroll.
+    var shownScrollView: NSScrollView? {
+        guard !pageShown else { return nil }
+        return viewMode.isGrid ? tileScroll : scroll
+    }
     let tiles = TileCollectionView()
     private let tileLayout = NSCollectionViewFlowLayout()
     private let tileScroll = SwipeScrollView()
@@ -1178,6 +1183,10 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         commandBar.new.isEnabled = inTrash ? (folder?.count() ?? 0) > 0 : here
         commandBar.share.isEnabled = any && writable && !inTrash
         commandBar.properties.isEnabled = writable
+        commandBar.copyPath.isEnabled = any
+        commandBar.tags.isEnabled = any && archive == nil
+        commandBar.gather.isEnabled = any && writable && archive == nil && !inTrash
+        commandBar.bulkRename.isEnabled = selectedRows.count > 1 && writable && archive == nil
         commandBar.preview.isEnabled = !pageShown
         commandBar.preview.isOn = previewShown
         let um = FileUndo.shared.manager
@@ -1230,6 +1239,17 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         b.copy.action = { [weak self] _ in self?.copyItems() }
         b.paste.action = { [weak self] _ in self?.pasteItems() }
         b.rename.action = { [weak self] _ in self?.beginRename() }
+        // Krenaktron fork: the full path(s) with the name; tags several at once; a new folder with the selection; bulk rename
+        b.copyPath.action = { [weak self] _ in
+            guard let self, !self.selectedURLs.isEmpty else { return }
+            MenuActions.copyPaths(self.selectedURLs)
+        }
+        b.tags.action = { [weak self] btn in
+            guard let self, !self.selectedURLs.isEmpty else { return }
+            TagsFlyout.show(from: btn, urls: self.selectedURLs)
+        }
+        b.gather.action = { [weak self] _ in self?.gatherIntoFolder() }
+        b.bulkRename.action = { [weak self] _ in self?.bulkRename() }
         b.preview.action = { [weak self] _ in self?.togglePreviewPane(nil) }
         b.properties.action = { [weak self] _ in self?.showProperties() }
         b.delete.action = { [weak self] _ in self?.trashSelected() }
@@ -1546,6 +1566,23 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
     func addToShelf() {
         guard archive == nil, ShelfStore.add(selectedURLs) > 0 || !selectedURLs.isEmpty else { return }
         shelfShown = true
+    }
+
+    /// Krenaktron fork: the selection moved into a new folder (named at once), next to the first
+    /// item: in the folder shown, or in a search the first result's own folder.
+    func gatherIntoFolder() {
+        let urls = selectedURLs.filter(\.isFileURL)
+        guard let first = urls.first else { return }
+        let dir = isGathered ? first.deletingLastPathComponent() : (url ?? first.deletingLastPathComponent())
+        run { try FileOps.newFolder(with: urls, in: dir) } done: { [weak self] made in
+            let back = urls.map { (from: made.appendingPathComponent($0.lastPathComponent), to: $0) }
+            FileUndo.shared.record(.group([.moves(back), .trash([made])]), title: String(localized: "New Folder with Selection"))
+            if self?.isGathered == true {
+                self?.onReveal?(made)
+            } else {
+                self?.reloadSelecting([made.lastPathComponent], rename: true)
+            }
+        }
     }
 
     /// Bulk rename for the selected items (those in the folder of the first one).

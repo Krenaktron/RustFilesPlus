@@ -1,4 +1,13 @@
 {
+"Auto scroll (makes the thumbnails)": "Rolagem automática (gera as miniaturas)",
+"Auto scroll": "Rolagem automática",
+"Scrolls the list by itself so macOS makes the thumbnail of every file that passes. Slower for crowded screens.": "Rola a lista sozinha para o macOS gerar a miniatura de cada arquivo que passa. Mais lento para telas cheias.",
+"Direction": "Direção",
+"Down": "Para baixo",
+"Left": "Esquerda",
+"Right": "Direita",
+"Speed (points a second)": "Velocidade (pontos por segundo)",
+"Very slow": "Muito lento",
 "%@ characters": "%@ caracteres",
 "How a name too long for its place is cut, in every view and the sidebar.": "Como um nome longo demais para o espaço é cortado, em todas as visualizações e na barra lateral.",
 "Keep at least": "Manter pelo menos",

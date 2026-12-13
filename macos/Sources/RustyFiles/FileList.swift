@@ -34,6 +34,11 @@ final class CommandBarView: FlippedView {
     let shelf = IconButton(icon: "inbox", size: NSSize(width: 36, height: 32), tooltip: String(localized: "Shelf"))
     /// Folds every group or opens them all; only while the folder is shown in groups.
     let groups = IconButton(icon: "chevrons-down-up", size: NSSize(width: 36, height: 32), tooltip: String(localized: "Collapse all groups"))
+    // Krenaktron fork: buttons of their own for what the owner does all the time
+    let copyPath = IconButton(icon: "clipboard-copy", size: NSSize(width: 36, height: 32), tooltip: String(localized: "Copy path"))
+    let tags = IconButton(icon: "tag", size: NSSize(width: 36, height: 32), tooltip: String(localized: "Tags"))
+    let gather = IconButton(icon: "folder-input", size: NSSize(width: 36, height: 32), tooltip: String(localized: "New folder with selection"))
+    let bulkRename = IconButton(icon: "pencil-line", size: NSSize(width: 36, height: 32), tooltip: String(localized: "Bulk rename"))
     var showsGroups = false { didSet { if showsGroups != oldValue { needsLayout = true } } }
     /// Your own buttons (Settings › Your commands), after the others on the left.
     private(set) var custom: [IconButton] = []
@@ -60,7 +65,8 @@ final class CommandBarView: FlippedView {
         sort.chevron = true
         view.chevron = true
         [new, sepLeft, newFolder, cut, copy, paste, rename, share, delete, properties, terminal, hiddenItems, refresh,
-         undo, redo, selectAll, selectNone, invertSelection, extensions, dualPane, shelf, groups, filter, sort, view, sepRight, preview]
+         undo, redo, selectAll, selectNone, invertSelection, extensions, dualPane, shelf, groups, filter, sort, view, sepRight, preview,
+         copyPath, tags, gather, bulkRename]
             .forEach(addSubview)
     }
 
@@ -123,7 +129,8 @@ final class CommandBarView: FlippedView {
             x += 1 + 4 + 2
         }
         let left: [(T, IconButton)] = [
-            (.newFolder, newFolder), (.cut, cut), (.copy, copy), (.paste, paste), (.rename, rename), (.share, share), (.delete, delete),
+            (.newFolder, newFolder), (.cut, cut), (.copy, copy), (.paste, paste), (.rename, rename), (.copyPath, copyPath), (.tags, tags),
+            (.gather, gather), (.bulkRename, bulkRename), (.share, share), (.delete, delete),
             (.properties, properties), (.terminal, terminal), (.hidden, hiddenItems), (.refresh, refresh),
             (.undo, undo), (.redo, redo), (.selectAll, selectAll), (.selectNone, selectNone), (.invertSelection, invertSelection),
             (.extensions, extensions), (.dualPane, dualPane), (.shelf, shelf),

@@ -447,7 +447,9 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
                 let text = field.stringValue
                 suggestions.hide()
                 if AppSettings.instantLive || submitted == text {
-                    // the results are there already: Enter leaves the box for the list
+                    // Enter leaves the box for the list; typed faster than the wait, it searches first
+                    if submitted != text { onInstantNow?(text) }
+                    RecentSearches.add(text)
                     end()
                 } else {
                     // search as you type off: Enter searches; Enter again goes to the results
@@ -507,10 +509,12 @@ final class NavBarView: FlippedView {
     let refresh = IconButton(icon: "rotate-cw", size: NSSize(width: 32, height: 32), tooltip: String(localized: "Refresh"))
     let omnibar = OmnibarView()
     let statusCenter = IconButton(icon: "list-checks", size: NSSize(width: 32, height: 32), tooltip: String(localized: "Operations"))
+    /// Krenaktron fork: the list scrolls by itself, so macOS makes every thumbnail (AutoScroll.swift).
+    let autoScroll = IconButton(icon: "chevrons-down", size: NSSize(width: 32, height: 32), tooltip: String(localized: "Auto scroll (makes the thumbnails)"))
 
     override init(frame: NSRect) {
         super.init(frame: frame)
-        [sidebarToggle, back, forward, up, refresh, omnibar, statusCenter].forEach(addSubview)
+        [sidebarToggle, back, forward, up, refresh, omnibar, statusCenter, autoScroll].forEach(addSubview)
     }
 
     @available(*, unavailable)
@@ -525,8 +529,10 @@ final class NavBarView: FlippedView {
             b.frame = NSRect(x: x, y: (h - 32) / 2, width: 32, height: 32)
             x += 32 + 4
         }
-        let right = bounds.width - 8 - 32
+        var right = bounds.width - 8 - 32
         statusCenter.frame = NSRect(x: right, y: (h - 32) / 2, width: 32, height: 32)
+        right -= 32 + 4
+        autoScroll.frame = NSRect(x: right, y: (h - 32) / 2, width: 32, height: 32)
         x += 4
         let oh: CGFloat = Metrics.compact ? 32 : 36
         omnibar.frame = NSRect(x: x, y: (h - oh) / 2, width: max(right - 4 - 4 - x, 160), height: oh)

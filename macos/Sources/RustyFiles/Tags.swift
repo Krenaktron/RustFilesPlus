@@ -238,3 +238,83 @@ enum TagQuery {
         return result.sorted()
     }
 }
+
+// MARK: - Krenaktron fork: the Tags button's panel
+
+/// Every tag with its colour as a switch: several can be given at once and the panel stays
+/// open. On when every selected item has the tag, a dash when only some have it.
+@MainActor
+final class TagsFlyout: NSViewController {
+    private let urls: [URL]
+    private var boxes: [NSButton] = []
+
+    init(urls: [URL]) {
+        self.urls = urls
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    static func show(from button: NSView, urls: [URL]) {
+        let pop = NSPopover()
+        pop.behavior = .transient
+        pop.contentViewController = TagsFlyout(urls: urls)
+        pop.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+    }
+
+    private func current() -> [Set<String>] {
+        urls.map { Set((try? $0.resourceValues(forKeys: [.tagNamesKey]).tagNames) ?? []) }
+    }
+
+    override func loadView() {
+        let stack = NSStackView()
+        stack.orientation = .vertical
+        stack.alignment = .leading
+        stack.spacing = 6
+        stack.edgeInsets = NSEdgeInsets(top: 12, left: 14, bottom: 12, right: 14)
+        let title = NSTextField(labelWithString: urls.count == 1 ? urls[0].lastPathComponent : String(localized: "\(urls.count) items"))
+        title.font = Metrics.textSmMedium
+        title.lineBreakMode = .byTruncatingMiddle
+        title.widthAnchor.constraint(lessThanOrEqualToConstant: 260).isActive = true
+        stack.addArrangedSubview(title)
+        let have = current()
+        for tag in TagStore.all {
+            let box = NSButton(checkboxWithTitle: tag.name, target: self, action: #selector(toggled(_:)))
+            box.allowsMixedState = true
+            // the colour as a dot inside the title, so the check box itself stays
+            let dot = NSTextAttachment()
+            dot.image = TagStore.dot(TagStore.color(tag.color))
+            dot.bounds = NSRect(x: 0, y: -1, width: 12, height: 12)
+            let title = NSMutableAttributedString(attachment: dot)
+            title.append(NSAttributedString(string: "  " + tag.name, attributes: [.font: NSFont.systemFont(ofSize: NSFont.systemFontSize)]))
+            box.attributedTitle = title
+            let n = have.filter { $0.contains(tag.name) }.count
+            box.state = n == 0 ? .off : (n == have.count ? .on : .mixed)
+            box.identifier = NSUserInterfaceItemIdentifier(tag.name)
+            boxes.append(box)
+            stack.addArrangedSubview(box)
+        }
+        let edit = NSButton(title: String(localized: "Edit tags…"), target: self, action: #selector(editTags))
+        edit.bezelStyle = .inline
+        stack.addArrangedSubview(edit)
+        stack.widthAnchor.constraint(greaterThanOrEqualToConstant: 200).isActive = true
+        view = stack
+    }
+
+    @objc private func toggled(_ box: NSButton) {
+        guard let name = box.identifier?.rawValue else { return }
+        // a click on a dash (some have it) gives it to all
+        if box.state == .mixed { box.state = .on }
+        let on = box.state == .on
+        for u in urls {
+            var tags = (try? u.resourceValues(forKeys: [.tagNamesKey]).tagNames) ?? []
+            tags.removeAll { $0 == name }
+            if on { tags.append(name) }
+            try? (u as NSURL).setResourceValue(tags, forKey: .tagNamesKey)
+        }
+        NotificationCenter.default.post(name: .rfTagsChanged, object: nil)
+    }
+
+    @objc private func editTags() { AppDelegate.shared.frontController?.openSettings(page: .tags) }
+}

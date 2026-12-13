@@ -156,3 +156,5 @@ folder-x
 heading
 separator-horizontal
 text-cursor
+chevrons-down
+arrow-down
