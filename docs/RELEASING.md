@@ -24,7 +24,8 @@ The same steps, in the same order, every time. Two promises stand behind them:
 4. **Translations.** Every new text in all 48 languages (`macos/tools/fork-l10n/`); the build prints
    no "no translation".
 5. **Version.** `macos/VERSION`, the README and LEIA-ME badges and download names.
-6. **Build and try.** `bash macos/build.sh release && bash macos/install.sh`. Check that the installed
+6. **Build and try.** `bash macos/build.sh release && bash macos/install.sh --release` (without
+   `--release`, a build of a version already published is named `RustFilesPlus-<version>-dev.dmg`). Check that the installed
    app shows the new version, that `codesign -d -r-` still prints the same designated requirement
    (so macOS keeps every permission), and try each change in the real app, NTFS disks included.
 7. **Checksum.** `shasum -a 256` of the DMG into `releases/<version>/SHA256.txt`, and a row in
@@ -94,7 +95,8 @@ Os mesmos passos, na mesma ordem, toda vez. Dois compromissos:
    tabelas *Menus and Settings at a glance* / *Onde fica cada coisa* atualizadas.
 4. **Traduções.** Todo texto novo nas 48 línguas; o build não mostra nenhum "no translation".
 5. **Versão.** `macos/VERSION`, os selos e nomes de download do README e do LEIA-ME.
-6. **Compilar e testar.** `bash macos/build.sh release && bash macos/install.sh`. Conferir a versão
+6. **Compilar e testar.** `bash macos/build.sh release && bash macos/install.sh --release` (sem
+   `--release`, o build de uma versão já publicada se chama `RustFilesPlus-<versão>-dev.dmg`). Conferir a versão
    instalada, o mesmo requisito de assinatura (as permissões continuam valendo) e cada mudança no
    app de verdade, discos NTFS incluídos.
 7. **SHA-256.** Do DMG para `releases/<versão>/SHA256.txt`, e uma linha em `releases/README.md` com a

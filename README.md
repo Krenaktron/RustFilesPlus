@@ -79,7 +79,7 @@ cd RustFilesPlus
 bash macos/build.sh release      # -> macos/build/RustFilesPlus.app
 
 # 3) package and install
-bash macos/install.sh            # -> macos/build/RustFilesPlus-<version>.dmg, installs in /Applications
+bash macos/install.sh            # -> macos/build/RustFilesPlus-<version>[-dev].dmg, installs in /Applications
 ```
 
 Then open **Extras › System Access…**: it walks you through the permissions macOS asks for, one by

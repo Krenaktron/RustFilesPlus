@@ -27,6 +27,13 @@ Based on rustyfiles 1.2.1 (`0b490c3`).
   `build.sh` leaves in `macos/build/` once the app is installed in /Applications (the DMG holds the
   same app). With `--dmg-only` the copy is kept. Tried: Spotlight lists only /Applications/RustFilesPlus.app.
 
+### Changed
+- **A new build never replaces a published DMG.** Once a version has been published
+  (`releases/<version>/SHA256.txt` exists), `macos/install.sh` names the DMG
+  `RustFilesPlus-<version>-dev.dmg`; `--release` names it for the version being published, as
+  docs/RELEASING.md now says. Unknown options are refused. Tried with `--dmg-only`: the DMG came out
+  as `RustFilesPlus-1.0.1-dev.dmg`.
+
 ### Docs
 - **Where each addition lives.** A table of every menu and Settings page RustFilesPlus changes, in
   [docs/FEATURES.md](docs/FEATURES.md#menus-and-settings-at-a-glance) and, in Portuguese, in

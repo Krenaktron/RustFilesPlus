@@ -4,12 +4,27 @@
 # Privacy & Security like any other app. Run after build.sh:
 #   bash macos/build.sh release && bash macos/install.sh
 # --dmg-only: makes the DMG and installs nothing.
+# --release: names the DMG for the version being published (docs/RELEASING.md). Without it, once a
+# version has been published (releases/<version>/SHA256.txt exists) the DMG is
+# RustFilesPlus-<version>-dev.dmg, so a later build never replaces the published one (2026-12-13).
 set -euo pipefail
 cd "$(dirname "$0")/.."
+
+DMG_ONLY=0 RELEASE=0
+for arg in "$@"; do
+    case "$arg" in
+        --dmg-only) DMG_ONLY=1 ;;
+        --release) RELEASE=1 ;;
+        *) echo "unknown option: $arg" >&2; exit 2 ;;
+    esac
+done
 
 APP=macos/build/RustFilesPlus.app
 VERSION="$(cat macos/VERSION)"
 DMG="macos/build/RustFilesPlus-$VERSION.dmg"
+if [ "$RELEASE" = 0 ] && [ -f "releases/$VERSION/SHA256.txt" ]; then
+    DMG="macos/build/RustFilesPlus-$VERSION-dev.dmg"
+fi
 DEST=/Applications/RustFilesPlus.app
 # the app's name before it was RustFilesPlus (the same app: replaced)
 OLD=/Applications/rustyfiles.app
@@ -23,7 +38,7 @@ ln -s /Applications "$STAGE/Applications"
 rm -f "$DMG" macos/build/rustyfiles.dmg
 hdiutil create -quiet -volname "RustFilesPlus $VERSION" -srcfolder "$STAGE" -fs HFS+ -format UDZO "$DMG"
 echo "$DMG"
-[ "${1:-}" = "--dmg-only" ] && exit 0
+[ "$DMG_ONLY" = 1 ] && exit 0
 
 # Installs from the DMG: quits the app if it runs, replaces the copy in /Applications, opens it.
 # (before 1.0 the app had rustyfiles' id, com.rustyfiles.mac)

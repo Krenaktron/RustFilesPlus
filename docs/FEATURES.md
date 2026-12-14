@@ -131,6 +131,8 @@ section moves with its items), and menus on the "Pinned" title, each section, sp
 - **Settings › Advanced › Export/Import** carries every preference plus the bookmarks bar, the Dock
   icon and the scripts (up to 1 MB each, 20 MB in all). Import only recreates missing scripts.
 - **`macos/install.sh`** makes `RustFilesPlus-<version>.dmg` and installs the app in /Applications.
+  Once a version is published, a later build is named `RustFilesPlus-<version>-dev.dmg`, so it never
+  replaces the published DMG; `--release` names it for the version being published.
 - **Extras › Uninstall RustFilesPlus…** removes the reading service and moves the app to the Trash.
   Two options, off by default: reset the permissions (for tests), and delete settings, bookmarks and
   NTFS indexes. The scripts folder is never deleted.
