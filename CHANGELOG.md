@@ -17,6 +17,12 @@ Based on rustyfiles 1.2.1 (`0b490c3`).
   (`FileListController.redrawCellsKeepingSelection`). Tried in Columns with a test folder: → selects
   the first item, ↓ moves on from it, ← marks the folder left, a tagged file still shows its dot.
   Rustyfiles 1.2.1 reloaded the list there only in Details with extra columns shown.
+- **Every tag colour shows, not only the first.** A file with Verde, Roxo, Azul and Amarelo showed
+  only the green dot. Cause: tags set by name (the Tags panel, `setResourceValue(.tagNamesKey)`,
+  other apps) are stored by macOS as "Name\n0", 0 meaning no colour, and the reader took the 0 at
+  its word. Now, like Finder, a tag stored without a colour takes the colour its name has on this
+  Mac (`TagColors.read`). Tried on the Desktop: those files show three overlapping dots (Finder's
+  limit, kept here).
 - **Only one RustFilesPlus in Spotlight and Launchpad.** `macos/install.sh` deletes the copy that
   `build.sh` leaves in `macos/build/` once the app is installed in /Applications (the DMG holds the
   same app). With `--dmg-only` the copy is kept. Tried: Spotlight lists only /Applications/RustFilesPlus.app.

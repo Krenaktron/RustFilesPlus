@@ -314,7 +314,12 @@ enum TagColors {
         else { return [] }
         return list.compactMap { entry in
             let parts = entry.split(separator: "\n", omittingEmptySubsequences: false)
-            let index = parts.count > 1 ? Int(parts[parts.count - 1]) : known[String(parts.first ?? "")]
+            let name = String(parts.first ?? "")
+            // a tag set by name (setResourceValue(.tagNamesKey), the Tags panel, other apps) is
+            // stored as "Name\n0": like Finder, it takes the colour its name has on this Mac
+            // (2026-12-13: four tags showed one dot, the other three stored with 0)
+            let stored = parts.count > 1 ? Int(parts[parts.count - 1]) : nil
+            let index = stored.flatMap { (1...7).contains($0) ? $0 : nil } ?? known[name]
             return index.flatMap { (1...7).contains($0) ? $0 : nil }
         }
     }
