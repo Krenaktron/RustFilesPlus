@@ -376,3 +376,18 @@ final class TagDotsView: NSView {
     // the dots never take a click: the row or tile under them does
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }
+
+// MARK: - Krenaktron fork: icons that never take a drop
+
+/// An item's picture in the lists. A plain NSImageView signs itself up for dropped pictures and
+/// file promises, so a drag that passed over a folder's icon went to the icon (which takes
+/// nothing) instead of the list, and dropping a folder on another folder did nothing. This one
+/// never signs up: the drop goes to the list under it.
+final class ListIconView: NSImageView {
+    override func registerForDraggedTypes(_ newTypes: [NSPasteboard.PasteboardType]) {}
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        unregisterDraggedTypes()
+    }
+}

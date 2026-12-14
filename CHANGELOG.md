@@ -73,6 +73,14 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
   (above) draws inside the scaled view like everything else, so it follows the scale.
 - **The height handle's double click knows a PDF's and an Illustrator file's proportions** (read
   from their first page), so it fits them to the pane's width too.
+- **A folder dragged onto another folder goes into it again.** Dropping on a folder did nothing
+  when the pointer was over the folder's icon, in every layout (Tiles, Cards, List, Details,
+  Columns) and in both selection modes. Cause: the icon is an `NSImageView`, which signs itself up
+  as a drop target for pictures and file promises; a drag that passed over it was handed to the icon
+  (which takes nothing) instead of the list, and the drop was refused. Seen in a temporary log: the
+  list's drop checks said "move", then "exited" over the icon, and the drop never reached the list
+  (rustyfiles 1.2.1 code). The icons in the lists are now `ListIconView` (`Extras.swift`), which
+  never signs up, so the drop goes to the list under them.
 
 ### How it was tried
 - At 90 % and 100 %, with a Word file of 2 pages, a PDF of 4 pages, a 7.5 KB text file, a PNG, an
@@ -92,6 +100,10 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
   drag on a zoomed Word page moved it without selecting (tried by the owner, with a log of the
   Option key and the presses), the middle button too. Every new
   text translated into the 48 languages (the build reports none missing).
+
+- Dropping a folder on another folder (pointer on the icon), at 90 %: Tiles, Cards, List, Details,
+  Columns in Windows selection mode, and Tiles in Mac mode; each folder went in; a name clash asked
+  and "Keep both" kept both.
 
 ### Not tried
 - Command bar: Shift + scroll wheel (the test tool sends the scroll without Shift), resizing the

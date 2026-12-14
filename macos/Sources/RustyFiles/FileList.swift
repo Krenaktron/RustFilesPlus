@@ -596,7 +596,7 @@ final class NameCellView: NSTableCellView {
 
     override init(frame: NSRect) {
         super.init(frame: frame)
-        let icon = NSImageView()
+        let icon = ListIconView()
         icon.imageScaling = .scaleProportionallyUpOrDown
         // Krenaktron fork: NameField cuts the name by Extras › Name Truncation
         let text = NameField(labelWithString: "")

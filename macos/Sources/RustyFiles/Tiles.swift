@@ -114,7 +114,7 @@ final class TileView: HoverView, NSViewToolTipOwner {
         MainActor.assumeIsolated { detailTip?() ?? "" }
     }
 
-    let picture = NSImageView()
+    let picture = ListIconView()
     // Krenaktron fork: NameField cuts the name by Extras › Name Truncation
     let label = NameField(wrappingLabelWithString: "")
     /// Krenaktron fork: Finder tag colours, at the picture's corner in Tiles and after the name
@@ -139,7 +139,7 @@ final class TileView: HoverView, NSViewToolTipOwner {
     override var frame: NSRect { didSet { if style == .list && frame.origin != oldValue.origin { needsDisplay = true } } }
     var isThumbnail = false { didSet { picture.layer?.cornerRadius = isThumbnail ? 4 : 0 } }
     /// A small play mark on a video's picture, so it is told from a photo (Windows' video_badge).
-    let badge = NSImageView()
+    let badge = ListIconView()
     var isVideo = false { didSet { if isVideo != oldValue { applyStyle(); needsLayout = true } } }
 
     override init(frame: NSRect) {
