@@ -14,13 +14,23 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
   the whole page or picture, at full width or full height depending on its proportions. PDF,
   Illustrator and Word files get page buttons (‹ 1 / 4 ›). Text is drawn again at each zoom, so it
   stays sharp. The scroll wheel without ⌘/⌥ still scrolls the pane when nothing overflows.
+  Wherever it can be dragged (zoomed past the box) the pointer is an open hand, and a closed hand
+  while dragging.
 - **Word files show whole A4 pages, with their header and fonts.** The text is read through Quick
   Look's own converter (`qlmanage -p`, the same HTML Quick Look shows) and laid out on A4 pages by the
   app. Line breaks are the Mac's text layout, not Word's, so a line may break at another word.
+  Their text can be selected and copied (⌘C), like a text file's; dragging on the page's margins
+  still moves the page.
+- **Markdown files show formatted** (`Markdown.swift`): headings, bold, italic, strikethrough,
+  inline code and code blocks, lists (bullets and numbers, nested), quotes, tables (each column as
+  wide as its widest cell), links you can click, the horizontal rule; without the `#`, `*` and the
+  other marks. Read with macOS's own Markdown reader (no new dependency); .md, .markdown, .mdown,
+  .mkd, .mkdn, .mdwn. Images inside show their description, not the picture.
 - **Autoplay for videos and sounds** (did not exist: rustyfiles 1.2.1 never started playback).
   Settings › Appearance › "Play videos and sounds in the preview pane at once" (off by default,
   `previewAutoplay`), and the same switch on the preview pane's player, next to the play button, time
-  bar and clock.
+  bar and clock. The player's controls sit under the picture, inside the box, in the theme's colours
+  (accent on the time bar), not over the video.
 
 ### Fixed
 - **The preview works under an interface scale other than 100 %.** With Settings › Appearance ›
@@ -39,10 +49,13 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
   Illustrator file, a video and an AIFF sound: each centred; page buttons, double-click zoom and fit,
   drag, the fit button, play/pause, the Autoplay switch (it changes the setting, and the setting
   shows in Settings). Every new text translated into the 48 languages.
+- The hand: open over a zoomed picture, closed while dragging it, the arrow again once fitted (read
+  from the system's cursor and a temporary log). Word: text selected by dragging and copied with ⌘C,
+  accents kept. A Markdown sample with every element above. The player at its start and end.
 
 ### Not tried
 - Pinch and ⌘/⌥ + wheel with a real trackpad and mouse (the test tool cannot send them); dragging
-  the time bar; the preview at the bottom of the list and in the second pane of the dual view; very
+  the time bar; the light theme; Markdown with images, task lists or very long files; the preview at the bottom of the list and in the second pane of the dual view; very
   large Word files (pages are capped at 2000).
 
 ## 1.0.2 (2026-12-13)

@@ -36,7 +36,9 @@ estado em que se encontra, sem garantia de qualquer tipo.
 - **Pré-visualização com zoom, arrastar e encaixar**, em qualquer tipo (imagens, PDF, Illustrator,
   Word, texto, vídeo, som), centralizada: pinça ou ⌘/⌥ + roda amplia, arrastar move, clique duplo
   amplia ou encaixa, botão de encaixar, botões de página para PDF e Word. O Word aparece em páginas A4
-  inteiras, com cabeçalho e fontes. Vídeos e sons têm player com switch de Reprodução automática.
+  inteiras, com cabeçalho e fontes, e o texto pode ser selecionado e copiado. Markdown aparece
+  formatado, sem as marcas. Vídeos e sons têm player embaixo da imagem com switch de Reprodução
+  automática. Mão aberta onde dá para arrastar, mão fechada enquanto arrasta.
 - **Fixados com seções**, cores das etiquetas do Finder (em todas as vistas e nas páginas das etiquetas), truncamento de nomes mantendo a extensão,
   contador em letras no renomear em lote, seleção estilo Windows, ⌘+roda passo a passo, backup
   completo dos ajustes, desinstalação pelo menu Extras.

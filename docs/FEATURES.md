@@ -119,7 +119,9 @@ section moves with its items), and menus on the "Pinned" title, each section, sp
 - **Preview pane: zoom, pan, fit and pages.** Every preview (pictures, PDF, Illustrator, Word, text,
   video, sound) is drawn by the app, centred: pinch or ⌘/⌥ + wheel to zoom, drag to move, double
   click to zoom in or fit, a fit button, page buttons for PDF and Word. Word files show whole A4
-  pages with their header and fonts. Videos and sounds have a player with an Autoplay switch.
+  pages with their header and fonts, and their text can be selected and copied. Markdown files
+  show formatted, without their marks. Videos and sounds have a player under the picture with an
+  Autoplay switch. An open hand where the picture can be dragged, a closed one while dragging.
 - **Kind column**: a file without a real extension shows "-".
 - **Column view**: a drag handle the full height of each divider; Option drags all; double-click fits
   the longest name (Option: all).

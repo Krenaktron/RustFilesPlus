@@ -16,6 +16,7 @@ import UniformTypeIdentifiers
 /// - PDFs and Illustrator files: drawn from the page itself (sharp at any zoom), page buttons
 /// - Word, RTF and OpenDocument text: their text laid out on A4 pages, page buttons
 /// - text and code: the text itself, wrapped to the box
+/// - Markdown: formatted (headings, lists, quotes, code, tables, links), without its marks
 /// - videos and sounds: the app's own player, with play, a time bar and the time
 /// - anything else (Word, Excel, Pages, Keynote, fonts…): the picture macOS makes of it
 @MainActor
@@ -27,6 +28,10 @@ final class PreviewViewer: FlippedView {
     private let scroll = ViewerScrollView()
     private let clip = CenteringClipView()
     private let bar = FlippedView()
+    /// The line between the picture and the player's controls.
+    private let barLine = NSView()
+    /// The player's controls sit under the picture, not over it.
+    private static let playerHeight: CGFloat = 32
     private let fitButton = IconButton(icon: "scan", size: NSSize(width: 26, height: 26), iconSize: 14)
     private let prevButton = IconButton(icon: "chevron-left", size: NSSize(width: 26, height: 26), iconSize: 14)
     private let nextButton = IconButton(icon: "chevron-right", size: NSSize(width: 26, height: 26), iconSize: 14)
@@ -51,6 +56,7 @@ final class PreviewViewer: FlippedView {
     private var textPages: TextPages?
     private var page = 0
     private var timeObserver: Any?
+    private var endObserver: NSObjectProtocol?
     private var lastWidth: CGFloat = 0
 
     override init(frame: NSRect) {
@@ -66,24 +72,21 @@ final class PreviewViewer: FlippedView {
         clip.viewer = self
         addSubview(scroll)
         bar.wantsLayer = true
-        bar.layer?.backgroundColor = NSColor.black.withAlphaComponent(0.55).cgColor
         bar.layer?.cornerRadius = Metrics.radius
-        for b in [fitButton, prevButton, nextButton, playButton] {
-            b.tint = { _ in .white }
-            bar.addSubview(b)
-        }
+        bar.layer?.borderWidth = 1
+        for b in [fitButton, prevButton, nextButton, playButton] { bar.addSubview(b) }
         for l in [pageLabel, timeLabel] {
             l.font = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .regular)
-            l.textColor = .white
             l.alignment = .center
             bar.addSubview(l)
         }
+        barLine.wantsLayer = true
+        bar.addSubview(barLine)
         autoSwitch.controlSize = .mini
         autoSwitch.target = self
         autoSwitch.action = #selector(autoplaySwitched(_:))
         autoSwitch.toolTip = String(localized: "Play videos and sounds in the preview pane at once")
         autoLabel.font = NSFont.systemFont(ofSize: 10)
-        autoLabel.textColor = .white
         bar.addSubview(autoSwitch)
         bar.addSubview(autoLabel)
         timeBar.controlSize = .small
@@ -116,6 +119,8 @@ final class PreviewViewer: FlippedView {
         let ext = url.pathExtension.lowercased()
         if Self.pagedText.contains(ext) {
             loadPaged(url, gen: gen)
+        } else if Self.markdownTypes.contains(ext) {
+            loadText(url, markdown: true, gen: gen)
         } else if ext == "ai" || type?.conforms(to: .pdf) == true {
             DispatchQueue.global(qos: .userInitiated).async {
                 let doc = PDFDocument(url: url)
@@ -129,7 +134,7 @@ final class PreviewViewer: FlippedView {
         } else if type?.conforms(to: .audiovisualContent) == true {
             showMedia(url, resumeAt: resumeAt, gen: gen)
         } else if let type, type.conforms(to: .text), !type.conforms(to: .html) {
-            loadText(url, rich: false, gen: gen)
+            loadText(url, markdown: false, gen: gen)
         } else {
             loadPicture(url, gen: gen)
         }
@@ -138,6 +143,8 @@ final class PreviewViewer: FlippedView {
     private func unload() {
         if let o = timeObserver { player?.removeTimeObserver(o) }
         timeObserver = nil
+        if let o = endObserver { NotificationCenter.default.removeObserver(o) }
+        endObserver = nil
         player?.pause()
         player = nil
         pdf = nil
@@ -201,7 +208,7 @@ final class PreviewViewer: FlippedView {
     }
 
     private func showPicture(_ image: NSImage) {
-        let v = NSImageView()
+        let v = PictureView()
         v.imageScaling = .scaleAxesIndependently
         v.animates = true
         v.image = image
@@ -306,22 +313,23 @@ final class PreviewViewer: FlippedView {
         showPage()
     }
 
-    private func loadText(_ url: URL, rich: Bool, gen: Int) {
+    nonisolated static let markdownTypes: Set<String> = ["md", "markdown", "mdown", "mkd", "mkdn", "mdwn"]
+
+    private func loadText(_ url: URL, markdown: Bool, gen: Int) {
         DispatchQueue.global(qos: .userInitiated).async {
-            let text = Self.readText(url, rich: rich)
+            let text = Self.readText(url, markdown: markdown)
             DispatchQueue.main.async {
                 MainActor.assumeIsolated { [weak self] in
                     guard let self, gen == self.generation else { return }
                     guard let text else { return self.loadThumbnail(url, gen: gen) }
-                    self.showText(text, rich: rich)
+                    self.showText(text, rich: false)
                 }
             }
         }
     }
 
     /// At most 2 MB of it: a preview, not an editor.
-    nonisolated private static func readText(_ url: URL, rich: Bool) -> NSAttributedString? {
-        if rich { return try? NSAttributedString(url: url, options: [:], documentAttributes: nil) }
+    nonisolated private static func readText(_ url: URL, markdown: Bool) -> NSAttributedString? {
         guard let h = try? FileHandle(forReadingFrom: url) else { return nil }
         defer { try? h.close() }
         guard let data = try? h.read(upToCount: 2 << 20) else { return NSAttributedString(string: "") }
@@ -329,6 +337,7 @@ final class PreviewViewer: FlippedView {
             ?? (data.starts(with: [0xFF, 0xFE]) || data.starts(with: [0xFE, 0xFF]) ? String(data: data, encoding: .utf16) : nil)
             ?? String(data: data, encoding: .windowsCP1252)
             ?? String(decoding: data, as: UTF8.self)
+        if markdown, let formatted = Markdown.render(s) { return formatted }
         return NSAttributedString(string: s, attributes: [
             .font: NSFont.monospacedSystemFont(ofSize: 11, weight: .regular),
             .foregroundColor: NSColor.textColor,
@@ -376,6 +385,11 @@ final class PreviewViewer: FlippedView {
         if let resumeAt { p.seek(to: CMTime(seconds: resumeAt, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero) }
         if AppSettings.previewAutoplay { p.play() }
         timeObserver = p.addPeriodicTimeObserver(forInterval: CMTime(seconds: 0.25, preferredTimescale: 600), queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.updateTime() }
+        }
+        // the play button and the clock right away, and again once it has played to the end
+        updateTime()
+        endObserver = NotificationCenter.default.addObserver(forName: AVPlayerItem.didPlayToEndTimeNotification, object: p.currentItem, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.updateTime() }
         }
         let asset = AVURLAsset(url: url)
@@ -432,13 +446,21 @@ final class PreviewViewer: FlippedView {
     /// allow. Text: as wide as the box.
     func fit() {
         fitted = true
-        guard natural.width > 0, natural.height > 0, bounds.width > 0, bounds.height > 0 else { return }
+        scroll.frame = area
+        guard natural.width > 0, natural.height > 0, area.width > 0, area.height > 0 else { return }
         setZoom(fitZoom, around: nil)
     }
 
     private var fitZoom: CGFloat {
         guard natural.width > 0, natural.height > 0 else { return 1 }
-        return kind == .text ? 1 : min(bounds.width / natural.width, bounds.height / natural.height)
+        let a = area
+        return kind == .text ? 1 : min(a.width / natural.width, a.height / natural.height)
+    }
+
+    /// Where the picture is shown: the box, less the player's controls under it.
+    private var area: NSRect {
+        let h = kind == .media ? Self.playerHeight : 0
+        return NSRect(x: 0, y: 0, width: bounds.width, height: max(bounds.height - h, 0))
     }
 
     /// Sizes the shown view for zoom `z`, keeping the point under `at` (a window point) where it
@@ -454,13 +476,19 @@ final class PreviewViewer: FlippedView {
         }
         zoomLevel = z
         doc.setFrameSize(NSSize(width: natural.width * z, height: natural.height * z))
-        // the text view draws its own size larger; the others draw into whatever size they get
-        if kind == .text { doc.setBoundsSize(natural) }
+        // text (and a page of text, with its text view) draws its own size larger; the others
+        // draw into whatever size they get
+        if kind == .text || (doc as? PageSurface)?.text != nil { doc.setBoundsSize(natural) }
         var origin = NSPoint.zero
         if let keep { origin = NSPoint(x: keep.doc.x * z - keep.inClip.x, y: keep.doc.y * z - keep.inClip.y) }
         clip.scroll(to: clip.constrainBoundsRect(NSRect(origin: origin, size: clip.bounds.size)).origin)
         scroll.reflectScrolledClipView(clip)
+        updateCursor()
     }
+
+    /// An open hand wherever dragging moves the picture (larger than the box); a closed one
+    /// while it moves (`CenteringClipView`).
+    private func updateCursor() { clip.refreshCursor() }
 
     /// ⌘ or ⌥ with the scroll wheel (a mouse's notch or a trackpad's swipe), around the pointer.
     fileprivate func zoom(with event: NSEvent) {
@@ -501,7 +529,7 @@ final class PreviewViewer: FlippedView {
 
     override func layout() {
         super.layout()
-        scroll.frame = bounds
+        scroll.frame = area
         if kind == .text, abs(bounds.width - lastWidth) > 0.5 { wrapText() }
         lastWidth = bounds.width
         if fitted { fit() }
@@ -510,7 +538,10 @@ final class PreviewViewer: FlippedView {
 
     // MARK: the bar
 
-
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        layoutBar()
+    }
 
     private func updateBar() {
         let pages = kind == .pdf && pageCount > 1
@@ -529,13 +560,14 @@ final class PreviewViewer: FlippedView {
     }
 
     private func layoutBar() {
-        let h: CGFloat = 30, pad: CGFloat = 6
-        var x: CGFloat = 2
+        let media = kind == .media
+        let h: CGFloat = media ? Self.playerHeight : 30, pad: CGFloat = 6
+        var x: CGFloat = media ? pad : 2
         var items: [(NSView, CGFloat)] = []
         if !playButton.isHidden { items.append((playButton, 26)) }
         if !timeBar.isHidden {
             let autoW = Draw.textWidth(autoLabel.stringValue, font: autoLabel.font!) + 4
-            let w = max(bounds.width - 2 * pad - 26 - 26 - 70 - 30 - autoW - 4 - 16, 30)
+            let w = max(bounds.width - 2 * pad - 26 - 26 - 70 - 30 - autoW - 2 * 6, 30)
             items.append((timeBar, w))
             items.append((timeLabel, 70))
             items.append((autoSwitch, 30))
@@ -553,7 +585,25 @@ final class PreviewViewer: FlippedView {
             x += w + 2
         }
         let wide = x
-        bar.frame = NSRect(x: kind == .media ? pad : bounds.width - wide - pad, y: bounds.height - h - pad, width: kind == .media ? bounds.width - 2 * pad : wide, height: h)
+        // the theme's colours: the player's controls are part of the box, under the picture
+        // and over its colour; the page buttons float over the page's corner
+        let p = Palette.of(self)
+        for l in [pageLabel, timeLabel, autoLabel] { l.textColor = p.textSecondary }
+        timeBar.trackFillColor = p.accent
+        barLine.isHidden = !media
+        barLine.layer?.backgroundColor = p.divider.cgColor
+        if media {
+            bar.frame = NSRect(x: 0, y: bounds.height - h, width: bounds.width, height: h)
+            barLine.frame = NSRect(x: 0, y: 0, width: bounds.width, height: 1)
+            bar.layer?.backgroundColor = NSColor.clear.cgColor
+            bar.layer?.borderColor = NSColor.clear.cgColor
+            bar.layer?.cornerRadius = 0
+        } else {
+            bar.frame = NSRect(x: bounds.width - wide - pad, y: bounds.height - h - pad, width: wide, height: h)
+            bar.layer?.backgroundColor = p.windowBg.withAlphaComponent(0.88).cgColor
+            bar.layer?.borderColor = p.border.cgColor
+            bar.layer?.cornerRadius = Metrics.radius
+        }
     }
 
     // MARK: the player
@@ -607,6 +657,34 @@ final class CenteringClipView: NSClipView {
 
     override var isFlipped: Bool { true }
 
+    // the hand: a tracking area of its own (the window's cursor rects lose to the app's views)
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        for t in trackingAreas where t.owner === self { removeTrackingArea(t) }
+        addTrackingArea(NSTrackingArea(rect: .zero, options: [.cursorUpdate, .activeInKeyWindow, .inVisibleRect], owner: self))
+    }
+
+    override func cursorUpdate(with event: NSEvent) {
+        if !setHand() { super.cursorUpdate(with: event) }
+    }
+
+    /// The closed hand while dragging, the open hand while it can be dragged; false: neither.
+    @discardableResult private func setHand() -> Bool {
+        if dragFrom != nil, viewer?.overflows == true { NSCursor.closedHand.set(); return true }
+        if viewer?.overflows == true { NSCursor.openHand.set(); return true }
+        return false
+    }
+
+    /// After a zoom or a fit, with the pointer already over the picture (and not over text,
+    /// which keeps its own cursor).
+    func refreshCursor() {
+        guard let window, window.isKeyWindow else { return }
+        let at = convert(window.mouseLocationOutsideOfEventStream, from: nil)
+        guard visibleRect.contains(at) else { return }
+        if let hit = window.contentView?.hitTest(window.contentView!.convert(window.mouseLocationOutsideOfEventStream, from: nil)), hit is NSTextView { return }
+        if !setHand() { NSCursor.arrow.set() }
+    }
+
     override func constrainBoundsRect(_ proposedBounds: NSRect) -> NSRect {
         var r = super.constrainBoundsRect(proposedBounds)
         guard let doc = documentView else { return r }
@@ -620,10 +698,12 @@ final class CenteringClipView: NSClipView {
     override func mouseDown(with event: NSEvent) {
         if event.clickCount == 2 { viewer?.doubleClick(event); return }
         dragFrom = event.locationInWindow
+        setHand()
     }
 
     override func mouseDragged(with event: NSEvent) {
         guard let from = dragFrom else { return }
+        setHand()
         let now = event.locationInWindow
         // window points into the clip's units (the zoom and the interface scale)
         let a = convert(from, from: nil), b = convert(now, from: nil)
@@ -635,7 +715,16 @@ final class CenteringClipView: NSClipView {
         (superview as? NSScrollView)?.reflectScrolledClipView(self)
     }
 
-    override func mouseUp(with event: NSEvent) { dragFrom = nil }
+    override func mouseUp(with event: NSEvent) {
+        dragFrom = nil
+        refreshCursor()
+    }
+}
+
+/// A picture that leaves the mouse to the box (`CenteringClipView`): an image view would keep
+/// the drag for itself.
+final class PictureView: NSImageView {
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }
 
 /// ⌘ or ⌥ with the wheel zooms; the plain wheel moves a zoomed picture, or scrolls the pane.
@@ -664,6 +753,26 @@ final class TextPages: @unchecked Sendable {
     let layout = NSLayoutManager()
     private let storage: NSTextStorage
     private(set) var containers: [NSTextContainer] = []
+    /// One per page once shown: the page's text, selectable (and copied with ⌘C).
+    private var views: [Int: NSTextView] = [:]
+
+    static var textRect: NSRect {
+        NSRect(x: marginX, y: marginY, width: paper.width - 2 * marginX, height: paper.height - 2 * marginY)
+    }
+
+    @MainActor func view(_ index: Int) -> NSTextView {
+        if let v = views[index] { return v }
+        let v = NSTextView(frame: Self.textRect, textContainer: containers[index])
+        v.isEditable = false
+        v.isSelectable = true
+        v.drawsBackground = false
+        v.textContainerInset = .zero
+        v.isVerticallyResizable = false
+        v.isHorizontallyResizable = false
+        v.autoresizingMask = []
+        views[index] = v
+        return v
+    }
 
     init(_ text: NSAttributedString) {
         storage = NSTextStorage(attributedString: text)
@@ -686,7 +795,13 @@ final class TextPages: @unchecked Sendable {
 /// sharp; or a page of laid-out text.
 final class PageSurface: NSView {
     var pdfPage: PDFPage? { didSet { needsDisplay = true } }
-    var text: (pages: TextPages, index: Int)? { didSet { needsDisplay = true } }
+    var text: (pages: TextPages, index: Int)? {
+        didSet {
+            subviews.forEach { $0.removeFromSuperview() }
+            if let text { addSubview(text.pages.view(text.index)) }
+            needsDisplay = true
+        }
+    }
 
     // text is drawn top-down
     override var isFlipped: Bool { text != nil }
@@ -694,18 +809,8 @@ final class PageSurface: NSView {
     override func draw(_ dirtyRect: NSRect) {
         NSColor.white.setFill()
         bounds.fill()
-        if let text {
-            let paper = TextPages.paper
-            let t = NSAffineTransform()
-            t.scaleX(by: bounds.width / paper.width, yBy: bounds.height / paper.height)
-            t.concat()
-            let c = text.pages.containers[text.index]
-            let r = text.pages.layout.glyphRange(for: c)
-            let at = NSPoint(x: TextPages.marginX, y: TextPages.marginY)
-            text.pages.layout.drawBackground(forGlyphRange: r, at: at)
-            text.pages.layout.drawGlyphs(forGlyphRange: r, at: at)
-            return
-        }
+        // a page of text: its text view draws the text (the bounds are the paper's size)
+        if text != nil { return }
         guard let page = pdfPage, let ctx = NSGraphicsContext.current?.cgContext else { return }
         let b = page.bounds(for: .cropBox)
         let size = page.rotation % 180 == 0 ? b.size : NSSize(width: b.height, height: b.width)
