@@ -30,7 +30,7 @@ estado em que se encontra, sem garantia de qualquer tipo.
 - **Barra de comandos sob medida**: clique direito › Personalizar a barra de comandos… Cada botão ganha um
   ×; uma paleta flutuante (redimensionável, no tema e nos ícones do app) lista todos os botões e os
   espaçadores fixo (uma linha fina) e flexível, para arrastar para a barra. + e − no canto da última
-  linha criam ou tiram linhas; tirar a única linha esconde a barra (com aviso) e guarda tudo. A borda
+  linha criam ou tiram linhas; tirar a única linha esconde a barra (com aviso) e guarda tudo. Na edição, a borda
   de baixo muda a altura e os botões crescem junto. O que não cabe desce para outra linha, com uma
   divisória sutil; só numa janela muito estreita aparecem as setas (ou um menu », à escolha nos Ajustes).
 - **Desagrupar pasta**: o conteúdo sai para a pasta aberta, subpastas inteiras, nada é substituído;

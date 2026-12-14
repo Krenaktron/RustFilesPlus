@@ -71,6 +71,9 @@ final class PreviewViewer: FlippedView {
         clip.drawsBackground = false
         clip.viewer = self
         addSubview(scroll)
+        // ⌥ held: a sheet over the page that takes the drag, so the text never gets it
+        clip.shield.isHidden = true
+        addSubview(clip.shield)
         bar.wantsLayer = true
         bar.layer?.cornerRadius = Metrics.radius
         bar.layer?.borderWidth = 1
@@ -447,6 +450,7 @@ final class PreviewViewer: FlippedView {
     func fit() {
         fitted = true
         scroll.frame = area
+        clip.shield.frame = area
         guard natural.width > 0, natural.height > 0, area.width > 0, area.height > 0 else { return }
         setZoom(fitZoom, around: nil)
     }
@@ -530,6 +534,7 @@ final class PreviewViewer: FlippedView {
     override func layout() {
         super.layout()
         scroll.frame = area
+        clip.shield.frame = area
         if kind == .text, abs(bounds.width - lastWidth) > 0.5 { wrapText() }
         lastWidth = bounds.width
         if fitted { fit() }
@@ -681,35 +686,58 @@ final class CenteringClipView: NSClipView {
         guard let window, window.isKeyWindow else { return }
         let at = convert(window.mouseLocationOutsideOfEventStream, from: nil)
         guard visibleRect.contains(at) else { return }
-        let option = NSEvent.modifierFlags.contains(.option) && viewer?.overflows == true
-        if !option, let hit = window.contentView?.hitTest(window.contentView!.convert(window.mouseLocationOutsideOfEventStream, from: nil)), hit is NSTextView {
+        if !shield.isHidden { (dragFrom != nil ? NSCursor.closedHand : NSCursor.openHand).set(); return }
+        if let hit = window.contentView?.hitTest(window.contentView!.convert(window.mouseLocationOutsideOfEventStream, from: nil)), hit is NSTextView {
             if dragFrom == nil { NSCursor.iBeam.set() }
             return
         }
         if !setHand() { NSCursor.arrow.set() }
     }
 
-    /// A plain drag selects text where there is text; ⌥ with the left button, or the middle
-    /// button (the wheel pressed), always moves: those come to the box, never to the text.
+    /// A plain drag selects text where there is text. ⌥ held puts `shield` over the page at
+    /// once (the hand shows, the drag moves the page, the text never gets it); the middle
+    /// button (the wheel pressed) always moves. Only a sheet on top is sure: a text view that
+    /// is hit first selects whatever its parents' hitTest says.
+    let shield = PanShield()
+
     override func hitTest(_ point: NSPoint) -> NSView? {
         let hit = super.hitTest(point)
         guard hit != nil, let e = NSApp.currentEvent else { return hit }
-        if e.type == .otherMouseDown || (e.type == .leftMouseDown && e.modifierFlags.contains(.option)) { return self }
+        if e.type == .otherMouseDown { return self }
+        // ⌥ already down when the press comes (the sheet missed the key): the sheet takes it
+        if e.type == .leftMouseDown, e.modifierFlags.contains(.option) {
+            shield.isHidden = false
+            return shield
+        }
         return hit
     }
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
+        shield.clip = self
         if let flags { NSEvent.removeMonitor(flags); self.flags = nil }
-        // ⌥ pressed or let go over text: the hand or the text cursor at once
         if window != nil {
             flags = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { [weak self] e in
-                self?.refreshCursor()
+                self?.optionChanged(e.modifierFlags.contains(.option))
                 return e
             }
         }
     }
     private var flags: Any?
+
+    /// ⌥ pressed: the sheet and the open hand at once; let go: the text and its cursor again
+    /// (a drag already going ends first).
+    func optionChanged(_ down: Bool) {
+        guard window?.isKeyWindow == true else { return }
+        if down {
+            shield.isHidden = false
+            if shield.pointerInside { NSCursor.openHand.set() }
+        } else if dragFrom == nil {
+            shield.isHidden = true
+            refreshCursor()
+        }
+        window?.invalidateCursorRects(for: shield)
+    }
 
     override func otherMouseDown(with event: NSEvent) { dragFrom = event.locationInWindow; setHand() }
     override func otherMouseDragged(with event: NSEvent) { mouseDragged(with: event) }
@@ -747,8 +775,54 @@ final class CenteringClipView: NSClipView {
 
     override func mouseUp(with event: NSEvent) {
         dragFrom = nil
+        if !shield.isHidden && !NSEvent.modifierFlags.contains(.option) { shield.isHidden = true }
         refreshCursor()
     }
+}
+
+/// Over the preview while ⌥ is held: takes every press and drag for the box under it, which
+/// moves the page; the open hand, the closed one while dragging.
+final class PanShield: NSView {
+    weak var clip: CenteringClipView?
+    private var dragging = false
+
+    override var isFlipped: Bool { true }
+    override var mouseDownCanMoveWindow: Bool { false }
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    var pointerInside: Bool {
+        guard let window else { return false }
+        return visibleRect.contains(convert(window.mouseLocationOutsideOfEventStream, from: nil))
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        for t in trackingAreas where t.owner === self { removeTrackingArea(t) }
+        addTrackingArea(NSTrackingArea(rect: .zero, options: [.cursorUpdate, .activeInKeyWindow, .inVisibleRect], owner: self))
+    }
+
+    override func resetCursorRects() { addCursorRect(visibleRect, cursor: dragging ? .closedHand : .openHand) }
+    override func cursorUpdate(with event: NSEvent) { (dragging ? NSCursor.closedHand : NSCursor.openHand).set() }
+
+    override func mouseDown(with event: NSEvent) {
+        dragging = true
+        NSCursor.closedHand.set()
+        clip?.mouseDown(with: event)
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        NSCursor.closedHand.set()
+        clip?.mouseDragged(with: event)
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        dragging = false
+        clip?.mouseUp(with: event)
+        if !isHidden { NSCursor.openHand.set() }
+    }
+
+    override func scrollWheel(with event: NSEvent) { clip?.superview?.scrollWheel(with: event) }
+    override func magnify(with event: NSEvent) { clip?.superview?.magnify(with: event) }
 }
 
 /// A picture that leaves the mouse to the box (`CenteringClipView`): an image view would keep
@@ -891,3 +965,4 @@ final class PlayerSurface: NSView {
         needsLayout = true
     }
 }
+

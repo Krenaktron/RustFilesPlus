@@ -419,7 +419,7 @@ final class BarSpacerView: FlippedView {
         case .fixed:
             p.divider.setFill()
             let h = (20 * scale).rounded()
-            NSRect(x: (bounds.midX - 0.5).rounded(), y: ((bounds.height - h) / 2).rounded(), width: 1, height: h).fill()
+            NSRect(x: (bounds.midX - 1).rounded(), y: ((bounds.height - h) / 2).rounded(), width: 2, height: h).fill()
         case .flexible:
             guard editing else { return }
             Draw.icon("unfold-horizontal", in: bounds, size: 12, color: p.textTertiary)
@@ -448,10 +448,15 @@ final class BarHeightHandle: HoverView {
         addTrackingArea(NSTrackingArea(rect: .zero, options: [.cursorUpdate, .activeInKeyWindow, .inVisibleRect], owner: self))
     }
 
-    override func cursorUpdate(with event: NSEvent) { NSCursor.resizeUpDown.set() }
+    // Only while the bar is edited: otherwise the bar's bottom edge is just the edge
+    override func hitTest(_ point: NSPoint) -> NSView? { editing ? super.hitTest(point) : nil }
+
+    override func cursorUpdate(with event: NSEvent) {
+        if editing { NSCursor.resizeUpDown.set() } else { NSCursor.arrow.set() }
+    }
 
     override func draw(_ dirtyRect: NSRect) {
-        guard editing || hovered || start != nil else { return }
+        guard editing else { return }
         let p = Palette.of(self)
         let w: CGFloat = 28
         Draw.roundedRect(NSRect(x: bounds.midX - w / 2, y: bounds.height - 4, width: w, height: 3), radius: 1.5,
@@ -716,6 +721,9 @@ final class BarPalette: NSPanel, NSWindowDelegate {
     static var shared: BarPalette?
     weak var bar: CommandBarView?
     private let grid = PaletteGrid()
+    private let root = FlippedView()
+    private var backdrop: NSView?
+    private var observer: Any?
     fileprivate var sized = false
 
     static func show(for bar: CommandBarView) {
@@ -725,9 +733,9 @@ final class BarPalette: NSPanel, NSWindowDelegate {
         p.bar = bar
         p.grid.rebuild()
         // the first time: every tile in sight, under the bar; then where and as big as the owner left it
-        if !p.sized, let content = p.contentView as? PaletteContent {
+        if !p.sized, let content = p.content {
             p.sized = true
-            let width: CGFloat = 2 * (PaletteContent.side - 8) + 6 * (PaletteGrid.tile.width + PaletteGrid.gap) + PaletteGrid.scroller
+            let width = 2 * PaletteContent.side + 8 * PaletteGrid.tile.width + 7 * PaletteGrid.gap
             let maxH = (bar.window?.screen?.visibleFrame.height ?? 900) * 0.6
             p.setContentSize(NSSize(width: width, height: min(content.fittingHeight(width: width), maxH)))
             if let w = bar.window {
@@ -749,13 +757,14 @@ final class BarPalette: NSPanel, NSWindowDelegate {
         shared = nil
     }
 
+    private var content: PaletteContent? { root.subviews.compactMap { $0 as? PaletteContent }.first }
+
     private init() {
         super.init(contentRect: NSRect(x: 0, y: 0, width: 640, height: 400),
                    styleMask: [.titled, .closable, .resizable, .utilityWindow, .nonactivatingPanel, .fullSizeContentView], backing: .buffered, defer: false)
-        // the app's own look (its colours, icons and buttons), as the Properties window
         titlebarAppearsTransparent = true
         // resized from any side or corner; the tiles flow to the width
-        contentMinSize = NSSize(width: 220, height: 200)
+        contentMinSize = NSSize(width: 200, height: 180)
         sized = setFrameUsingName("RFPCommandBarPalette")
         setFrameAutosaveName("RFPCommandBarPalette")
         title = String(localized: "Customize the command bar")
@@ -769,7 +778,50 @@ final class BarPalette: NSPanel, NSWindowDelegate {
             AppSettings.commandBarRows = CommandBarModel.factoryRows
             AppSettings.commandBarRowHeight = 0
         }
-        contentView = content
+        content.autoresizingMask = [.width, .height]
+        root.addSubview(content)
+        contentView = root
+        content.frame = root.bounds
+        applyMaterial()
+        observer = NotificationCenter.default.addObserver(forName: .rfSettingsChanged, object: nil, queue: .main) { [weak self] n in
+            let key = n.userInfo?["key"] as? String
+            guard key == "material" || key == "theme" else { return }
+            MainActor.assumeIsolated { self?.applyMaterial() }
+        }
+    }
+
+    /// The same material as the app's windows (Settings › Appearance): Liquid Glass, translucent,
+    /// or solid; the Black theme is always solid.
+    private func applyMaterial() {
+        backdrop?.removeFromSuperview()
+        backdrop = nil
+        let material: AppSettings.Material = AppSettings.theme == .black ? .solid : AppSettings.material
+        let view: NSView?
+        switch material {
+        case .glass:
+            let g = NSGlassEffectView()
+            g.style = .regular
+            g.cornerRadius = Metrics.windowRadius
+            view = g
+        case .finder:
+            let v = NSVisualEffectView()
+            v.material = .sidebar
+            v.blendingMode = .behindWindow
+            v.state = .followsWindowActiveState
+            view = v
+        case .solid:
+            view = nil
+        }
+        isOpaque = material == .solid
+        backgroundColor = material == .solid ? .windowBackgroundColor : .clear
+        content?.solidFill = material == .solid
+        if let view {
+            view.frame = root.bounds
+            view.autoresizingMask = [.width, .height]
+            root.addSubview(view, positioned: .below, relativeTo: nil)
+            backdrop = view
+        }
+        invalidateShadow()
     }
 
     func windowWillClose(_ notification: Notification) {
@@ -779,80 +831,143 @@ final class BarPalette: NSPanel, NSWindowDelegate {
     }
 }
 
-/// The palette's inside: a note, the items, then Default and Done.
+/// A small button of the palette's footer, as the bar's Search button: 22 points, 12-point
+/// text; the main one in the accent colour, the other quiet.
 @MainActor
-private final class PaletteContent: FlippedView {
-    let grid: PaletteGrid
-    var onDone: (() -> Void)?
-    var onDefault: (() -> Void)?
-    private let note = NSTextField(wrappingLabelWithString: String(localized: "Drag items onto the bar, or move them along it. To take one away, click its × or drag it back here. Drag the bar's bottom edge to change its height."))
-    private lazy var reset = PlainButton(String(localized: "Default")) { [weak self] in self?.onDefault?() }
-    private lazy var done = PlainButton(String(localized: "Done")) { [weak self] in self?.onDone?() }
-    /// Under the see-through title bar.
-    private let top: CGFloat = 28
-    /// The room at each side.
-    static let side: CGFloat = 28
+private final class PaletteButton: HoverView {
+    let title: String
+    let primary: Bool
+    var action: (() -> Void)?
+    private var pressed = false { didSet { needsDisplay = true } }
 
-    init(grid: PaletteGrid) {
-        self.grid = grid
-        super.init(frame: NSRect(x: 0, y: 0, width: 640, height: 400))
-        note.font = Metrics.textXs
-        note.textColor = .secondaryLabelColor
-        let style = NSMutableParagraphStyle()
-        style.lineHeightMultiple = 1.25
-        note.attributedStringValue = NSAttributedString(string: note.stringValue, attributes: [.font: Metrics.textXs, .paragraphStyle: style])
-        scroll.documentView = grid
-        scroll.drawsBackground = false
-        scroll.hasVerticalScroller = true
-        scroll.autohidesScrollers = true
-        [note, scroll, reset, done].forEach(addSubview)
-    }
-
-    private let scroll = NSScrollView()
-
-    /// The height that shows every tile at `width`.
-    func fittingHeight(width: CGFloat) -> CGFloat {
-        note.preferredMaxLayoutWidth = width - 2 * Self.side
-        return top + 4 + note.intrinsicContentSize.height + 14 + grid.height(for: width - 2 * (Self.side - 8)) + 32 + 28
+    init(_ title: String, primary: Bool) {
+        self.title = title
+        self.primary = primary
+        super.init(frame: .zero)
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
+    override var mouseDownCanMoveWindow: Bool { false }
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    var width: CGFloat { Draw.textWidth(title, font: primary ? Metrics.textXsSemibold : Metrics.textXs) + 20 }
+
     override func draw(_ dirtyRect: NSRect) {
+        let p = Palette.of(self)
+        let path = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: 3, yRadius: 3)
+        if primary {
+            p.accent.withAlphaComponent(pressed ? 0.75 : hovered ? 0.9 : 1).setFill()
+            path.fill()
+        } else {
+            (pressed ? p.pressed : hovered ? p.hover : .clear).setFill()
+            path.fill()
+            p.border.setStroke()
+            path.stroke()
+        }
+        Draw.text(title, in: bounds, font: primary ? Metrics.textXsSemibold : Metrics.textXs,
+                  color: primary ? p.accentText : p.text, align: .center)
+    }
+
+    override func mouseDown(with event: NSEvent) { pressed = true }
+    override func mouseUp(with event: NSEvent) {
+        pressed = false
+        if bounds.contains(convert(event.locationInWindow, from: nil)) { action?() }
+    }
+}
+
+/// The palette's inside: the items, then a footer with the hint (small, centred) over Default and
+/// Done (at the right). One margin all round.
+@MainActor
+private final class PaletteContent: FlippedView {
+    let grid: PaletteGrid
+    var onDone: (() -> Void)?
+    var onDefault: (() -> Void)?
+    var solidFill = true { didSet { needsDisplay = true } }
+    private let note = NSTextField(wrappingLabelWithString: "")
+    private let reset = PaletteButton(String(localized: "Default"), primary: false)
+    private let done = PaletteButton(String(localized: "Done"), primary: true)
+    private let scroll = NSScrollView()
+    /// Under the see-through title bar.
+    private let top: CGFloat = 28
+    /// The one margin: at the sides, under the title, round the footer.
+    static let side: CGFloat = 14
+    static let small = NSFont(descriptor: Metrics.textXs.fontDescriptor, size: 10.5) ?? Metrics.textXs
+
+    init(grid: PaletteGrid) {
+        self.grid = grid
+        super.init(frame: NSRect(x: 0, y: 0, width: 640, height: 400))
+        note.alignment = .center
+        setNote()
+        reset.action = { [weak self] in self?.onDefault?() }
+        done.action = { [weak self] in self?.onDone?() }
+        scroll.documentView = grid
+        scroll.drawsBackground = false
+        scroll.hasVerticalScroller = true
+        scroll.autohidesScrollers = true
+        scroll.scrollerStyle = .overlay
+        [scroll, note, reset, done].forEach(addSubview)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    private func setNote() {
+        let style = NSMutableParagraphStyle()
+        style.alignment = .center
+        style.lineHeightMultiple = 1.15
+        note.attributedStringValue = NSAttributedString(
+            string: String(localized: "Drag items onto the bar, or move them along it. To take one away, click its × or drag it back here. Drag the bar's bottom edge to change its height."),
+            attributes: [.font: Self.small, .foregroundColor: Palette.of(self).textTertiary, .paragraphStyle: style])
+    }
+
+    private func footer(width: CGFloat) -> CGFloat {
+        note.preferredMaxLayoutWidth = width - 2 * Self.side
+        return Self.side + note.intrinsicContentSize.height + 8 + 22 + Self.side
+    }
+
+    /// The height that shows every tile at `width`.
+    func fittingHeight(width: CGFloat) -> CGFloat {
+        top + grid.height(for: width - 2 * Self.side) + footer(width: width)
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        guard solidFill else { return }
         Palette.of(self).contentBg.setFill()
         dirtyRect.fill()
     }
 
-    override func viewDidChangeEffectiveAppearance() { needsDisplay = true }
+    override func viewDidChangeEffectiveAppearance() {
+        setNote()
+        needsDisplay = true
+    }
 
     override func layout() {
         super.layout()
-        let w = bounds.width
-        note.preferredMaxLayoutWidth = w - 2 * Self.side
+        let w = bounds.width, m = Self.side
+        let fh = footer(width: w)
         let nh = note.intrinsicContentSize.height
-        note.textColor = Palette.of(self).textSecondary
-        note.frame = NSRect(x: Self.side, y: top + 4, width: w - 2 * Self.side, height: nh)
-        let bh: CGFloat = 32
-        let dw = max(done.intrinsicContentSize.width, 88)
-        done.frame = NSRect(x: w - Self.side - dw, y: bounds.height - 16 - bh, width: dw, height: bh)
-        reset.frame = NSRect(x: Self.side, y: bounds.height - 16 - bh, width: reset.intrinsicContentSize.width, height: bh)
-        let gy = top + 4 + nh + 14
-        scroll.frame = NSRect(x: Self.side - 8, y: gy, width: w - 2 * (Self.side - 8), height: bounds.height - gy - (bh + 28))
-        grid.frame = NSRect(x: 0, y: 0, width: scroll.contentSize.width, height: max(grid.height(for: scroll.contentSize.width), scroll.contentSize.height))
+        let by = bounds.height - m - 22
+        done.frame = NSRect(x: w - m - max(done.width, 64), y: by, width: max(done.width, 64), height: 22)
+        reset.frame = NSRect(x: done.frame.minX - 6 - reset.width, y: by, width: reset.width, height: 22)
+        note.frame = NSRect(x: m, y: by - 8 - nh, width: w - 2 * m, height: nh)
+        // the scroll view spans the window, the tiles keep the margin inside it
+        scroll.frame = NSRect(x: 0, y: top, width: w, height: max(bounds.height - top - fh + m, 0))
+        grid.frame = NSRect(x: 0, y: 0, width: scroll.contentSize.width, height: max(grid.height(for: w - 2 * m), scroll.contentSize.height))
     }
 }
 
-/// The items as tiles (icon over its name), buttons first, then the organisers. A tile already
-/// on the bar is dimmed (dragging it moves it). Dropping a bar item here takes it away.
+/// The items as tiles (icon over its name): the organisers first, then the buttons. A tile
+/// already on the bar is dimmed (dragging it moves it). Dropping a bar item here takes it away.
 @MainActor
 private final class PaletteGrid: FlippedView {
     private var tiles: [PaletteTile] = []
     private var heads: [NSTextField] = []
-    static let tile = NSSize(width: 112, height: 82)
-    static let gap: CGFloat = 6
-    static let scroller: CGFloat = 16
+    /// The smallest tile; the tiles widen to fill the row, so they line up with the margin.
+    static let tile = NSSize(width: 68, height: 50)
+    static let gap: CGFloat = 4
     private var observer: Any?
+    private static let organisers = [CommandBarModel.space, CommandBarModel.flex]
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -870,14 +985,14 @@ private final class PaletteGrid: FlippedView {
     func rebuild() {
         tiles.forEach { $0.removeFromSuperview() }
         heads.forEach { $0.removeFromSuperview() }
-        heads = [String(localized: "Buttons"), String(localized: "Organizers")].map {
+        heads = [String(localized: "Organizers"), String(localized: "Buttons")].map {
             let t = NSTextField(labelWithString: $0)
-            t.font = Metrics.textXsSemibold
+            t.font = NSFont(descriptor: Metrics.textXsSemibold.fontDescriptor, size: 11) ?? Metrics.textXsSemibold
             t.textColor = Palette.of(self).textSecondary
             addSubview(t)
             return t
         }
-        tiles = (CommandBarModel.all + [CommandBarModel.space, CommandBarModel.flex]).map { PaletteTile(id: $0) }
+        tiles = (Self.organisers + CommandBarModel.all).map { PaletteTile(id: $0) }
         tiles.forEach(addSubview)
         refresh()
         needsLayout = true
@@ -888,41 +1003,45 @@ private final class PaletteGrid: FlippedView {
         for t in tiles { t.used = CommandBarModel.isUnique(t.id) && used.contains(t.id) }
     }
 
-    /// The height the tiles take at `width`.
-    func height(for width: CGFloat) -> CGFloat {
-        let tw = Self.tile.width, th = Self.tile.height, gap = Self.gap
-        let cols = max(Int((width - Self.scroller + gap) / (tw + gap)), 1)
-        let organisers = 2
-        let buttons = max(tiles.count - organisers, 0)
-        func rows(_ n: Int) -> CGFloat { CGFloat((n + cols - 1) / cols) }
-        return 24 + rows(buttons) * (th + gap) + 14 + 24 + rows(organisers) * (th + gap)
-    }
+    private func columns(_ room: CGFloat) -> Int { max(Int((room + Self.gap) / (Self.tile.width + Self.gap)), 1) }
 
+    private static let head: CGFloat = 14 + 4
+    private static let between: CGFloat = 10
+
+    /// The height the tiles take in `room` (the width inside the margins).
+    func height(for room: CGFloat) -> CGFloat {
+        let cols = columns(room)
+        func rows(_ n: Int) -> CGFloat {
+            let r = CGFloat((n + cols - 1) / cols)
+            return r * Self.tile.height + max(r - 1, 0) * Self.gap
+        }
+        return Self.head + rows(Self.organisers.count) + Self.between + Self.head + rows(max(tiles.count - Self.organisers.count, 0)) + 4
+    }
 
     override func layout() {
         super.layout()
-        let tw = Self.tile.width, th = Self.tile.height, gap = Self.gap
-        // the room the scroll bar may take at the right is never under a tile
-        let room = bounds.width - Self.scroller
-        let cols = max(Int((room + gap) / (tw + gap)), 1)
-        // the tiles in the middle of the room, the room left shared at both sides
-        let lead = max((room - (CGFloat(cols) * (tw + gap) - gap)) / 2, 0)
+        let m = PaletteContent.side, gap = Self.gap, th = Self.tile.height
+        let room = bounds.width - 2 * m
+        let cols = columns(room)
+        let tw = ((room - CGFloat(cols - 1) * gap) / CGFloat(cols)).rounded(.down)
         var y: CGFloat = 0
         var col = 0
-        let organisers = Set([CommandBarModel.space, CommandBarModel.flex])
         var section = -1
+        let org = Set(Self.organisers)
         for t in tiles {
-            let s = organisers.contains(t.id) ? 1 : 0
+            let s = org.contains(t.id) ? 0 : 1
             if s != section {
-                if col != 0 { y += th + gap; col = 0 }
-                if section >= 0 { y += 14 }
+                if col != 0 { y += th; col = 0 }
+                if section >= 0 { y += Self.between }
                 section = s
-                heads[s].frame = NSRect(x: lead + 8, y: y, width: bounds.width - 16, height: 16)
-                y += 24
+                heads[s].frame = NSRect(x: m, y: y, width: room, height: 14)
+                y += Self.head
+            } else if col == 0 {
+                y += gap
             }
-            t.frame = NSRect(x: lead + CGFloat(col) * (tw + gap), y: y, width: tw, height: th)
+            t.frame = NSRect(x: m + CGFloat(col) * (tw + gap), y: y, width: tw, height: th)
             col += 1
-            if col == cols { col = 0; y += th + gap }
+            if col == cols { col = 0; y += th }
         }
     }
 
@@ -963,16 +1082,18 @@ private final class PaletteTile: HoverView, NSDraggingSource {
     override func draw(_ dirtyRect: NSRect) {
         let p = Palette.of(self)
         if hovered { Draw.roundedRect(bounds, radius: Metrics.radiusSmall, fill: p.hover) }
-        let color = used ? p.textTertiary : p.text
-        Draw.icon(CommandBarModel.icon(id), in: NSRect(x: 0, y: 10, width: bounds.width, height: 22), size: 18, color: color)
+        // on the bar already: clearly faded, so it does not read as one to take
+        let color = used ? p.textTertiary.withAlphaComponent(0.4) : p.text
+        Draw.icon(CommandBarModel.icon(id), in: NSRect(x: 0, y: 7, width: bounds.width, height: 18), size: 15, color: color)
         // the whole name, on two lines when it needs them
         let style = NSMutableParagraphStyle()
         style.alignment = .center
         style.lineBreakMode = .byWordWrapping
-        style.lineHeightMultiple = 1.1
-        let attrs: [NSAttributedString.Key: Any] = [.font: Metrics.textXs, .foregroundColor: used ? p.textTertiary : p.textSecondary, .paragraphStyle: style]
+        let attrs: [NSAttributedString.Key: Any] = [.font: PaletteContent.small,
+                                                    .foregroundColor: used ? p.textTertiary.withAlphaComponent(0.4) : p.textSecondary,
+                                                    .paragraphStyle: style]
         NSAttributedString(string: CommandBarModel.title(id), attributes: attrs)
-            .draw(with: NSRect(x: 8, y: 40, width: bounds.width - 16, height: 36), options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
+            .draw(with: NSRect(x: 4, y: 27, width: bounds.width - 8, height: 22), options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
     }
 
     override func mouseDown(with event: NSEvent) { press = convert(event.locationInWindow, from: nil) }

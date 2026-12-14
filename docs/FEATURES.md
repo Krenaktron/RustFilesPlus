@@ -71,8 +71,8 @@ theme and icons) lists every button and two organizers: the fixed spacer (a thin
 flexible spacer (takes the room left; seen only while editing). Drag them onto the bar, along it or
 back to the palette. **+ and −** in the corner of the last line add a row or take the last one away;
 taking away the only row hides the bar (after asking) and keeps it saved: "Show the command bar" at
-the end of any right-click menu, or Settings, brings it back. Drag the bar's bottom edge for its
-height (buttons grow with it; double click resets).
+the end of any right-click menu, or Settings, brings it back. While editing, drag the bar's bottom
+edge for its height (buttons grow with it; double click resets).
 
 **Wrapping**: what does not fit goes down to another line, with a thin line between lines. Only in a
 very narrow window one line remains: it scrolls with arrows (also Shift + wheel), or shows the rest in
@@ -173,7 +173,7 @@ Where each addition lives, for anyone looking for it.
 | **Extras** (new, after Go) | Name Truncation (at the end, in the middle, keeping the extension; "Keep at least N characters"), Show Tag Colors, System Access…, Install NTFS Reading Service…, Read NTFS Disks Again, Remove NTFS Reading Service…, Uninstall RustFilesPlus… |
 | **Help** | RustFilesPlus Guide, What RustFilesPlus Adds, RustFilesPlus Releases (opens the releases page; nothing is downloaded by itself) |
 | **Right-click** on files and on the folder background | Scripts (the tree of the scripts folder), Ungroup folder, and the colours, sections and spacers of Pinned |
-| **Preview pane** | A handle under the picture: drag for its height, double-click to fit the pane's width. Zoom (pinch, ⌘/⌥ + wheel, double click), drag to move (on text and Word pages a drag selects; Option + drag or the middle button moves), fit button, page buttons, player with an Autoplay switch |
+| **Preview pane** | A handle under the picture: drag for its height, double-click to fit the pane's width. Zoom (pinch, ⌘/⌥ + wheel, double click), drag to move (on text and Word pages a drag selects; holding Option shows the hand and the drag moves; the middle button moves too), fit button, page buttons, player with an Autoplay switch |
 | **Pinned** in the sidebar | Menus on the "Pinned" title, on each section, spacer and item: name in the sidebar, colour, spacing, collapse, unpin. Spacers show as a thin line |
 | **Command bar** (right-click on it) | Customize the command bar… / Done, Default, Hide the command bar. Any right-click menu ends with "Show the command bar" while it is hidden |
 | **App menu** | About, Hide and Quit say RustFilesPlus |

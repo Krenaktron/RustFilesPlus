@@ -36,13 +36,17 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
   "Customize the command bar…" (also Settings › Appearance › "Customize…"): each button gets an ×
   that takes it away, a floating palette lists every button and two organizers (fixed spacer, shown
   as a thin line; flexible spacer, which takes the room left and shows only while editing), and they
-  are dragged onto the bar, along it, or back to the palette. The palette follows the app's theme and
-  icon style, and can be resized from any side or corner (it remembers its size). Rows: + and − in
+  are dragged onto the bar, along it, or back to the palette. The palette is compact (organizers
+  first, small tiles and names, one margin all round, the hint small in the footer, Default and
+  Done small at the right), follows the app's theme, icon style and window material (Liquid Glass,
+  translucent or solid), and can be resized from any side or corner (it remembers its size).
+  Buttons already on the bar are clearly faded. Rows: + and − in
   the corner of the bar's last line add a row under it or take the last one away (its buttons go up
   to the row above); taking away the only row asks first and hides the bar, keeping its rows,
   buttons and height, which come back from "Show the command bar" at the end of any right-click
-  menu or from Settings. Height: drag the bar's bottom edge, the buttons grow with it; double click
-  goes back to the default. Saved in `commandBarRows`, `commandBarRowHeight`.
+  menu or from Settings. Height: while editing, drag the bar's bottom edge, the buttons grow with
+  it; double click goes back to the default. Outside editing the edge does nothing. The fixed
+  spacer is a 2-point line. Saved in `commandBarRows`, `commandBarRowHeight`.
 - **The command bar wraps**: what does not fit goes down to another line, with a thin line between
   lines. Only when the window is very narrow (under 420 points) one line remains, and Settings ›
   Appearance › "When the window is too narrow for the command bar" chooses what then: scroll
@@ -53,8 +57,10 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 
 ### Changed
 - **Preview: a plain drag selects, Option + drag or the middle button pans.** On text and Word
-  pages a drag from anywhere, the margins included, selects text; with Option held the pointer is a
-  hand and the drag moves the page, as the scroll-wheel button does.
+  pages a drag from anywhere, the margins included, selects text. Pressing Option changes the
+  pointer to a hand at once and puts a sheet over the preview that takes the drag, so the page moves
+  and no text is selected (the text views were hit before the box, so a hitTest on the box was not
+  enough); letting go of Option gives the text back. The scroll-wheel button pans too.
 
 ### Fixed
 - **The preview works under an interface scale other than 100 %.** With Settings › Appearance ›
@@ -82,13 +88,15 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
   row taken away with its buttons moved up, the warning when only one row is left, Cancel); hiding
   the bar and bringing it back from the list's right-click menu; the wrap in a dual pane with the
   lines between them; a narrow window with the arrows, and with the » menu (its buttons work); the
-  height handle. Pinned spacers seen in the sidebar. Preview: a plain drag selected text. Every new
+  height handle. Pinned spacers seen in the sidebar. Preview: a plain drag selected text; Option +
+  drag on a zoomed Word page moved it without selecting (tried by the owner, with a log of the
+  Option key and the presses), the middle button too. Every new
   text translated into the 48 languages (the build reports none missing).
 
 ### Not tried
 - Command bar: Shift + scroll wheel (the test tool sends the scroll without Shift), resizing the
   palette from its edges (the tool cannot press on a window's border), the Settings cards, the light
-  theme. Preview: Option + drag and the middle button on a zoomed page.
+  theme.
 - Pinch and ⌘/⌥ + wheel with a real trackpad and mouse (the test tool cannot send them); dragging
   the time bar; the light theme; Markdown with images, task lists or very long files; the preview at the bottom of the list and in the second pane of the dual view; very
   large Word files (pages are capped at 2000).
