@@ -102,8 +102,16 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
     private var groupTitles: [Int: String] = [:]
     /// Tags and Git states of the folder shown, by name (filled when their columns are on).
     private var tagsByName: [String: String] = [:]
-    /// Krenaktron fork: each tagged name's Finder tag colours (Extras › Show Tag Colors).
+    /// Krenaktron fork: each tagged name's Finder tag colours (Extras › Show Tag Colors); in a
+    /// list gathered from many folders, by full path (`tagKey`).
     private var tagColorsByName: [String: [Int]] = [:]
+    /// Krenaktron fork: how many items of a gathered list have their tags read.
+    static let gatheredTagLimit = 20_000
+    /// Krenaktron fork: the key of a row in `tagColorsByName` and `tagsByName`: its name in a
+    /// folder, its full path in a list gathered from many folders.
+    private func tagKey(_ name: String, row: Int) -> String {
+        isGathered ? displayedFolder?.childPath(row: UInt32(row)) ?? name : name
+    }
     private var gitByName: [String: String] = [:]
     /// The Spotlight properties of the items, for the property columns that are on.
     private var propsByName: [String: [ListColumn: String]] = [:]
@@ -2597,7 +2605,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
             cell.textField?.stringValue = display.name(item)
             cell.textField?.textColor = Palette.of(tableView).text
             // Krenaktron fork: tag dots after the name; laid out again, as they follow its width
-            cell.tagColors = AppSettings.showTagColors ? tagColorsByName[item.name] ?? [] : []
+            cell.tagColors = AppSettings.showTagColors ? tagColorsByName[tagKey(item.name, row: row)] ?? [] : []
             cell.needsLayout = true
             if renaming?.row != row, let f = cell.textField { Self.plainLabel(f) }
             cell.imageView?.image = display.icon(item, path: folder.childPath(row: UInt32(row)) ?? "")
@@ -2631,9 +2639,9 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         case .modified: cell.text = display.date(item.modifiedMs)
         case .created: cell.text = item.createdMs > 0 ? display.date(item.createdMs) : ""
         case .tags:
-            cell.text = tagsByName[item.name] ?? ""
+            cell.text = tagsByName[tagKey(item.name, row: row)] ?? ""
             // Krenaktron fork: the tags' colours before their names
-            cell.tagColors = AppSettings.showTagColors ? tagColorsByName[item.name] ?? [] : []
+            cell.tagColors = AppSettings.showTagColors ? tagColorsByName[tagKey(item.name, row: row)] ?? [] : []
         case .git: cell.text = gitByName[item.name] ?? ""
         case .dimensions, .duration, .artist, .album, .title, .camera: cell.text = propsByName[item.name]?[col] ?? ""
         case .folder:
@@ -3041,7 +3049,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         if renaming?.row != row { Self.plainLabel(tile.label) }
         tile.label.stringValue = display.name(entry)
         // Krenaktron fork: tag dots (Extras.swift)
-        tile.tagColors = AppSettings.showTagColors ? tagColorsByName[entry.name] ?? [] : []
+        tile.tagColors = AppSettings.showTagColors ? tagColorsByName[tagKey(entry.name, row: row)] ?? [] : []
         if viewMode == .cards {
             var facts = [display.kind(entry)]
             if !entry.isDir { facts.append(display.size(entry)) }
@@ -3422,9 +3430,30 @@ extension FileListController {
         let wantColors = AppSettings.showTagColors
         let known = TagColors.knownColors()
         guard wantTags || wantGit || !props.isEmpty || wantColors else { return }
+        // Krenaktron fork: a list gathered from many folders (a tag's page, a search, an instant
+        // search, a smart folder) has no folder to read: its items' tags are read one by one, by
+        // full path (at most `gatheredTagLimit` of them), and kept by path (2026-12-14: the tag
+        // pages showed no dots)
+        let gathered: [String]? = isGathered ? displayedFolder.map { f in
+            (0..<min(Int(f.count()), Self.gatheredTagLimit)).compactMap { f.childPath(row: UInt32($0)) }
+        } : nil
         DispatchQueue.global(qos: .utility).async {
             var tags: [String: String] = [:]
-            if wantTags {
+            var colors: [String: [Int]] = [:]
+            if let gathered {
+                for path in gathered {
+                    if wantTags, let t = try? URL(fileURLWithPath: path).resourceValues(forKeys: [.tagNamesKey]).tagNames, !t.isEmpty {
+                        tags[path] = t.joined(separator: ", ")
+                    }
+                    if wantColors {
+                        let c = TagColors.read(path, known: known)
+                        if !c.isEmpty { colors[path] = c }
+                    }
+                }
+            } else if wantColors {
+                colors = TagColors.folder(dir, known: known)
+            }
+            if wantTags && gathered == nil {
                 let names = (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []
                 for n in names {
                     if let t = try? dir.appendingPathComponent(n).resourceValues(forKeys: [.tagNamesKey]).tagNames, !t.isEmpty {
@@ -3432,9 +3461,8 @@ extension FileListController {
                     }
                 }
             }
-            let colors = wantColors ? TagColors.folder(dir, known: known) : [:]
-            let git = wantGit ? (GitStatus.read(dir) ?? [:]) : [:]
-            let found = props.isEmpty ? [:] : SpotlightProps.read(dir, props)
+            let git = wantGit && gathered == nil ? (GitStatus.read(dir) ?? [:]) : [:]
+            let found = props.isEmpty || gathered != nil ? [:] : SpotlightProps.read(dir, props)
             DispatchQueue.main.async {
                 MainActor.assumeIsolated { [weak self] in
                     guard let self, self.url?.standardizedFileURL == dir.standardizedFileURL else { return }
@@ -3466,7 +3494,7 @@ extension FileListController {
     private func refreshTileTags() {
         for case let item as TileItem in tiles.visibleItems() {
             guard let p = tiles.indexPath(for: item), let entry = displayedFolder?.item(row: UInt32(gridRow(p))) else { continue }
-            item.tile.tagColors = AppSettings.showTagColors ? tagColorsByName[entry.name] ?? [] : []
+            item.tile.tagColors = AppSettings.showTagColors ? tagColorsByName[tagKey(entry.name, row: gridRow(p))] ?? [] : []
         }
     }
 
