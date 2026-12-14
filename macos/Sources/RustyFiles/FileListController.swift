@@ -3442,11 +3442,24 @@ extension FileListController {
                     self.gitByName = git
                     self.propsByName = found
                     self.tagColorsByName = colors
-                    // Krenaktron fork: Columns shows the open folder in the same table as Details
-                    if !self.viewMode.isGrid { self.table.reloadData() } else { self.refreshTileTags() }
+                    // Krenaktron fork: Columns shows the open folder in the same table as Details.
+                    // The cells are drawn again in place: a full reloadData here dropped the
+                    // selection just made by → / ← or by opening the folder, with no highlight
+                    // left and the next arrow starting over from the first item (2026-12-13)
+                    if !self.viewMode.isGrid { self.redrawCellsKeepingSelection() } else { self.refreshTileTags() }
                 }
             }
         }
+    }
+
+    /// Krenaktron fork: every cell of the table asks for its contents again (tags, Git, properties,
+    /// tag colours), the rows and the selection staying as they are.
+    private func redrawCellsKeepingSelection() {
+        let selected = table.selectedRowIndexes
+        let rows = table.numberOfRows, cols = table.numberOfColumns
+        guard rows > 0, cols > 0 else { return }
+        table.reloadData(forRowIndexes: IndexSet(integersIn: 0..<rows), columnIndexes: IndexSet(integersIn: 0..<cols))
+        if table.selectedRowIndexes != selected { table.selectRowIndexes(selected, byExtendingSelection: false) }
     }
 
     /// Krenaktron fork: the tag dots of the tiles on screen, once their colours are read.
@@ -3612,3 +3625,4 @@ enum SpotlightProps {
         return out
     }
 }
+

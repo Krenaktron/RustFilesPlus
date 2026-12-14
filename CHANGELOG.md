@@ -9,6 +9,14 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 Based on rustyfiles 1.2.1 (`0b490c3`).
 
 ### Fixed
+- **Columns and Details: the arrows no longer lose the selection.** After → (into a folder), ← (back
+  out) or opening a folder, the item chosen lost its highlight and the next arrow started over from
+  the first item. Cause, in this fork: once a folder's Finder tag colours were read, the whole list
+  was reloaded (`reloadData`), which dropped the selection silently; with tag colours on by default
+  it happened on every folder. Now the cells are drawn again in place and the selection is kept
+  (`FileListController.redrawCellsKeepingSelection`). Tried in Columns with a test folder: → selects
+  the first item, ↓ moves on from it, ← marks the folder left, a tagged file still shows its dot.
+  Rustyfiles 1.2.1 reloaded the list there only in Details with extra columns shown.
 - **Only one RustFilesPlus in Spotlight and Launchpad.** `macos/install.sh` deletes the copy that
   `build.sh` leaves in `macos/build/` once the app is installed in /Applications (the DMG holds the
   same app). With `--dmg-only` the copy is kept. Tried: Spotlight lists only /Applications/RustFilesPlus.app.
@@ -21,7 +29,8 @@ Based on rustyfiles 1.2.1 (`0b490c3`).
   time, in English and Portuguese, linked from CONTRIBUTING.md.
 
 ### Not tried
-- Nothing in the app changed: no new build was published for these items.
+- The arrows were tried in Columns only; Details shares the same code (its tag dots and Tags column were checked).
+- No new version was published yet for these items.
 
 ## 1.0.1 (2026-12-13)
 
