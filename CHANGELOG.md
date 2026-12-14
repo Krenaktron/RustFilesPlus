@@ -1,5 +1,28 @@
 # Changelog (RustFilesPlus)
 
+RustFilesPlus is a fork of [rustyfiles](https://github.com/gelenmedya/rustyfiles) by Özer Güzel (MIT).
+Each entry names the rustyfiles version it is based on and lists only what RustFilesPlus adds or
+changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.md).
+
+## Unreleased
+
+Based on rustyfiles 1.2.1 (`0b490c3`).
+
+### Fixed
+- **Only one RustFilesPlus in Spotlight and Launchpad.** `macos/install.sh` deletes the copy that
+  `build.sh` leaves in `macos/build/` once the app is installed in /Applications (the DMG holds the
+  same app). With `--dmg-only` the copy is kept. Tried: Spotlight lists only /Applications/RustFilesPlus.app.
+
+### Docs
+- **Where each addition lives.** A table of every menu and Settings page RustFilesPlus changes, in
+  [docs/FEATURES.md](docs/FEATURES.md#menus-and-settings-at-a-glance) and, in Portuguese, in
+  [docs/LEIA-ME.pt-BR.md](docs/LEIA-ME.pt-BR.md#onde-fica-cada-coisa-menus-e-ajustes).
+- **How a version is released**: [docs/RELEASING.md](docs/RELEASING.md), the same checklist every
+  time, in English and Portuguese, linked from CONTRIBUTING.md.
+
+### Not tried
+- Nothing in the app changed: no new build was published for these items.
+
 ## 1.0.1 (2026-12-13)
 
 - RustFilesPlus has its own icon: the rustyfiles folder and bolt, with a **+** next to the bolt.

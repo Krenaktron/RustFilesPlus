@@ -40,6 +40,12 @@ Fork it and make it yours: a different engine, another file system, a tool for y
 Keep the copyright notices of rustyfiles and RustFilesPlus (MIT), and if you publish something, tell
 us in an issue: we would like to link to it.
 
+## Releases
+
+Every new version follows the same checklist, [docs/RELEASING.md](docs/RELEASING.md): each change
+listed with what it does and where it lives, what was not tried said plainly, and the rustyfiles
+version it is based on credited by name.
+
 ## Upstream
 
 What comes from rustyfiles itself (outside what RustFilesPlus adds) belongs upstream:
