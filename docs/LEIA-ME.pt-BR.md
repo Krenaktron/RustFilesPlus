@@ -35,6 +35,30 @@ estado em que se encontra, sem garantia de qualquer tipo.
   contador em letras no renomear em lote, seleção estilo Windows, ⌘+roda passo a passo, backup
   completo dos ajustes, desinstalação pelo menu Extras.
 
+## Onde fica cada coisa: menus e Ajustes
+
+**Menus**
+
+| Menu | O que o RustFilesPlus acrescenta |
+| --- | --- |
+| **Extras** (novo, depois de Ir) | Truncamento de nomes (no fim, no meio, mantendo a extensão; "Manter pelo menos N caracteres"), Mostrar cores das etiquetas, Acessos do sistema…, Instalar o serviço de leitura NTFS…, Ler os discos NTFS de novo, Remover o serviço de leitura NTFS…, Desinstalar o RustFilesPlus… |
+| **Ajuda** | Guia do RustFilesPlus, O que o RustFilesPlus acrescenta, Versões do RustFilesPlus (abre a página de versões; nada é baixado sozinho) |
+| **Clique direito** nos arquivos e no fundo da pasta | Scripts (a árvore da pasta de scripts), Desagrupar pasta, e as cores, seções e espaçadores dos Fixados |
+| **Fixados** na barra lateral | Menus no título "Fixados", em cada seção, espaçador e item: nome na barra lateral, cor, espaçamento, recolher, desafixar |
+| **Menu do app** | Sobre, Ocultar e Encerrar dizem RustFilesPlus |
+
+**Ajustes**
+
+| Página | O que o RustFilesPlus acrescenta |
+| --- | --- |
+| **Busca instantânea** (página nova) | Buscar enquanto digita (desligado: Enter ou botão Buscar), espera depois de digitar, buscas recentes, discos pesquisados, arquivos de sistema e ocultos, exclusões, serviço de leitura |
+| **Arquivos e pastas** | Seleção com o mouse (Windows ou Mac), Truncamento de nomes e Manter pelo menos N caracteres |
+| **Layout** | Sensibilidade do ⌘+roda |
+| **Aparência** | Botões da barra de comandos: copiar caminho, etiquetas, nova pasta com a seleção, renomear em lote, compactar, extrair, desagrupar pasta, scripts (a rolagem automática é um botão da barra superior) |
+| **Atalhos de teclado** | Cartão "Atalhos repetidos" no topo |
+| **Avançado** | Acessos do sistema, pasta de scripts, Exportar/Importar que também leva a barra de favoritos, o ícone do Dock e os scripts |
+| **Sobre** | A versão do RustFilesPlus e a versão do rustyfiles em que ele se baseia |
+
 ## Rolagem automática: miniaturas sem invadir a segurança da Apple
 
 Em discos externos grandes, as miniaturas só existem depois que o macOS as gera, e ele as gera quando

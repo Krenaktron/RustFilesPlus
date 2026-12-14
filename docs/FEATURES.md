@@ -137,6 +137,32 @@ section moves with its items), and menus on the "Pinned" title, each section, sp
 - **Automatic updates of rustyfiles are off** (they would replace this app with upstream's).
   Help › RustFilesPlus Releases opens this repository's releases.
 
+## Menus and Settings at a glance
+
+Where each addition lives, for anyone looking for it.
+
+**Menus**
+
+| Menu | What RustFilesPlus adds |
+| --- | --- |
+| **Extras** (new, after Go) | Name Truncation (at the end, in the middle, keeping the extension; "Keep at least N characters"), Show Tag Colors, System Access…, Install NTFS Reading Service…, Read NTFS Disks Again, Remove NTFS Reading Service…, Uninstall RustFilesPlus… |
+| **Help** | RustFilesPlus Guide, What RustFilesPlus Adds, RustFilesPlus Releases (opens the releases page; nothing is downloaded by itself) |
+| **Right-click** on files and on the folder background | Scripts (the tree of the scripts folder), Ungroup folder, and the colours, sections and spacers of Pinned |
+| **Pinned** in the sidebar | Menus on the "Pinned" title, on each section, spacer and item: name in the sidebar, colour, spacing, collapse, unpin |
+| **App menu** | About, Hide and Quit say RustFilesPlus |
+
+**Settings**
+
+| Page | What RustFilesPlus adds |
+| --- | --- |
+| **Instant search** (new page) | Search as you type (off: Enter or the Search button), wait after typing, recent searches, the disks searched, system and hidden files, exclusions, the reading service |
+| **Files and folders** | Selecting with the mouse (Windows or Mac), Name Truncation and Keep at least N characters |
+| **Layout** | ⌘+wheel sensitivity |
+| **Appearance** | Command bar buttons: copy path, tags, new folder with the selection, bulk rename, compress, extract, ungroup folder, scripts (auto scroll is a button of the top bar) |
+| **Keyboard shortcuts** | "Duplicate shortcuts" card at the top |
+| **Advanced** | System Access, the scripts folder, Export/Import that also carries the bookmarks bar, the Dock icon and the scripts |
+| **About** | RustFilesPlus' version and the rustyfiles version it is based on |
+
 ## Translations
 
 Every text the fork adds is translated into all 48 languages of rustyfiles. The list of the fork's
