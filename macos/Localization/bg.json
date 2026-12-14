@@ -1,4 +1,11 @@
 {
+"Fit the whole picture in the box. Zoom: pinch, or ⌘ or ⌥ with the scroll wheel. Move: drag. Double-click: zoom in or fit.": "Цялата картина в рамката. Мащаб: щипване или ⌘ или ⌥ с колелцето. Преместване: плъзгане. Двойно щракване: увеличаване или побиране.",
+"Previous Page": "Предишна страница",
+"Next Page": "Следваща страница",
+"Play": "Възпроизвеждане",
+"Autoplay": "Автоматично възпроизвеждане",
+"Play videos and sounds in the preview pane at once": "Видеата и звуците в панела за преглед се пускат веднага",
+"Also the switch on the preview pane's player.": "Също и превключвателят на плейъра в панела за преглед.",
 "Drag to change the picture's height. Double-click: as large as the pane's width allows.": "Плъзнете, за да промените височината на картината. Двойно щракване: колкото позволява ширината на панела.",
 "Full Disk Access for RustFilesPlus": "Пълен достъп до диска за RustFilesPlus",
 "NTFS reading service": "Услуга за четене на NTFS",

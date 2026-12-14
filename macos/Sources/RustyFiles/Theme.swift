@@ -349,6 +349,8 @@ enum Icons {
         "puzzle": "puzzlepiece.extension",
         "pause": "pause",
         "play": "play",
+        "scan": "viewfinder",
+        "chevron-left": "chevron.left",
         "list-tree": "list.bullet.indent",
         "place-desktop": "menubar.dock.rectangle",
         "place-downloads": "arrow.down.circle",

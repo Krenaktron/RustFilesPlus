@@ -1,4 +1,11 @@
 {
+"Fit the whole picture in the box. Zoom: pinch, or ⌘ or ⌥ with the scroll wheel. Move: drag. Double-click: zoom in or fit.": "Përshtat të gjithë figurën në kuti. Zmadhim: shtrëngim, ose ⌘ ose ⌥ me rrotën. Lëviz: zvarrit. Klikim i dyfishtë: zmadho ose përshtat.",
+"Previous Page": "Faqja e mëparshme",
+"Next Page": "Faqja tjetër",
+"Play": "Luaj",
+"Autoplay": "Luajtje automatike",
+"Play videos and sounds in the preview pane at once": "Luaj menjëherë videot dhe tingujt në panelin e paraparjes",
+"Also the switch on the preview pane's player.": "Edhe çelësi në luajtësin e panelit të paraparjes.",
 "Drag to change the picture's height. Double-click: as large as the pane's width allows.": "Tërhiqni për të ndryshuar lartësinë e figurës. Klikim i dyfishtë: aq e madhe sa lejon gjerësia e panelit.",
 "Full Disk Access for RustFilesPlus": "Qasje e plotë në disk për RustFilesPlus",
 "NTFS reading service": "Shërbimi i leximit NTFS",

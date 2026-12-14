@@ -1,4 +1,11 @@
 {
+"Fit the whole picture in the box. Zoom: pinch, or ⌘ or ⌥ with the scroll wheel. Move: drag. Double-click: zoom in or fit.": "התאמת כל התמונה למסגרת. זום: צביטה, או ⌘ או ⌥ עם גלגלת הגלילה. הזזה: גרירה. לחיצה כפולה: הגדלה או התאמה.",
+"Previous Page": "העמוד הקודם",
+"Next Page": "העמוד הבא",
+"Play": "הפעלה",
+"Autoplay": "הפעלה אוטומטית",
+"Play videos and sounds in the preview pane at once": "הפעלת סרטונים וצלילים בחלונית התצוגה המקדימה מיד",
+"Also the switch on the preview pane's player.": "וגם המתג בנגן של חלונית התצוגה המקדימה.",
 "Drag to change the picture's height. Double-click: as large as the pane's width allows.": "גררו כדי לשנות את גובה התמונה. לחיצה כפולה: גדולה ככל שרוחב החלונית מאפשר.",
 "Full Disk Access for RustFilesPlus": "גישה מלאה לדיסק עבור RustFilesPlus",
 "NTFS reading service": "שירות קריאת NTFS",

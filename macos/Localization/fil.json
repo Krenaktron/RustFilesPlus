@@ -1,4 +1,11 @@
 {
+"Fit the whole picture in the box. Zoom: pinch, or ⌘ or ⌥ with the scroll wheel. Move: drag. Double-click: zoom in or fit.": "Ipagkasya ang buong larawan sa kahon. Zoom: pinch, o ⌘ o ⌥ kasama ang scroll wheel. Ilipat: i-drag. Double-click: mag-zoom in o ipagkasya.",
+"Previous Page": "Nakaraang Pahina",
+"Next Page": "Susunod na Pahina",
+"Play": "I-play",
+"Autoplay": "Autoplay",
+"Play videos and sounds in the preview pane at once": "I-play agad ang mga video at tunog sa preview pane",
+"Also the switch on the preview pane's player.": "Pati ang switch sa player ng preview pane.",
 "Drag to change the picture's height. Double-click: as large as the pane's width allows.": "I-drag para baguhin ang taas ng larawan. I-double-click: kasinlaki ng pinapayagan ng lapad ng pane.",
 "Full Disk Access for RustFilesPlus": "Buong Access sa Disk para sa RustFilesPlus",
 "NTFS reading service": "Serbisyo sa pagbasa ng NTFS",

@@ -1,4 +1,11 @@
 {
+"Fit the whole picture in the box. Zoom: pinch, or ⌘ or ⌥ with the scroll wheel. Move: drag. Double-click: zoom in or fit.": "将整张图片放入框内。缩放：双指捏合，或按住 ⌘ 或 ⌥ 滚动滚轮。移动：拖移。连按两次：放大或适合框。",
+"Previous Page": "上一页",
+"Next Page": "下一页",
+"Play": "播放",
+"Autoplay": "自动播放",
+"Play videos and sounds in the preview pane at once": "在预览面板中立即播放视频和声音",
+"Also the switch on the preview pane's player.": "也可用预览面板播放器上的开关。",
 "Drag to change the picture's height. Double-click: as large as the pane's width allows.": "拖移以更改图片高度。双击:在面板宽度允许的范围内尽量大。",
 "Full Disk Access for RustFilesPlus": "RustFilesPlus 的完全磁盘访问权限",
 "NTFS reading service": "NTFS 读取服务",

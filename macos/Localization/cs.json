@@ -1,4 +1,11 @@
 {
+"Fit the whole picture in the box. Zoom: pinch, or ⌘ or ⌥ with the scroll wheel. Move: drag. Double-click: zoom in or fit.": "Celý obrázek do rámečku. Zvětšení: sevření, nebo ⌘ či ⌥ s kolečkem. Posun: tažení. Dvojklik: přiblížit nebo vměstnat.",
+"Previous Page": "Předchozí stránka",
+"Next Page": "Další stránka",
+"Play": "Přehrát",
+"Autoplay": "Automatické přehrávání",
+"Play videos and sounds in the preview pane at once": "Přehrávat videa a zvuky v panelu náhledu hned",
+"Also the switch on the preview pane's player.": "Také přepínač na přehrávači panelu náhledu.",
 "Drag to change the picture's height. Double-click: as large as the pane's width allows.": "Tažením změníte výšku obrázku. Dvojklik: tak velký, jak dovolí šířka panelu.",
 "Full Disk Access for RustFilesPlus": "Plný přístup k disku pro RustFilesPlus",
 "NTFS reading service": "Služba čtení NTFS",

@@ -1,4 +1,11 @@
 {
+"Fit the whole picture in the box. Zoom: pinch, or ⌘ or ⌥ with the scroll wheel. Move: drag. Double-click: zoom in or fit.": "Vừa toàn bộ ảnh trong khung. Thu phóng: chụm, hoặc ⌘ hay ⌥ với con lăn. Di chuyển: kéo. Bấm đúp: phóng to hoặc vừa khung.",
+"Previous Page": "Trang trước",
+"Next Page": "Trang sau",
+"Play": "Phát",
+"Autoplay": "Tự động phát",
+"Play videos and sounds in the preview pane at once": "Phát video và âm thanh trong ngăn xem trước ngay lập tức",
+"Also the switch on the preview pane's player.": "Cả công tắc trên trình phát của ngăn xem trước.",
 "Drag to change the picture's height. Double-click: as large as the pane's width allows.": "Kéo để thay đổi chiều cao của ảnh. Nhấp đúp: lớn nhất mà chiều rộng ngăn cho phép.",
 "Full Disk Access for RustFilesPlus": "Quyền truy cập toàn bộ ổ đĩa cho RustFilesPlus",
 "NTFS reading service": "Dịch vụ đọc NTFS",

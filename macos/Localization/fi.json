@@ -1,4 +1,11 @@
 {
+"Fit the whole picture in the box. Zoom: pinch, or ⌘ or ⌥ with the scroll wheel. Move: drag. Double-click: zoom in or fit.": "Sovita koko kuva ruutuun. Zoomaus: nipistys tai ⌘ tai ⌥ vierityspyörän kanssa. Siirto: vedä. Kaksoisosoitus: lähennä tai sovita.",
+"Previous Page": "Edellinen sivu",
+"Next Page": "Seuraava sivu",
+"Play": "Toista",
+"Autoplay": "Automaattinen toisto",
+"Play videos and sounds in the preview pane at once": "Toista videot ja äänet esikatselupaneelissa heti",
+"Also the switch on the preview pane's player.": "Myös esikatselupaneelin soittimen kytkin.",
 "Drag to change the picture's height. Double-click: as large as the pane's width allows.": "Muuta kuvan korkeutta vetämällä. Kaksoisosoitus: niin suuri kuin paneelin leveys sallii.",
 "Full Disk Access for RustFilesPlus": "Täysi levyn käyttöoikeus RustFilesPlusille",
 "NTFS reading service": "NTFS-lukupalvelu",

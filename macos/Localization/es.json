@@ -1,4 +1,11 @@
 {
+"Fit the whole picture in the box. Zoom: pinch, or ⌘ or ⌥ with the scroll wheel. Move: drag. Double-click: zoom in or fit.": "Ajustar toda la imagen al cuadro. Zoom: pellizcar, o ⌘ o ⌥ con la rueda. Mover: arrastrar. Doble clic: acercar o ajustar.",
+"Previous Page": "Página anterior",
+"Next Page": "Página siguiente",
+"Play": "Reproducir",
+"Autoplay": "Reproducción automática",
+"Play videos and sounds in the preview pane at once": "Reproducir vídeos y sonidos en el panel de vista previa de inmediato",
+"Also the switch on the preview pane's player.": "También el interruptor del reproductor del panel de vista previa.",
 "Drag to change the picture's height. Double-click: as large as the pane's width allows.": "Arrastra para cambiar la altura de la imagen. Doble clic: tan grande como permita el ancho del panel.",
 "Full Disk Access for RustFilesPlus": "Acceso total al disco para RustFilesPlus",
 "NTFS reading service": "Servicio de lectura NTFS",

@@ -1,4 +1,11 @@
 {
+"Fit the whole picture in the box. Zoom: pinch, or ⌘ or ⌥ with the scroll wheel. Move: drag. Double-click: zoom in or fit.": "Ամբողջ նկարը տեղավորել շրջանակում։ Մեծացում՝ սեղմում, կամ ⌘ կամ ⌥ անիվով։ Տեղաշարժ՝ քաշել։ Կրկնակի սեղմում՝ մեծացնել կամ տեղավորել։",
+"Previous Page": "Նախորդ էջ",
+"Next Page": "Հաջորդ էջ",
+"Play": "Նվագարկել",
+"Autoplay": "Ինքնանվագարկում",
+"Play videos and sounds in the preview pane at once": "Նախադիտման վահանակում տեսանյութերն ու ձայները նվագարկել անմիջապես",
+"Also the switch on the preview pane's player.": "Նաև նախադիտման վահանակի նվագարկչի փոխարկիչը։",
 "Drag to change the picture's height. Double-click: as large as the pane's width allows.": "Քաշեք՝ նկարի բարձրությունը փոխելու համար։ Կրկնակի սեղմում՝ այնքան մեծ, որքան թույլ է տալիս վահանակի լայնությունը։",
 "Full Disk Access for RustFilesPlus": "Սկավառակի լիարժեք հասանելիություն RustFilesPlus-ի համար",
 "NTFS reading service": "NTFS ընթերցման ծառայություն",

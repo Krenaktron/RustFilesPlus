@@ -1,4 +1,11 @@
 {
+"Fit the whole picture in the box. Zoom: pinch, or ⌘ or ⌥ with the scroll wheel. Move: drag. Double-click: zoom in or fit.": "მთელი სურათის ჩასმა ჩარჩოში. მასშტაბი: მოჭერა, ან ⌘ ან ⌥ ბორბალთან ერთად. გადაადგილება: გადათრევა. ორმაგი დაწკაპუნება: გადიდება ან ჩასმა.",
+"Previous Page": "წინა გვერდი",
+"Next Page": "შემდეგი გვერდი",
+"Play": "დაკვრა",
+"Autoplay": "ავტომატური დაკვრა",
+"Play videos and sounds in the preview pane at once": "ვიდეოებისა და ხმების დაკვრა გადახედვის პანელში მაშინვე",
+"Also the switch on the preview pane's player.": "ასევე გადამრთველი გადახედვის პანელის დამკვრელზე.",
 "Drag to change the picture's height. Double-click: as large as the pane's width allows.": "გადაათრიეთ სურათის სიმაღლის შესაცვლელად. ორმაგი დაწკაპება: იმდენად დიდი, რამდენსაც პანელის სიგანე იძლევა.",
 "Full Disk Access for RustFilesPlus": "დისკზე სრული წვდომა RustFilesPlus-ისთვის",
 "NTFS reading service": "NTFS-ის წაკითხვის სერვისი",

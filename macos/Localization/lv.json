@@ -1,4 +1,11 @@
 {
+"Fit the whole picture in the box. Zoom: pinch, or ⌘ or ⌥ with the scroll wheel. Move: drag. Double-click: zoom in or fit.": "Ietilpināt visu attēlu rāmī. Tālummaiņa: saspiešana, vai ⌘ vai ⌥ ar ritenīti. Pārvietot: vilkt. Dubultklikšķis: pietuvināt vai ietilpināt.",
+"Previous Page": "Iepriekšējā lappuse",
+"Next Page": "Nākamā lappuse",
+"Play": "Atskaņot",
+"Autoplay": "Automātiska atskaņošana",
+"Play videos and sounds in the preview pane at once": "Uzreiz atskaņot video un skaņas priekšskatījuma panelī",
+"Also the switch on the preview pane's player.": "Arī slēdzis priekšskatījuma paneļa atskaņotājā.",
 "Drag to change the picture's height. Double-click: as large as the pane's width allows.": "Velciet, lai mainītu attēla augstumu. Dubultklikšķis: tik liels, cik atļauj paneļa platums.",
 "Full Disk Access for RustFilesPlus": "Pilna piekļuve diskam lietotnei RustFilesPlus",
 "NTFS reading service": "NTFS lasīšanas pakalpojums",

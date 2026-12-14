@@ -1,4 +1,11 @@
 {
+"Fit the whole picture in the box. Zoom: pinch, or ⌘ or ⌥ with the scroll wheel. Move: drag. Double-click: zoom in or fit.": "Încadrează toată imaginea în casetă. Zoom: ciupire, sau ⌘ ori ⌥ cu rotița. Mutare: tragere. Dublu clic: mărire sau încadrare.",
+"Previous Page": "Pagina anterioară",
+"Next Page": "Pagina următoare",
+"Play": "Redă",
+"Autoplay": "Redare automată",
+"Play videos and sounds in the preview pane at once": "Redă imediat videoclipurile și sunetele în panoul de previzualizare",
+"Also the switch on the preview pane's player.": "Și comutatorul de pe playerul panoului de previzualizare.",
 "Drag to change the picture's height. Double-click: as large as the pane's width allows.": "Trageți pentru a schimba înălțimea imaginii. Dublu clic: cât de mare permite lățimea panoului.",
 "Full Disk Access for RustFilesPlus": "Acces complet la disc pentru RustFilesPlus",
 "NTFS reading service": "Serviciul de citire NTFS",

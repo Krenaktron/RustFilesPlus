@@ -1,4 +1,11 @@
 {
+"Fit the whole picture in the box. Zoom: pinch, or ⌘ or ⌥ with the scroll wheel. Move: drag. Double-click: zoom in or fit.": "Уклопи целу слику у оквир. Зум: штипање, или ⌘ или ⌥ са точкићем. Померање: превлачење. Двоструки клик: увећај или уклопи.",
+"Previous Page": "Претходна страница",
+"Next Page": "Следећа страница",
+"Play": "Пусти",
+"Autoplay": "Аутоматско пуштање",
+"Play videos and sounds in the preview pane at once": "Одмах пуштај видео записе и звуке у панелу прегледа",
+"Also the switch on the preview pane's player.": "Такође прекидач на плејеру панела прегледа.",
 "Drag to change the picture's height. Double-click: as large as the pane's width allows.": "Превуците да промените висину слике. Двоклик: онолико велика колико ширина окна дозвољава.",
 "Full Disk Access for RustFilesPlus": "Пун приступ диску за RustFilesPlus",
 "NTFS reading service": "Услуга читања NTFS-а",

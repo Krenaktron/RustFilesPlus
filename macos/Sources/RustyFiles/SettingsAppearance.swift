@@ -149,6 +149,13 @@ extension AppSettings {
         set { store(newValue, "previewDetails") }
     }
 
+    /// Krenaktron fork: videos and sounds start playing as soon as the preview pane shows them
+    /// (also the switch on the pane's player). Off by default, as before.
+    static var previewAutoplay: Bool {
+        get { flag("previewAutoplay", false) }
+        set { store(newValue, "previewAutoplay") }
+    }
+
     // MARK: sidebar and Home sections
 
     enum SidebarSection: String, CaseIterable {
@@ -404,6 +411,10 @@ extension SettingsContent {
             .card(
                 title: String(localized: "File details in the preview pane"), detail: String(localized: "Off: the picture takes the whole pane."), icon: "list",
                 control: .toggle(get: { AppSettings.previewDetails }, set: { AppSettings.previewDetails = $0 })),
+            .card(
+                title: String(localized: "Play videos and sounds in the preview pane at once"),
+                detail: String(localized: "Also the switch on the preview pane's player."), icon: "play",
+                control: .toggle(get: { AppSettings.previewAutoplay }, set: { AppSettings.previewAutoplay = $0 })),
             .section(String(localized: "Command bar buttons")),
         ]
         rows += AppSettings.ToolbarButton.allCases.map { b in

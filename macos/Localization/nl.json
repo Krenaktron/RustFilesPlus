@@ -1,4 +1,11 @@
 {
+"Fit the whole picture in the box. Zoom: pinch, or ⌘ or ⌥ with the scroll wheel. Move: drag. Double-click: zoom in or fit.": "Hele afbeelding in het kader passen. Zoom: knijpen, of ⌘ of ⌥ met het scrollwiel. Verplaatsen: slepen. Dubbelklik: inzoomen of passend maken.",
+"Previous Page": "Vorige pagina",
+"Next Page": "Volgende pagina",
+"Play": "Afspelen",
+"Autoplay": "Automatisch afspelen",
+"Play videos and sounds in the preview pane at once": "Video's en geluiden in het voorvertoningspaneel meteen afspelen",
+"Also the switch on the preview pane's player.": "Ook de schakelaar op de speler van het voorvertoningspaneel.",
 "Drag to change the picture's height. Double-click: as large as the pane's width allows.": "Sleep om de hoogte van de afbeelding te wijzigen. Dubbelklik: zo groot als de breedte van het paneel toelaat.",
 "Full Disk Access for RustFilesPlus": "Volledige schijftoegang voor RustFilesPlus",
 "NTFS reading service": "NTFS-leesdienst",

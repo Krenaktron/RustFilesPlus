@@ -160,3 +160,5 @@ chevrons-down
 arrow-down
 ungroup
 package-open
+scan
+chevron-left

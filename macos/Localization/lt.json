@@ -1,4 +1,11 @@
 {
+"Fit the whole picture in the box. Zoom: pinch, or ⌘ or ⌥ with the scroll wheel. Move: drag. Double-click: zoom in or fit.": "Visas paveikslėlis telpa rėmelyje. Mastelis: suspaudimas, arba ⌘ ar ⌥ su ratuku. Perkelti: vilkti. Dukart spustelėti: priartinti arba sutalpinti.",
+"Previous Page": "Ankstesnis puslapis",
+"Next Page": "Kitas puslapis",
+"Play": "Leisti",
+"Autoplay": "Automatinis leidimas",
+"Play videos and sounds in the preview pane at once": "Iškart leisti vaizdo įrašus ir garsus peržiūros skydelyje",
+"Also the switch on the preview pane's player.": "Taip pat jungiklis peržiūros skydelio grotuve.",
 "Drag to change the picture's height. Double-click: as large as the pane's width allows.": "Vilkite, kad pakeistumėte paveikslėlio aukštį. Dukart spustelėkite: tiek, kiek leidžia skydelio plotis.",
 "Full Disk Access for RustFilesPlus": "Visiška disko prieiga RustFilesPlus",
 "NTFS reading service": "NTFS skaitymo paslauga",

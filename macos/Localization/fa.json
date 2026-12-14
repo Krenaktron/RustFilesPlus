@@ -1,4 +1,11 @@
 {
+"Fit the whole picture in the box. Zoom: pinch, or ⌘ or ⌥ with the scroll wheel. Move: drag. Double-click: zoom in or fit.": "کل تصویر در کادر جا شود. بزرگ‌نمایی: نیشگون، یا ⌘ یا ⌥ با چرخ ماوس. جابه‌جایی: کشیدن. دوبار کلیک: بزرگ‌نمایی یا جا دادن.",
+"Previous Page": "صفحهٔ قبل",
+"Next Page": "صفحهٔ بعد",
+"Play": "پخش",
+"Autoplay": "پخش خودکار",
+"Play videos and sounds in the preview pane at once": "پخش فوری ویدیوها و صداها در پنل پیش‌نمایش",
+"Also the switch on the preview pane's player.": "همچنین کلید روی پخش‌کنندهٔ پنل پیش‌نمایش.",
 "Drag to change the picture's height. Double-click: as large as the pane's width allows.": "برای تغییر ارتفاع تصویر بکشید. دوبار کلیک: به بزرگی‌ای که عرض پنل اجازه می‌دهد.",
 "Full Disk Access for RustFilesPlus": "دسترسی کامل به دیسک برای RustFilesPlus",
 "NTFS reading service": "سرویس خواندن NTFS",

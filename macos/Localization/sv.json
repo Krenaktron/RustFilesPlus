@@ -1,4 +1,11 @@
 {
+"Fit the whole picture in the box. Zoom: pinch, or ⌘ or ⌥ with the scroll wheel. Move: drag. Double-click: zoom in or fit.": "Passa in hela bilden i rutan. Zoom: nyp, eller ⌘ eller ⌥ med rullhjulet. Flytta: dra. Dubbelklick: zooma in eller passa in.",
+"Previous Page": "Föregående sida",
+"Next Page": "Nästa sida",
+"Play": "Spela upp",
+"Autoplay": "Automatisk uppspelning",
+"Play videos and sounds in the preview pane at once": "Spela upp videor och ljud i förhandsvisningen direkt",
+"Also the switch on the preview pane's player.": "Även reglaget på förhandsvisningens spelare.",
 "Drag to change the picture's height. Double-click: as large as the pane's width allows.": "Dra för att ändra bildens höjd. Dubbelklicka: så stor som panelens bredd tillåter.",
 "Full Disk Access for RustFilesPlus": "Full skivåtkomst för RustFilesPlus",
 "NTFS reading service": "NTFS-lästjänst",

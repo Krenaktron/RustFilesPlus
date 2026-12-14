@@ -116,6 +116,10 @@ section moves with its items), and menus on the "Pinned" title, each section, sp
 - **Preview pane: the picture's height.** A handle under the picture drags its height (portrait
   pictures get more room); a double click makes the picture as large as the pane's width allows, and
   a second one goes back to the usual height. Kept between sessions.
+- **Preview pane: zoom, pan, fit and pages.** Every preview (pictures, PDF, Illustrator, Word, text,
+  video, sound) is drawn by the app, centred: pinch or ⌘/⌥ + wheel to zoom, drag to move, double
+  click to zoom in or fit, a fit button, page buttons for PDF and Word. Word files show whole A4
+  pages with their header and fonts. Videos and sounds have a player with an Autoplay switch.
 - **Kind column**: a file without a real extension shows "-".
 - **Column view**: a drag handle the full height of each divider; Option drags all; double-click fits
   the longest name (Option: all).
@@ -154,7 +158,7 @@ Where each addition lives, for anyone looking for it.
 | **Extras** (new, after Go) | Name Truncation (at the end, in the middle, keeping the extension; "Keep at least N characters"), Show Tag Colors, System Access…, Install NTFS Reading Service…, Read NTFS Disks Again, Remove NTFS Reading Service…, Uninstall RustFilesPlus… |
 | **Help** | RustFilesPlus Guide, What RustFilesPlus Adds, RustFilesPlus Releases (opens the releases page; nothing is downloaded by itself) |
 | **Right-click** on files and on the folder background | Scripts (the tree of the scripts folder), Ungroup folder, and the colours, sections and spacers of Pinned |
-| **Preview pane** | A handle under the picture: drag for its height, double-click to fit the pane's width |
+| **Preview pane** | A handle under the picture: drag for its height, double-click to fit the pane's width. Zoom (pinch, ⌘/⌥ + wheel, double click), drag to move, fit button, page buttons, player with an Autoplay switch |
 | **Pinned** in the sidebar | Menus on the "Pinned" title, on each section, spacer and item: name in the sidebar, colour, spacing, collapse, unpin |
 | **App menu** | About, Hide and Quit say RustFilesPlus |
 
@@ -165,7 +169,7 @@ Where each addition lives, for anyone looking for it.
 | **Instant search** (new page) | Search as you type (off: Enter or the Search button), wait after typing, recent searches, the disks searched, system and hidden files, exclusions, the reading service |
 | **Files and folders** | Selecting with the mouse (Windows or Mac), Name Truncation and Keep at least N characters |
 | **Layout** | ⌘+wheel sensitivity |
-| **Appearance** | Command bar buttons: copy path, tags, new folder with the selection, bulk rename, compress, extract, ungroup folder, scripts (auto scroll is a button of the top bar) |
+| **Appearance** | Play videos and sounds in the preview pane at once (Autoplay). Command bar buttons: copy path, tags, new folder with the selection, bulk rename, compress, extract, ungroup folder, scripts (auto scroll is a button of the top bar) |
 | **Keyboard shortcuts** | "Duplicate shortcuts" card at the top |
 | **Advanced** | System Access, the scripts folder, Export/Import that also carries the bookmarks bar, the Dock icon and the scripts |
 | **About** | RustFilesPlus' version and the rustyfiles version it is based on |

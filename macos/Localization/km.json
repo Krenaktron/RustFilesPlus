@@ -1,4 +1,11 @@
 {
+"Fit the whole picture in the box. Zoom: pinch, or ⌘ or ⌥ with the scroll wheel. Move: drag. Double-click: zoom in or fit.": "ដាក់រូបភាពទាំងមូលឱ្យសមក្នុងប្រអប់។ ពង្រីក៖ ច្របាច់ ឬ ⌘ ឬ ⌥ ជាមួយកង់រំកិល។ ផ្លាស់ទី៖ អូស។ ចុចពីរដង៖ ពង្រីក ឬដាក់ឱ្យសម។",
+"Previous Page": "ទំព័រមុន",
+"Next Page": "ទំព័របន្ទាប់",
+"Play": "ចាក់",
+"Autoplay": "ចាក់ដោយស្វ័យប្រវត្តិ",
+"Play videos and sounds in the preview pane at once": "ចាក់វីដេអូ និងសំឡេងក្នុងផ្ទាំងមើលជាមុនភ្លាមៗ",
+"Also the switch on the preview pane's player.": "ក៏ជាកុងតាក់នៅលើកម្មវិធីចាក់នៃផ្ទាំងមើលជាមុនដែរ។",
 "Drag to change the picture's height. Double-click: as large as the pane's width allows.": "អូសដើម្បីប្ដូរកម្ពស់រូបភាព។ ចុចពីរដង៖ ធំបំផុតតាមទទឹងផ្ទាំងអនុញ្ញាត។",
 "Full Disk Access for RustFilesPlus": "ការចូលប្រើថាសពេញលេញសម្រាប់ RustFilesPlus",
 "NTFS reading service": "សេវាអាន NTFS",

@@ -1,4 +1,11 @@
 {
+"Fit the whole picture in the box. Zoom: pinch, or ⌘ or ⌥ with the scroll wheel. Move: drag. Double-click: zoom in or fit.": "Muat seluruh gambar di kotak. Zoom: cubit, atau ⌘ atau ⌥ dengan roda gulir. Geser: seret. Klik ganda: perbesar atau muat.",
+"Previous Page": "Halaman Sebelumnya",
+"Next Page": "Halaman Berikutnya",
+"Play": "Putar",
+"Autoplay": "Putar otomatis",
+"Play videos and sounds in the preview pane at once": "Putar video dan suara di panel pratinjau langsung",
+"Also the switch on the preview pane's player.": "Juga sakelar pada pemutar panel pratinjau.",
 "Drag to change the picture's height. Double-click: as large as the pane's width allows.": "Seret untuk mengubah tinggi gambar. Klik dua kali: sebesar yang dimungkinkan lebar panel.",
 "Full Disk Access for RustFilesPlus": "Akses Disk Penuh untuk RustFilesPlus",
 "NTFS reading service": "Layanan baca NTFS",

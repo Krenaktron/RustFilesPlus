@@ -6,24 +6,44 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 
 ## Unreleased
 
+### Added
+- **The preview pane draws files itself, with zoom, pan and a fit button** (`PreviewViewer.swift`),
+  for every kind it shows: pictures, PDF and Illustrator files, Word, RTF and text files, videos and
+  sounds. The content sits centred in the box. Zoom: pinch, or ⌘ or ⌥ with the scroll wheel (around
+  the pointer); move: drag; double click: zoom in, or fit again. The fit button (bottom right) shows
+  the whole page or picture, at full width or full height depending on its proportions. PDF,
+  Illustrator and Word files get page buttons (‹ 1 / 4 ›). Text is drawn again at each zoom, so it
+  stays sharp. The scroll wheel without ⌘/⌥ still scrolls the pane when nothing overflows.
+- **Word files show whole A4 pages, with their header and fonts.** The text is read through Quick
+  Look's own converter (`qlmanage -p`, the same HTML Quick Look shows) and laid out on A4 pages by the
+  app. Line breaks are the Mac's text layout, not Word's, so a line may break at another word.
+- **Autoplay for videos and sounds** (did not exist: rustyfiles 1.2.1 never started playback).
+  Settings › Appearance › "Play videos and sounds in the preview pane at once" (off by default,
+  `previewAutoplay`), and the same switch on the preview pane's player, next to the play button, time
+  bar and clock.
+
 ### Fixed
 - **The preview works under an interface scale other than 100 %.** With Settings › Appearance ›
-  Interface scale at 90 %, what Quick Look draws in the preview pane came out at 81 % of its box in
-  the bottom-left corner, a Word file stuck to the box's top, and a text file stayed blank for a long
-  time or froze the window until the app quit ("needs another layout pass" in AppKit). Cause: Quick
-  Look draws in a process of its own and does not take the scale of the window's root view, which
-  every view inside it inherits (rustyfiles 1.2.1 behaviour). The Quick Look view now lives in the
-  window's content view, which is never scaled, over the box's place, clipped to what the pane's
-  scroll view shows, and follows the box when it moves, scrolls or changes height
-  (`PreviewPane.placeQuickLook`). Tried at 90 % and 100 % with a 7.5 KB text file, a Word file, an
-  Illustrator file, a PDF, a PNG and a video: each centred, the text at once; dragging the height
-  handle, scrolling the pane, hiding the preview and opening a new tab leave nothing behind.
+  Interface scale at 90 %, what Quick Look drew in the preview pane came out at 81 % of its box in
+  the bottom-left corner, a Word file stuck to the box's top (Quick Look shows only the top of a
+  Word page, cropped), and a text file stayed blank for a long time or froze the window until the
+  app quit ("needs another layout pass" in AppKit). Cause: Quick Look draws in a process of its own
+  and does not take the scale of the window's root view, which every view inside it inherits
+  (rustyfiles 1.2.1 behaviour). The preview pane no longer embeds Quick Look: the app's own viewer
+  (above) draws inside the scaled view like everything else, so it follows the scale.
 - **The height handle's double click knows a PDF's and an Illustrator file's proportions** (read
   from their first page), so it fits them to the pane's width too.
 
+### How it was tried
+- At 90 % and 100 %, with a Word file of 2 pages, a PDF of 4 pages, a 7.5 KB text file, a PNG, an
+  Illustrator file, a video and an AIFF sound: each centred; page buttons, double-click zoom and fit,
+  drag, the fit button, play/pause, the Autoplay switch (it changes the setting, and the setting
+  shows in Settings). Every new text translated into the 48 languages.
+
 ### Not tried
-- Clicking Quick Look's own controls (Play) under the 90 % scale; the preview at the bottom of the
-  list and in the second pane of the dual view.
+- Pinch and ⌘/⌥ + wheel with a real trackpad and mouse (the test tool cannot send them); dragging
+  the time bar; the preview at the bottom of the list and in the second pane of the dual view; very
+  large Word files (pages are capped at 2000).
 
 ## 1.0.2 (2026-12-13)
 

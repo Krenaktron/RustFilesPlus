@@ -1,4 +1,11 @@
 {
+"Fit the whole picture in the box. Zoom: pinch, or ⌘ or ⌥ with the scroll wheel. Move: drag. Double-click: zoom in or fit.": "A teljes kép a keretbe illesztve. Nagyítás: csippentés, vagy ⌘ vagy ⌥ a görgővel. Mozgatás: húzás. Dupla kattintás: nagyítás vagy illesztés.",
+"Previous Page": "Előző oldal",
+"Next Page": "Következő oldal",
+"Play": "Lejátszás",
+"Autoplay": "Automatikus lejátszás",
+"Play videos and sounds in the preview pane at once": "Videók és hangok azonnali lejátszása az előnézeti panelen",
+"Also the switch on the preview pane's player.": "Az előnézeti panel lejátszójának kapcsolója is.",
 "Drag to change the picture's height. Double-click: as large as the pane's width allows.": "Húzással módosíthatja a kép magasságát. Dupla kattintás: akkora, amekkorát a panel szélessége enged.",
 "Full Disk Access for RustFilesPlus": "Teljes lemezhozzáférés a RustFilesPlus számára",
 "NTFS reading service": "NTFS-olvasó szolgáltatás",

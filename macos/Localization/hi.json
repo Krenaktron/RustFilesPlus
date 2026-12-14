@@ -1,4 +1,11 @@
 {
+"Fit the whole picture in the box. Zoom: pinch, or ⌘ or ⌥ with the scroll wheel. Move: drag. Double-click: zoom in or fit.": "पूरी तस्वीर बॉक्स में फ़िट करें। ज़ूम: पिंच, या स्क्रॉल व्हील के साथ ⌘ या ⌥। खिसकाएँ: ड्रैग। डबल-क्लिक: ज़ूम इन या फ़िट।",
+"Previous Page": "पिछला पेज",
+"Next Page": "अगला पेज",
+"Play": "चलाएँ",
+"Autoplay": "अपने-आप चलाएँ",
+"Play videos and sounds in the preview pane at once": "पूर्वावलोकन पैनल में वीडियो और ध्वनियाँ तुरंत चलाएँ",
+"Also the switch on the preview pane's player.": "पूर्वावलोकन पैनल के प्लेयर का स्विच भी।",
 "Drag to change the picture's height. Double-click: as large as the pane's width allows.": "चित्र की ऊँचाई बदलने के लिए खींचें। डबल-क्लिक: पैनल की चौड़ाई जितना बड़ा होने दे।",
 "Full Disk Access for RustFilesPlus": "RustFilesPlus के लिए पूर्ण डिस्क ऐक्सेस",
 "NTFS reading service": "NTFS पठन सेवा",

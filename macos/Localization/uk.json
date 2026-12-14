@@ -1,4 +1,11 @@
 {
+"Fit the whole picture in the box. Zoom: pinch, or ⌘ or ⌥ with the scroll wheel. Move: drag. Double-click: zoom in or fit.": "Умістити все зображення в рамку. Масштаб: щипок або ⌘ чи ⌥ з коліщатком. Перемістити: перетягнути. Подвійне клацання: збільшити або вмістити.",
+"Previous Page": "Попередня сторінка",
+"Next Page": "Наступна сторінка",
+"Play": "Відтворити",
+"Autoplay": "Автовідтворення",
+"Play videos and sounds in the preview pane at once": "Одразу відтворювати відео та звуки на панелі перегляду",
+"Also the switch on the preview pane's player.": "Також перемикач на програвачі панелі перегляду.",
 "Drag to change the picture's height. Double-click: as large as the pane's width allows.": "Перетягніть, щоб змінити висоту зображення. Подвійне клацання: настільки велике, наскільки дозволяє ширина панелі.",
 "Full Disk Access for RustFilesPlus": "Повний доступ до диска для RustFilesPlus",
 "NTFS reading service": "Служба читання NTFS",

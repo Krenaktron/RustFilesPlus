@@ -1,4 +1,11 @@
 {
+"Fit the whole picture in the box. Zoom: pinch, or ⌘ or ⌥ with the scroll wheel. Move: drag. Double-click: zoom in or fit.": "Tilpas hele billedet i feltet. Zoom: knib, eller ⌘ eller ⌥ med rullehjulet. Flyt: træk. Dobbeltklik: zoom ind eller tilpas.",
+"Previous Page": "Forrige side",
+"Next Page": "Næste side",
+"Play": "Afspil",
+"Autoplay": "Automatisk afspilning",
+"Play videos and sounds in the preview pane at once": "Afspil videoer og lyde i eksempelpanelet med det samme",
+"Also the switch on the preview pane's player.": "Også kontakten på eksempelpanelets afspiller.",
 "Drag to change the picture's height. Double-click: as large as the pane's width allows.": "Træk for at ændre billedets højde. Dobbeltklik: så stort som panelets bredde tillader.",
 "Full Disk Access for RustFilesPlus": "Fuld diskadgang til RustFilesPlus",
 "NTFS reading service": "NTFS-læsetjeneste",

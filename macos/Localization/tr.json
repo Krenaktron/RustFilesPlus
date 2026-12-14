@@ -1,4 +1,11 @@
 {
+"Fit the whole picture in the box. Zoom: pinch, or ⌘ or ⌥ with the scroll wheel. Move: drag. Double-click: zoom in or fit.": "Resmin tamamını kutuya sığdır. Yakınlaştırma: kıstırma ya da kaydırma tekerleğiyle ⌘ veya ⌥. Taşıma: sürükleme. Çift tıklama: yakınlaştır veya sığdır.",
+"Previous Page": "Önceki Sayfa",
+"Next Page": "Sonraki Sayfa",
+"Play": "Oynat",
+"Autoplay": "Otomatik oynat",
+"Play videos and sounds in the preview pane at once": "Önizleme bölmesinde videoları ve sesleri hemen oynat",
+"Also the switch on the preview pane's player.": "Önizleme bölmesindeki oynatıcının anahtarı da.",
 "Drag to change the picture's height. Double-click: as large as the pane's width allows.": "Resmin yüksekliğini değiştirmek için sürükleyin. Çift tıklama: panelin genişliğinin izin verdiği kadar büyük.",
 "Full Disk Access for RustFilesPlus": "RustFilesPlus için Tam Disk Erişimi",
 "NTFS reading service": "NTFS okuma hizmeti",

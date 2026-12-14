@@ -1,4 +1,11 @@
 {
+"Fit the whole picture in the box. Zoom: pinch, or ⌘ or ⌥ with the scroll wheel. Move: drag. Double-click: zoom in or fit.": "画像全体を枠に合わせます。ズーム：ピンチ、または ⌘ か ⌥ とスクロールホイール。移動：ドラッグ。ダブルクリック：拡大または全体表示。",
+"Previous Page": "前のページ",
+"Next Page": "次のページ",
+"Play": "再生",
+"Autoplay": "自動再生",
+"Play videos and sounds in the preview pane at once": "プレビューパネルでビデオとサウンドをすぐに再生",
+"Also the switch on the preview pane's player.": "プレビューパネルのプレーヤーのスイッチでも切り替えられます。",
 "Drag to change the picture's height. Double-click: as large as the pane's width allows.": "ドラッグで画像の高さを変更。ダブルクリック:パネルの幅に収まる最大サイズ。",
 "Full Disk Access for RustFilesPlus": "RustFilesPlus のフルディスクアクセス",
 "NTFS reading service": "NTFS 読み取りサービス",

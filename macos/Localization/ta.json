@@ -1,4 +1,11 @@
 {
+"Fit the whole picture in the box. Zoom: pinch, or ⌘ or ⌥ with the scroll wheel. Move: drag. Double-click: zoom in or fit.": "முழு படத்தையும் பெட்டியில் பொருத்து. பெரிதாக்கு: கிள்ளுதல், அல்லது ஸ்க்ரோல் சக்கரத்துடன் ⌘ அல்லது ⌥. நகர்த்து: இழு. இருமுறை கிளிக்: பெரிதாக்கு அல்லது பொருத்து.",
+"Previous Page": "முந்தைய பக்கம்",
+"Next Page": "அடுத்த பக்கம்",
+"Play": "இயக்கு",
+"Autoplay": "தானியங்கு இயக்கம்",
+"Play videos and sounds in the preview pane at once": "முன்னோட்டப் பலகத்தில் வீடியோக்களையும் ஒலிகளையும் உடனே இயக்கு",
+"Also the switch on the preview pane's player.": "முன்னோட்டப் பலகத்தின் பிளேயரில் உள்ள சுவிட்சும் கூட.",
 "Drag to change the picture's height. Double-click: as large as the pane's width allows.": "படத்தின் உயரத்தை மாற்ற இழுக்கவும். இருமுறை கிளிக்: பலகத்தின் அகலம் அனுமதிக்கும் அளவுக்குப் பெரிதாக.",
 "Full Disk Access for RustFilesPlus": "RustFilesPlus-க்கு முழு வட்டு அணுகல்",
 "NTFS reading service": "NTFS வாசிப்புச் சேவை",
