@@ -81,6 +81,17 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
   list's drop checks said "move", then "exited" over the icon, and the drop never reached the list
   (rustyfiles 1.2.1 code). The icons in the lists are now `ListIconView` (`Extras.swift`), which
   never signs up, so the drop goes to the list under them.
+- **A folder let go on empty space no longer goes into the last folder of the list, and a dragged
+  tile no longer stays hidden.** Two causes, seen in a temporary log. (1) Details and Columns: when
+  the list refused the drop where the pointer was (empty space under the rows, or between rows), the
+  macOS table asked again with the nearest row as "into it", and the list said yes: a folder let go
+  below the list went into the last folder (or into the neighbour), and seemed to vanish. Now a
+  folder takes a drop only when the pointer is really on it (`pointerOn`, also for the grids).
+  (2) Tiles, Cards and List: the grid hides the tiles being dragged; when the drop went nowhere, the
+  tile stayed hidden, so the folder seemed gone until the folder was listed again. Each tile is shown
+  again when the drag ends.
+- **The folder that will take a drop is outlined** in Tiles, Cards and List (accent border), as the
+  rows already were in Details: the grid showed nothing before.
 
 ### How it was tried
 - At 90 % and 100 %, with a Word file of 2 pages, a PDF of 4 pages, a 7.5 KB text file, a PNG, an
@@ -104,6 +115,10 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 - Dropping a folder on another folder (pointer on the icon), at 90 %: Tiles, Cards, List, Details,
   Columns in Windows selection mode, and Tiles in Mac mode; each folder went in; a name clash asked
   and "Keep both" kept both.
+- Letting go of a folder on empty space (after passing over other folders, below the last item,
+  between two tiles): Details, Columns, Tiles; nothing moved and the folder stayed in sight. The
+  same drag in Cards and List: the tile came back, the folder under the pointer outlined. Dropping
+  on a folder still moves it in (Details on the last row, Tiles). Files checked on disk each time.
 
 ### Not tried
 - Command bar: Shift + scroll wheel (the test tool sends the scroll without Shift), resizing the

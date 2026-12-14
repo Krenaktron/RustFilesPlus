@@ -3101,6 +3101,13 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
 
     func collectionView(_ collectionView: NSCollectionView, draggingSession session: NSDraggingSession, endedAt screenPoint: NSPoint, dragOperation operation: NSDragOperation) {
         ArchiveDrag.current = nil
+        // Krenaktron fork: whatever the grid hid while dragging is shown again, and no tile
+        // stays outlined as a drop target
+        for item in collectionView.visibleItems() {
+            item.view.isHidden = false
+            item.view.alphaValue = 1
+            if item.highlightState == .asDropTarget { item.highlightState = .none }
+        }
     }
 }
 
@@ -3256,24 +3263,36 @@ extension FileListController {
     }
 
     func tableView(_ tableView: NSTableView, validateDrop info: NSDraggingInfo, proposedRow row: Int, proposedDropOperation op: NSTableView.DropOperation) -> NSDragOperation {
-        let onFolder = op == .on && dropTarget(row: row) != url
+        let onFolder = op == .on && pointerOn(row: row, in: tableView, info) && dropTarget(row: row) != url
         if !onFolder { tableView.setDropRow(-1, dropOperation: .on) }
         return validate(info, into: dropTarget(row: onFolder ? row : nil))
     }
 
     func tableView(_ tableView: NSTableView, acceptDrop info: NSDraggingInfo, row: Int, dropOperation op: NSTableView.DropOperation) -> Bool {
-        accept(info, into: dropTarget(row: row >= 0 && op == .on ? row : nil))
+        accept(info, into: dropTarget(row: row >= 0 && op == .on && pointerOn(row: row, in: tableView, info) ? row : nil))
+    }
+
+    /// Krenaktron fork: whether the pointer is really over `row`. When a drop is refused where the
+    /// pointer is (on empty space, between rows), the table asks again with the nearest row as
+    /// "on", and the folder of the last row took a folder let go below the list: it seemed to vanish.
+    private func pointerOn(row: Int, in table: NSTableView, _ info: NSDraggingInfo) -> Bool {
+        table.row(at: table.convert(info.draggingLocation, from: nil)) == row
+    }
+
+    /// The same for the grids: the tile under the pointer is the one proposed.
+    private func pointerOn(_ path: IndexPath, in grid: NSCollectionView, _ info: NSDraggingInfo) -> Bool {
+        grid.indexPathForItem(at: grid.convert(info.draggingLocation, from: nil)) == path
     }
 
     func collectionView(_ collectionView: NSCollectionView, validateDrop info: NSDraggingInfo, proposedIndexPath path: AutoreleasingUnsafeMutablePointer<NSIndexPath>, dropOperation op: UnsafeMutablePointer<NSCollectionView.DropOperation>) -> NSDragOperation {
         let row = gridRow(path.pointee as IndexPath)
-        let onFolder = op.pointee == .on && dropTarget(row: row) != url
+        let onFolder = op.pointee == .on && pointerOn(path.pointee as IndexPath, in: collectionView, info) && dropTarget(row: row) != url
         if !onFolder { op.pointee = .before }
         return validate(info, into: dropTarget(row: onFolder ? row : nil))
     }
 
     func collectionView(_ collectionView: NSCollectionView, acceptDrop info: NSDraggingInfo, indexPath: IndexPath, dropOperation op: NSCollectionView.DropOperation) -> Bool {
-        accept(info, into: dropTarget(row: op == .on ? gridRow(indexPath) : nil))
+        accept(info, into: dropTarget(row: op == .on && pointerOn(indexPath, in: collectionView, info) ? gridRow(indexPath) : nil))
     }
 }
 

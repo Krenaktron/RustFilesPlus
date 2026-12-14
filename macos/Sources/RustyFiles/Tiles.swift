@@ -132,6 +132,9 @@ final class TileView: HoverView, NSViewToolTipOwner {
         }
     }
     var isSelected = false { didSet { needsDisplay = true } }
+    /// Krenaktron fork: a dragged item hovers over this folder: the drop goes into it, so it is
+    /// outlined (the grid drew nothing, and a folder dropped there seemed to vanish).
+    var isDropTarget = false { didSet { if isDropTarget != oldValue { needsDisplay = true } } }
     /// Appearance › Alternating row colors, in List: whether the tile stands on a shaded line.
     /// Asked when the tile draws, since the line a tile is on changes with the layout.
     var onStripedLine: (() -> Bool)?
@@ -267,6 +270,13 @@ final class TileView: HoverView, NSViewToolTipOwner {
             p.stripe.setFill()
             path.fill()
         }
+        if isDropTarget {
+            p.selection.setFill()
+            path.fill()
+            p.accent.setStroke()
+            path.lineWidth = 2
+            path.stroke()
+        }
     }
 }
 
@@ -289,9 +299,16 @@ final class TileItem: NSCollectionViewItem {
         super.prepareForReuse()
         tile.hoverPoint = nil
         tile.hovered = false
+        tile.isDropTarget = false
+        // Krenaktron fork: a tile hidden while it was dragged comes back with its next file
+        view.isHidden = false
+        view.alphaValue = 1
     }
 
     override var isSelected: Bool { didSet { tile.isSelected = isSelected } }
+    override var highlightState: NSCollectionViewItem.HighlightState {
+        didSet { tile.isDropTarget = highlightState == .asDropTarget }
+    }
 }
 
 /// The grid itself, with the same keys as the list.
