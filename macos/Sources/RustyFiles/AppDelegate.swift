@@ -23,6 +23,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         MountWatcher.start()
         // Krenaktron fork: the NTFS disks connected are read for the instant search (NtfsDisks.swift)
         NtfsDisks.shared.start()
+        // Krenaktron fork: Settings › General › Keep disks awake (KeepAwake.swift)
+        DiskKeepAwake.shared.apply()
         // the permissions macOS has to give, step by step, while one that is needed is missing (AccessSetup.swift)
         if ProcessInfo.processInfo.environment["RF_SELFTEST"] == nil {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { AccessSetup.shared.showIfNeeded() }

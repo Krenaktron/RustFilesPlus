@@ -7,6 +7,15 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 ## Unreleased
 
 ### Added
+- **Keep disks awake** (`KeepAwake.swift`): Settings › **Disks** (new page) and Extras › Keep Disks
+  Awake. External hard disks no longer go to sleep: the app reads 4 KB of a file on each disk turned
+  on in the list, every 15 s, 30 s, 1, 2, 5 or 10 min (1 min by default; off by default). Every
+  connected disk but the startup disk is listed, with its kind, format, size and the time of its last
+  read; a disk chosen earlier and not connected stays listed. Only reads, never writes: the read
+  skips the Mac's cache (`F_NOCACHE`) at a random place of a big file (8 MB or more, found once per
+  disk by a short walk of at most 5 000 items), so it reaches the disk; with no big file, the disk's
+  top folder is listed instead. Runs off the main thread; App Nap is held off while it is on, and
+  the Mac still sleeps when idle. Turned on from the menu with no disk chosen, it opens the page.
 - **The preview pane draws files itself, with zoom, pan and a fit button** (`PreviewViewer.swift`),
   for every kind it shows: pictures, PDF and Illustrator files, Word, RTF and text files, videos and
   sounds. The content sits centred in the box. Zoom: pinch, or ⌘ or ⌥ with the scroll wheel (around
@@ -120,7 +129,16 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
   same drag in Cards and List: the tile came back, the folder under the pointer outlined. Dropping
   on a folder still moves it in (Details on the last row, Tiles). Files checked on disk each time.
 
+- Keep disks awake, on the two NTFS disks over USB, 15 s: `iostat` showed one 16 KB read on each
+  disk every 15 s, nothing else; after quitting and opening the app it started again by itself
+  ("Last read 2 seconds ago" on the page). The menu item's check mark and the page's switches,
+  the list (both disks: "External · Windows NT File System (NTFS) · 4 TB / 6 TB"). The new texts
+  translated into the 48 languages (the build reports none missing).
+
 ### Not tried
+- Keep disks awake: an hour or more without touching the disks (to see a disk that would have
+  slept stay awake), a disk without any file of 8 MB, a disk unplugged while it runs, APFS/exFAT
+  disks, the texts in other languages on screen.
 - Command bar: Shift + scroll wheel (the test tool sends the scroll without Shift), resizing the
   palette from its edges (the tool cannot press on a window's border), the Settings cards, the light
   theme.

@@ -114,6 +114,20 @@ and does not bypass any of the privacy and security protections Apple imposes. I
 scrolling you would do by hand. Tested: the thumbnails made this way are still there after a restart
 of the Mac (40 PSD/JPG files: 22.5 s the first time, 0.17 s after the restart).
 
+## Keep disks awake
+
+Settings › **Disks** (also Extras › Keep Disks Awake). External hard disks go to sleep after a few
+idle minutes, and the next folder opened on them waits seconds while the disk spins up again. With
+this on, the app reads a small piece (4 KB) of a file on each disk you turn on in the list, every
+15 s to 10 min (1 min by default), so the disk never stays idle long enough to sleep. Every
+connected disk is listed (the startup disk is not); one chosen earlier and not connected stays in
+the list as "Not connected".
+
+**It only reads, nothing is written**: the read is made with the cache turned off for that file, at
+a random place of a big file (8 MB or more, found once per disk), so it really reaches the disk. The
+Mac itself still sleeps when idle. Measured with `iostat` on two USB disks: one 16 KB read on each
+disk at each interval.
+
 ## Pinned, with sections
 
 Pin folders **and files**; organize them in sections with titles and colours of their own (not the
@@ -170,7 +184,7 @@ Where each addition lives, for anyone looking for it.
 
 | Menu | What RustFilesPlus adds |
 | --- | --- |
-| **Extras** (new, after Go) | Name Truncation (at the end, in the middle, keeping the extension; "Keep at least N characters"), Show Tag Colors, System Access…, Install NTFS Reading Service…, Read NTFS Disks Again, Remove NTFS Reading Service…, Uninstall RustFilesPlus… |
+| **Extras** (new, after Go) | Name Truncation (at the end, in the middle, keeping the extension; "Keep at least N characters"), Show Tag Colors, Keep Disks Awake, System Access…, Install NTFS Reading Service…, Read NTFS Disks Again, Remove NTFS Reading Service…, Uninstall RustFilesPlus… |
 | **Help** | RustFilesPlus Guide, What RustFilesPlus Adds, RustFilesPlus Releases (opens the releases page; nothing is downloaded by itself) |
 | **Right-click** on files and on the folder background | Scripts (the tree of the scripts folder), Ungroup folder, and the colours, sections and spacers of Pinned |
 | **Preview pane** | A handle under the picture: drag for its height, double-click to fit the pane's width. Zoom (pinch, ⌘/⌥ + wheel, double click), drag to move (on text and Word pages a drag selects; holding Option shows the hand and the drag moves; the middle button moves too), fit button, page buttons, player with an Autoplay switch |
@@ -183,6 +197,7 @@ Where each addition lives, for anyone looking for it.
 | Page | What RustFilesPlus adds |
 | --- | --- |
 | **Instant search** (new page) | Search as you type (off: Enter or the Search button), wait after typing, recent searches, the disks searched, system and hidden files, exclusions, the reading service |
+| **Disks** (new page) | Keep disks awake (off by default), read every 15 s … 10 min (1 min by default), and the list of connected disks, each with its own switch and the time of its last read |
 | **Files and folders** | Selecting with the mouse (Windows or Mac), Name Truncation and Keep at least N characters |
 | **Layout** | ⌘+wheel sensitivity |
 | **Appearance** | Play videos and sounds in the preview pane at once (Autoplay). Customize the command bar… (Customize…, Default). When the window is too narrow for the command bar: scroll sideways or the rest in a menu. Command bar buttons: copy path, tags, new folder with the selection, bulk rename, compress, extract, ungroup folder, scripts (auto scroll is a button of the top bar) |

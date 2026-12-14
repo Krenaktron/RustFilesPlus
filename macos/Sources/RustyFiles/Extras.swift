@@ -92,6 +92,9 @@ final class ExtrasMenu: NSObject, NSMenuItemValidation {
         let tags = NSMenuItem(title: String(localized: "Show Tag Colors"), action: #selector(toggleTagColors(_:)), keyEquivalent: "")
         tags.target = shared
         m.addItem(tags)
+        let awake = NSMenuItem(title: String(localized: "Keep Disks Awake"), action: #selector(toggleKeepAwake(_:)), keyEquivalent: "")
+        awake.target = shared
+        m.addItem(awake)
         // the instant search's reading service (NtfsDisks.swift)
         m.addItem(.separator())
         for (title, action) in [
@@ -125,6 +128,12 @@ final class ExtrasMenu: NSObject, NSMenuItemValidation {
         AppSettings.showTagColors.toggle()
     }
 
+    /// Turns the reads on and off; with no disk chosen yet, Settings › General opens on them.
+    @objc func toggleKeepAwake(_ sender: NSMenuItem) {
+        DiskKeepAwake.isOn.toggle()
+        if DiskKeepAwake.isOn && DiskKeepAwake.chosen.isEmpty { DiskKeepAwake.openSettings() }
+    }
+
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         if item.action == #selector(pickTruncation(_:)) {
             item.state = (item.representedObject as? String) == AppSettings.nameTruncation.rawValue ? .on : .off
@@ -132,6 +141,8 @@ final class ExtrasMenu: NSObject, NSMenuItemValidation {
             item.state = item.tag == AppSettings.nameMinKeep ? .on : .off
         } else if item.action == #selector(toggleTagColors(_:)) {
             item.state = AppSettings.showTagColors ? .on : .off
+        } else if item.action == #selector(toggleKeepAwake(_:)) {
+            item.state = DiskKeepAwake.isOn ? .on : .off
         } else if item.action == #selector(rescanNtfs(_:)) || item.action == #selector(removeNtfsService(_:)) {
             return NtfsDisks.shared.serviceInstalled
         }

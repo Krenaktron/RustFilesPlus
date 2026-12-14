@@ -22,6 +22,9 @@ estado em que se encontra, sem garantia de qualquer tipo.
   sem terminar (1.063.995 itens, cerca de metade); ler a MFT e montar o índice leva
   ~16 s; com o índice guardado no Mac, a busca fica pronta em ~0,1 s ao ligar o disco; cada busca
   leva de 5 a 70 ms.
+- **Manter discos acordados** (Ajustes › Discos, e Extras): os HDs externos não dormem. O app lê um
+  pedacinho (4 KB) de um arquivo em cada disco escolhido na lista, de 15 s a 10 min (padrão 1 min).
+  Só lê, nada é gravado; o Mac continua dormindo quando fica parado.
 - **Busca com Enter ou botão Buscar** por padrão. Buscar enquanto digita é opcional, com espera de 4 s.
 - **Acessos do sistema**: janela passo a passo para as permissões do macOS. Dadas uma vez, valem
   para updates e novos builds.
@@ -55,7 +58,7 @@ estado em que se encontra, sem garantia de qualquer tipo.
 
 | Menu | O que o RustFilesPlus acrescenta |
 | --- | --- |
-| **Extras** (novo, depois de Ir) | Truncamento de nomes (no fim, no meio, mantendo a extensão; "Manter pelo menos N caracteres"), Mostrar cores das etiquetas, Acessos do sistema…, Instalar o serviço de leitura NTFS…, Ler os discos NTFS de novo, Remover o serviço de leitura NTFS…, Desinstalar o RustFilesPlus… |
+| **Extras** (novo, depois de Ir) | Truncamento de nomes (no fim, no meio, mantendo a extensão; "Manter pelo menos N caracteres"), Mostrar cores das etiquetas, Manter discos acordados, Acessos do sistema…, Instalar o serviço de leitura NTFS…, Ler os discos NTFS de novo, Remover o serviço de leitura NTFS…, Desinstalar o RustFilesPlus… |
 | **Ajuda** | Guia do RustFilesPlus, O que o RustFilesPlus acrescenta, Versões do RustFilesPlus (abre a página de versões; nada é baixado sozinho) |
 | **Clique direito** nos arquivos e no fundo da pasta | Scripts (a árvore da pasta de scripts), Desagrupar pasta, e as cores, seções e espaçadores dos Fixados |
 | **Painel de pré-visualização** | Alça embaixo da imagem: arrastar muda a altura, clique duplo deixa a imagem na largura do painel. Zoom (pinça, ⌘/⌥ + roda, clique duplo), arrastar para mover, botão de encaixar, botões de página, player com switch de Reprodução automática |
@@ -68,6 +71,7 @@ estado em que se encontra, sem garantia de qualquer tipo.
 | Página | O que o RustFilesPlus acrescenta |
 | --- | --- |
 | **Busca instantânea** (página nova) | Buscar enquanto digita (desligado: Enter ou botão Buscar), espera depois de digitar, buscas recentes, discos pesquisados, arquivos de sistema e ocultos, exclusões, serviço de leitura |
+| **Discos** (página nova) | Manter discos acordados (desligado por padrão), ler a cada 15 s … 10 min (padrão 1 min) e a lista dos discos conectados, cada um com seu switch e a hora da última leitura |
 | **Arquivos e pastas** | Seleção com o mouse (Windows ou Mac), Truncamento de nomes e Manter pelo menos N caracteres |
 | **Layout** | Sensibilidade do ⌘+roda |
 | **Aparência** | Reproduzir vídeos e sons no painel de prévia na hora (reprodução automática). Personalizar a barra de comandos… (Personalizar…, Padrão). Quando a janela fica estreita demais para a barra: rolar de lado ou o resto num menu. Botões da barra de comandos: copiar caminho, etiquetas, nova pasta com a seleção, renomear em lote, compactar, extrair, desagrupar pasta, scripts (a rolagem automática é um botão da barra superior) |

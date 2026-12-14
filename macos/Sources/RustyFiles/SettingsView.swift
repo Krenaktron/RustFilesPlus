@@ -7,8 +7,9 @@ enum SettingsPage: CaseIterable {
     /// Marked "Experimental" in the page list, as on Windows.
     var isExperimental: Bool { self == .ferry }
 
-    // Krenaktron fork: `instant`, the instant search of NTFS disks (InstantSearch.swift)
-    case general, appearance, layout, files, instant, fileTypes, actions, tags, ferry, addons, advanced, speed, organizer, about
+    // Krenaktron fork: `instant`, the instant search of NTFS disks (InstantSearch.swift);
+    // `disks`, keeping the chosen disks awake (KeepAwake.swift)
+    case general, appearance, layout, files, instant, disks, fileTypes, actions, tags, ferry, addons, advanced, speed, organizer, about
 
     var title: String {
         switch self {
@@ -17,6 +18,7 @@ enum SettingsPage: CaseIterable {
         case .layout: String(localized: "Layout")
         case .files: String(localized: "Files and folders")
         case .instant: String(localized: "Instant search")
+        case .disks: String(localized: "Disks")
         case .tags: String(localized: "Tags")
         case .fileTypes: String(localized: "File types")
         case .actions: String(localized: "Keyboard shortcuts")
@@ -36,6 +38,7 @@ enum SettingsPage: CaseIterable {
         case .layout: "layout-grid"
         case .files: "folder"
         case .instant: "zap"
+        case .disks: "hard-drive"
         case .tags: "tag"
         case .fileTypes: "file-type"
         case .actions: "keyboard"
@@ -212,6 +215,8 @@ enum SettingsContent {
                     title: String(localized: "Folder history"), detail: nil, icon: "eraser",
                     control: .buttons([(String(localized: "Clear"), { FolderHistory.clear() })])),
             ] + fileBehaviourRows()
+        case .disks:
+            return DiskKeepAwake.settingsRows()
         case .instant:
             return instantSearchRows()
         case .tags:
