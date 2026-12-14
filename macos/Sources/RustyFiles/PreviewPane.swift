@@ -132,7 +132,7 @@ final class PreviewPane: FlippedView {
             // only the picture, as large as the pane
             let w = scroll.contentSize.width, h = scroll.contentSize.height
             visualBox.frame = NSRect(x: 12, y: 12, width: w - 24, height: h - 24)
-            quickLook?.frame = visualBox.bounds
+            quickLook?.frame = qlFrame()
             iconView.frame = NSRect(x: (w - 24 - 96) / 2, y: (h - 24 - 96) / 2, width: 96, height: 96)
             content.frame = NSRect(x: 0, y: 0, width: w, height: h)
             return
@@ -143,7 +143,7 @@ final class PreviewPane: FlippedView {
         var y: CGFloat = 12
         let visualH = AppSettings.previewPictureHeight
         visualBox.frame = NSRect(x: 12, y: y, width: inner, height: visualH)
-        quickLook?.frame = visualBox.bounds
+        quickLook?.frame = qlFrame()
         iconView.frame = NSRect(x: (inner - 96) / 2, y: (visualH - 96) / 2, width: 96, height: 96)
         // Krenaktron fork: the handle fills the gap under the picture
         heightHandle.frame = NSRect(x: 12, y: y + visualH, width: inner, height: 12)
@@ -162,7 +162,7 @@ final class PreviewPane: FlippedView {
         let w = scroll.contentSize.width, h = scroll.contentSize.height
         let side = min(h - 24, 320, w * 0.4)
         visualBox.frame = NSRect(x: 12, y: 12, width: side, height: side)
-        quickLook?.frame = visualBox.bounds
+        quickLook?.frame = qlFrame()
         iconView.frame = NSRect(x: (side - 96) / 2, y: (side - 96) / 2, width: 96, height: 96)
         let x = 12 + side + 16, inner = w - x - 12
         nameLabel.preferredMaxLayoutWidth = inner
@@ -214,7 +214,7 @@ final class PreviewPane: FlippedView {
             iconView.isHidden = false
             iconView.image = NSWorkspace.shared.icon(forFile: url.path)
         } else {
-            if quickLook == nil, let q = QLPreviewView(frame: visualBox.bounds, style: .compact) {
+            if quickLook == nil, let q = QLPreviewView(frame: qlFrame(), style: .compact) {
                 q.autostarts = false
                 q.shouldCloseWithWindow = false
                 visualBox.addSubview(q)
@@ -452,6 +452,13 @@ extension PreviewPane {
             let turned = ((props[kCGImagePropertyOrientation] as? Int) ?? 1) >= 5
             return CGFloat(turned ? w / h : h / w)
         }
+        // PDFs and Illustrator files (a PDF inside): the first page, its rotation applied
+        if let doc = CGPDFDocument(url as CFURL), let page = doc.page(at: 1) {
+            let box = page.getBoxRect(.cropBox)
+            if box.width > 0, box.height > 0 {
+                return page.rotationAngle % 180 == 0 ? box.height / box.width : box.width / box.height
+            }
+        }
         let asset = AVURLAsset(url: url)
         if let track = asset.tracks(withMediaType: .video).first {
             let size = track.naturalSize.applying(track.preferredTransform)
@@ -542,6 +549,25 @@ final class PreviewHeightHandle: FlippedView {
             p.textTertiary.withAlphaComponent(0.5).setFill()
             NSBezierPath(roundedRect: NSRect(x: bounds.midX - 14, y: bounds.midY - 1.5, width: 28, height: 3), xRadius: 1.5, yRadius: 1.5).fill()
         }
+    }
+}
+
+// MARK: - Krenaktron fork: Quick Look under the interface scale
+
+extension PreviewPane {
+    /// The Quick Look view's frame in the picture's box. Under Settings › Appearance ›
+    /// Interface scale other than 100 %, the window's content is drawn scaled, and Quick Look,
+    /// which draws in a process of its own, takes the scale twice: at 90 % a picture, video or
+    /// text came out at 81 % of the box, in its bottom-left corner. The view is made larger by
+    /// the scale and kept on the box's bottom-left corner, so what Quick Look draws covers the
+    /// box exactly (the box clips the rest).
+    fileprivate func qlFrame() -> NSRect {
+        let box = visualBox.bounds
+        let s = visualBox.convert(NSSize(width: 100, height: 100), to: nil).width / 100
+        guard s > 0.1, abs(s - 1) > 0.001 else { return box }
+        let w = box.width / s, h = box.height / s
+        // the box is flipped: its bottom edge is at maxY
+        return NSRect(x: box.minX, y: box.maxY - h, width: w, height: h)
     }
 }
 

@@ -6,7 +6,20 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 
 ## Unreleased
 
-Nothing yet.
+### Fixed
+- **The preview's picture, video and text are centred under an interface scale other than 100 %.**
+  With Settings › Appearance › Interface scale at 90 %, what Quick Look draws in the preview pane
+  came out at 81 % of its box, pushed to the bottom-left corner. Cause: Quick Look draws in a process
+  of its own and took the window's scale twice (logged: a 564 × 904 view filled only 507.6 × 813.6 of
+  the window). Its view is now made larger by the scale and kept on the box's corner, so it covers
+  the box exactly (`PreviewPane.qlFrame`). This is rustyfiles 1.2.1 behaviour; the picture height
+  handle made it easy to see. Tried at 90 % with an Illustrator file, a PDF, a PNG and a video: each
+  fills the box's width and sits in its middle.
+- **The height handle's double click knows a PDF's and an Illustrator file's proportions** (read
+  from their first page), so it fits them to the pane's width too.
+
+### Not tried
+- Clicking Quick Look's own controls (Play) under the 90 % scale.
 
 ## 1.0.2 (2026-12-13)
 
