@@ -7,19 +7,23 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 ## Unreleased
 
 ### Fixed
-- **The preview's picture, video and text are centred under an interface scale other than 100 %.**
-  With Settings › Appearance › Interface scale at 90 %, what Quick Look draws in the preview pane
-  came out at 81 % of its box, pushed to the bottom-left corner. Cause: Quick Look draws in a process
-  of its own and took the window's scale twice (logged: a 564 × 904 view filled only 507.6 × 813.6 of
-  the window). Its view is now made larger by the scale and kept on the box's corner, so it covers
-  the box exactly (`PreviewPane.qlFrame`). This is rustyfiles 1.2.1 behaviour; the picture height
-  handle made it easy to see. Tried at 90 % with an Illustrator file, a PDF, a PNG and a video: each
-  fills the box's width and sits in its middle.
+- **The preview works under an interface scale other than 100 %.** With Settings › Appearance ›
+  Interface scale at 90 %, what Quick Look draws in the preview pane came out at 81 % of its box in
+  the bottom-left corner, a Word file stuck to the box's top, and a text file stayed blank for a long
+  time or froze the window until the app quit ("needs another layout pass" in AppKit). Cause: Quick
+  Look draws in a process of its own and does not take the scale of the window's root view, which
+  every view inside it inherits (rustyfiles 1.2.1 behaviour). The Quick Look view now lives in the
+  window's content view, which is never scaled, over the box's place, clipped to what the pane's
+  scroll view shows, and follows the box when it moves, scrolls or changes height
+  (`PreviewPane.placeQuickLook`). Tried at 90 % and 100 % with a 7.5 KB text file, a Word file, an
+  Illustrator file, a PDF, a PNG and a video: each centred, the text at once; dragging the height
+  handle, scrolling the pane, hiding the preview and opening a new tab leave nothing behind.
 - **The height handle's double click knows a PDF's and an Illustrator file's proportions** (read
   from their first page), so it fits them to the pane's width too.
 
 ### Not tried
-- Clicking Quick Look's own controls (Play) under the 90 % scale.
+- Clicking Quick Look's own controls (Play) under the 90 % scale; the preview at the bottom of the
+  list and in the second pane of the dual view.
 
 ## 1.0.2 (2026-12-13)
 

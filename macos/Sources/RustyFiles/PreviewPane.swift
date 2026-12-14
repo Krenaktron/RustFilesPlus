@@ -20,6 +20,10 @@ final class PreviewPane: FlippedView {
     /// Krenaktron fork: the shown picture's height / width, once read (nil: not a picture or video).
     private var pictureAspect: CGFloat?
     private var quickLook: QLPreviewView?
+    /// Krenaktron fork: holds the Quick Look view over the picture's box, outside the scaled
+    /// part of the window (see `placeQuickLook`).
+    private let qlHolder = FlippedView()
+    private var qlWatch: [NSObjectProtocol] = []
     private let iconView = NSImageView()
     private let nameLabel = NSTextField(wrappingLabelWithString: "")
     private let rows = FlippedView()
@@ -42,6 +46,8 @@ final class PreviewPane: FlippedView {
         visualBox.layer?.masksToBounds = true
         iconView.imageScaling = .scaleProportionallyUpOrDown
         visualBox.addSubview(iconView)
+        qlHolder.wantsLayer = true
+        qlHolder.layer?.masksToBounds = true
         nameLabel.font = NSFont.systemFont(ofSize: 14, weight: .semibold)
         nameLabel.maximumNumberOfLines = 4
         nameLabel.isSelectable = true
@@ -132,7 +138,7 @@ final class PreviewPane: FlippedView {
             // only the picture, as large as the pane
             let w = scroll.contentSize.width, h = scroll.contentSize.height
             visualBox.frame = NSRect(x: 12, y: 12, width: w - 24, height: h - 24)
-            quickLook?.frame = qlFrame()
+            placeQuickLook()
             iconView.frame = NSRect(x: (w - 24 - 96) / 2, y: (h - 24 - 96) / 2, width: 96, height: 96)
             content.frame = NSRect(x: 0, y: 0, width: w, height: h)
             return
@@ -143,7 +149,7 @@ final class PreviewPane: FlippedView {
         var y: CGFloat = 12
         let visualH = AppSettings.previewPictureHeight
         visualBox.frame = NSRect(x: 12, y: y, width: inner, height: visualH)
-        quickLook?.frame = qlFrame()
+        placeQuickLook()
         iconView.frame = NSRect(x: (inner - 96) / 2, y: (visualH - 96) / 2, width: 96, height: 96)
         // Krenaktron fork: the handle fills the gap under the picture
         heightHandle.frame = NSRect(x: 12, y: y + visualH, width: inner, height: 12)
@@ -162,7 +168,7 @@ final class PreviewPane: FlippedView {
         let w = scroll.contentSize.width, h = scroll.contentSize.height
         let side = min(h - 24, 320, w * 0.4)
         visualBox.frame = NSRect(x: 12, y: 12, width: side, height: side)
-        quickLook?.frame = qlFrame()
+        placeQuickLook()
         iconView.frame = NSRect(x: (side - 96) / 2, y: (side - 96) / 2, width: 96, height: 96)
         let x = 12 + side + 16, inner = w - x - 12
         nameLabel.preferredMaxLayoutWidth = inner
@@ -203,6 +209,7 @@ final class PreviewPane: FlippedView {
         emptyIcon.isHidden = !none
         guard let url else {
             quickLook?.previewItem = nil
+            placeQuickLook()
             return
         }
         let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .isPackageKey])
@@ -214,10 +221,10 @@ final class PreviewPane: FlippedView {
             iconView.isHidden = false
             iconView.image = NSWorkspace.shared.icon(forFile: url.path)
         } else {
-            if quickLook == nil, let q = QLPreviewView(frame: qlFrame(), style: .compact) {
+            if quickLook == nil, let q = QLPreviewView(frame: qlHolder.bounds, style: .compact) {
                 q.autostarts = false
                 q.shouldCloseWithWindow = false
-                visualBox.addSubview(q)
+                qlHolder.addSubview(q)
                 quickLook = q
             }
             quickLook?.isHidden = false
@@ -225,6 +232,7 @@ final class PreviewPane: FlippedView {
             quickLook?.previewItem = url as NSURL
             if let r = Self.resume, r.url == url { putBack(at: r.at, gen: generation, tries: 20) }
         }
+        placeQuickLook()
         setProperties(Self.quickProperties(url, folder: folder))
         // Krenaktron fork: the picture's proportions, for the handle's double click
         if !folder {
@@ -555,19 +563,55 @@ final class PreviewHeightHandle: FlippedView {
 // MARK: - Krenaktron fork: Quick Look under the interface scale
 
 extension PreviewPane {
-    /// The Quick Look view's frame in the picture's box. Under Settings › Appearance ›
-    /// Interface scale other than 100 %, the window's content is drawn scaled, and Quick Look,
-    /// which draws in a process of its own, takes the scale twice: at 90 % a picture, video or
-    /// text came out at 81 % of the box, in its bottom-left corner. The view is made larger by
-    /// the scale and kept on the box's bottom-left corner, so what Quick Look draws covers the
-    /// box exactly (the box clips the rest).
-    fileprivate func qlFrame() -> NSRect {
-        let box = visualBox.bounds
-        let s = visualBox.convert(NSSize(width: 100, height: 100), to: nil).width / 100
-        guard s > 0.1, abs(s - 1) > 0.001 else { return box }
-        let w = box.width / s, h = box.height / s
-        // the box is flipped: its bottom edge is at maxY
-        return NSRect(x: box.minX, y: box.maxY - h, width: w, height: h)
+    /// Places the Quick Look view over the picture's box. Under Settings › Appearance ›
+    /// Interface scale other than 100 %, everything in the window's root view is drawn scaled,
+    /// and Quick Look, which draws in a process of its own, does not take that well: at 90 %
+    /// pictures and videos came out at 81 % in the box's bottom-left corner, a Word file
+    /// stuck to the box's top, and a text file stayed blank or froze the window until AppKit
+    /// ended the app. So the view does not live in the box: it lives in the window's content
+    /// view, which is never scaled, over the box's place there, clipped to the part of the
+    /// box the pane's scroll view shows. At 100 % it is the same place the box has.
+    fileprivate func placeQuickLook() {
+        guard let host = window?.contentView, host !== self else { qlHolder.isHidden = true; return }
+        if qlHolder.superview !== host { host.addSubview(qlHolder) }
+        let box = visualBox.convert(visualBox.bounds, to: host)
+        let seen = scroll.contentView.convert(scroll.contentView.bounds, to: host)
+        let clip = box.intersection(seen)
+        let off = quickLook == nil || quickLook!.isHidden || scroll.isHidden || isHiddenOrHasHiddenAncestor || clip.isEmpty
+        if qlHolder.isHidden != off { qlHolder.isHidden = off }
+        if off { return }
+        if qlHolder.frame != clip { qlHolder.frame = clip }
+        let radius = Metrics.radius * box.width / max(visualBox.bounds.width, 1)
+        if qlHolder.layer?.cornerRadius != radius { qlHolder.layer?.cornerRadius = radius }
+        // frames change only when they really do: setting them on every pass made Quick Look
+        // ask for layout again, without end
+        let inside = NSRect(x: box.minX - clip.minX, y: box.minY - clip.minY, width: box.width, height: box.height)
+        if let q = quickLook, q.frame != inside { q.frame = inside }
     }
+
+    /// Follows the box: the pane and every view around it moving or changing size, and the
+    /// pane's own scrolling.
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        qlWatch.forEach(NotificationCenter.default.removeObserver)
+        qlWatch = []
+        guard window != nil else { qlHolder.removeFromSuperview(); return }
+        let place: @Sendable (Notification) -> Void = { [weak self] _ in
+            MainActor.assumeIsolated { self?.placeQuickLook() }
+        }
+        scroll.contentView.postsBoundsChangedNotifications = true
+        var watched: [NSView] = [scroll.contentView]
+        var v: NSView? = self
+        while let view = v, view !== window?.contentView { watched.append(view); v = view.superview }
+        for view in watched {
+            view.postsFrameChangedNotifications = true
+            qlWatch.append(NotificationCenter.default.addObserver(forName: NSView.frameDidChangeNotification, object: view, queue: .main, using: place))
+            qlWatch.append(NotificationCenter.default.addObserver(forName: NSView.boundsDidChangeNotification, object: view, queue: .main, using: place))
+        }
+        placeQuickLook()
+    }
+
+    override func viewDidHide() { super.viewDidHide(); placeQuickLook() }
+    override func viewDidUnhide() { super.viewDidUnhide(); placeQuickLook() }
 }
 
