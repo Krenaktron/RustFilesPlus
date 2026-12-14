@@ -10,3 +10,6 @@
 /macos/Sources/rf_macFFI/include/
 /crates/rf-mac/target/
 /.agent-screenshots/
+
+# macOS Finder
+.DS_Store
