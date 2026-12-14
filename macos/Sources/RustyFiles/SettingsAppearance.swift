@@ -304,16 +304,28 @@ extension AppSettings {
         }
     }
 
-    static func showsButton(_ b: ToolbarButton) -> Bool {
+    /// The choice from before the bar could be arranged (`toolbarAdded` / `toolbarHidden`):
+    /// the first arrangement starts from it.
+    static func legacyShowsButton(_ b: ToolbarButton) -> Bool {
         let list = d.stringArray(forKey: b.optional ? "toolbarAdded" : "toolbarHidden") ?? []
         return b.optional ? list.contains(b.rawValue) : !list.contains(b.rawValue)
     }
 
+    // Krenaktron fork: a button is shown when one of the bar's rows holds it (CommandBarEdit.swift)
+    static func showsButton(_ b: ToolbarButton) -> Bool {
+        commandBarRows.joined().contains(b.rawValue)
+    }
+
+    /// On: the button goes to the end of the first row's left group (before its first flexible
+    /// spacer); off: it leaves the bar.
     static func setShowsButton(_ b: ToolbarButton, _ on: Bool) {
-        let key = b.optional ? "toolbarAdded" : "toolbarHidden"
-        var set = Set(d.stringArray(forKey: key) ?? [])
-        if on == b.optional { set.insert(b.rawValue) } else { set.remove(b.rawValue) }
-        store(Array(set).sorted(), key)
+        var rows = commandBarRows
+        rows = rows.map { $0.filter { $0 != b.rawValue } }
+        if on {
+            let at = rows[0].firstIndex(of: "flex") ?? rows[0].count
+            rows[0].insert(b.rawValue, at: at)
+        }
+        commandBarRows = rows
     }
 }
 
@@ -416,6 +428,26 @@ extension SettingsContent {
                 detail: String(localized: "Also the switch on the preview pane's player."), icon: "play",
                 control: .toggle(get: { AppSettings.previewAutoplay }, set: { AppSettings.previewAutoplay = $0 })),
             .section(String(localized: "Command bar buttons")),
+            // Krenaktron fork: the bar arranged by hand (also a right click on the bar)
+            .card(
+                title: String(localized: "Customize the command bar…"),
+                detail: String(localized: "Rows, spacers, order and height, by dragging. Also with a right click on the bar."), icon: "pencil",
+                control: .buttons([
+                    (String(localized: "Customize…"), {
+                        AppSettings.showCommandBar = true
+                        NotificationCenter.default.post(name: .rfCustomizeCommandBar, object: NSApp.keyWindow ?? NSApp.mainWindow)
+                    }),
+                    (String(localized: "Default"), {
+                        AppSettings.commandBarRows = CommandBarModel.factoryRows
+                        AppSettings.commandBarRowHeight = 0
+                    }),
+                ])),
+            .card(
+                title: String(localized: "When the window is too narrow for the command bar"),
+                detail: String(localized: "Before that, what does not fit goes down to another line."), icon: "chevrons-right",
+                control: .choice(
+                    options: [("scroll", String(localized: "Scroll sideways")), ("menu", String(localized: "The rest in a menu"))],
+                    get: { AppSettings.commandBarOverflow }, set: { AppSettings.commandBarOverflow = $0 })),
         ]
         rows += AppSettings.ToolbarButton.allCases.map { b in
             .card(title: b.title, detail: nil, icon: nil, control: .toggle(get: { AppSettings.showsButton(b) }, set: { AppSettings.setShowsButton(b, $0) }))

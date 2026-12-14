@@ -27,6 +27,12 @@ estado em que se encontra, sem garantia de qualquer tipo.
   para updates e novos builds.
 - **Barra de comandos**: copiar caminho, etiquetas, nova pasta com a seleção, renomear em lote,
   compactar, **extrair** (com submenu), **desagrupar pasta** e scripts.
+- **Barra de comandos sob medida**: clique direito › Personalizar a barra de comandos… Cada botão ganha um
+  ×; uma paleta flutuante (redimensionável, no tema e nos ícones do app) lista todos os botões e os
+  espaçadores fixo (uma linha fina) e flexível, para arrastar para a barra. + e − no canto da última
+  linha criam ou tiram linhas; tirar a única linha esconde a barra (com aviso) e guarda tudo. A borda
+  de baixo muda a altura e os botões crescem junto. O que não cabe desce para outra linha, com uma
+  divisória sutil; só numa janela muito estreita aparecem as setas (ou um menu », à escolha nos Ajustes).
 - **Desagrupar pasta**: o conteúdo sai para a pasta aberta, subpastas inteiras, nada é substituído;
   ⌘Z desfaz.
 - **Scripts** numa pasta compartilhada, com exemplos (estruturas de projeto de design, fotografia e
@@ -35,7 +41,7 @@ estado em que se encontra, sem garantia de qualquer tipo.
   retrato); clique duplo deixa a imagem no maior tamanho que a largura do painel permite.
 - **Pré-visualização com zoom, arrastar e encaixar**, em qualquer tipo (imagens, PDF, Illustrator,
   Word, texto, vídeo, som), centralizada: pinça ou ⌘/⌥ + roda amplia, arrastar move, clique duplo
-  amplia ou encaixa, botão de encaixar, botões de página para PDF e Word. O Word aparece em páginas A4
+  amplia ou encaixa (em texto e Word arrastar seleciona; Option + arrastar ou o botão do meio move), botão de encaixar, botões de página para PDF e Word. O Word aparece em páginas A4
   inteiras, com cabeçalho e fontes, e o texto pode ser selecionado e copiado. Markdown aparece
   formatado, sem as marcas. Vídeos e sons têm player embaixo da imagem com switch de Reprodução
   automática. Mão aberta onde dá para arrastar, mão fechada enquanto arrasta.
@@ -53,7 +59,8 @@ estado em que se encontra, sem garantia de qualquer tipo.
 | **Ajuda** | Guia do RustFilesPlus, O que o RustFilesPlus acrescenta, Versões do RustFilesPlus (abre a página de versões; nada é baixado sozinho) |
 | **Clique direito** nos arquivos e no fundo da pasta | Scripts (a árvore da pasta de scripts), Desagrupar pasta, e as cores, seções e espaçadores dos Fixados |
 | **Painel de pré-visualização** | Alça embaixo da imagem: arrastar muda a altura, clique duplo deixa a imagem na largura do painel. Zoom (pinça, ⌘/⌥ + roda, clique duplo), arrastar para mover, botão de encaixar, botões de página, player com switch de Reprodução automática |
-| **Fixados** na barra lateral | Menus no título "Fixados", em cada seção, espaçador e item: nome na barra lateral, cor, espaçamento, recolher, desafixar |
+| **Fixados** na barra lateral | Menus no título "Fixados", em cada seção, espaçador e item: nome na barra lateral, cor, espaçamento, recolher, desafixar. Espaçadores aparecem como uma linha fina |
+| **Barra de comandos** (clique direito nela) | Personalizar a barra de comandos… / Concluído, Padrão, Esconder a barra de comandos. Com a barra escondida, todo menu de clique direito termina com "Mostrar a barra de comandos" |
 | **Menu do app** | Sobre, Ocultar e Encerrar dizem RustFilesPlus |
 
 **Ajustes**
@@ -63,7 +70,7 @@ estado em que se encontra, sem garantia de qualquer tipo.
 | **Busca instantânea** (página nova) | Buscar enquanto digita (desligado: Enter ou botão Buscar), espera depois de digitar, buscas recentes, discos pesquisados, arquivos de sistema e ocultos, exclusões, serviço de leitura |
 | **Arquivos e pastas** | Seleção com o mouse (Windows ou Mac), Truncamento de nomes e Manter pelo menos N caracteres |
 | **Layout** | Sensibilidade do ⌘+roda |
-| **Aparência** | Reproduzir vídeos e sons no painel de prévia na hora (reprodução automática). Botões da barra de comandos: copiar caminho, etiquetas, nova pasta com a seleção, renomear em lote, compactar, extrair, desagrupar pasta, scripts (a rolagem automática é um botão da barra superior) |
+| **Aparência** | Reproduzir vídeos e sons no painel de prévia na hora (reprodução automática). Personalizar a barra de comandos… (Personalizar…, Padrão). Quando a janela fica estreita demais para a barra: rolar de lado ou o resto num menu. Botões da barra de comandos: copiar caminho, etiquetas, nova pasta com a seleção, renomear em lote, compactar, extrair, desagrupar pasta, scripts (a rolagem automática é um botão da barra superior) |
 | **Atalhos de teclado** | Cartão "Atalhos repetidos" no topo |
 | **Avançado** | Acessos do sistema, pasta de scripts, Exportar/Importar que também leva a barra de favoritos, o ícone do Dock e os scripts |
 | **Sobre** | A versão do RustFilesPlus e a versão do rustyfiles em que ele se baseia |

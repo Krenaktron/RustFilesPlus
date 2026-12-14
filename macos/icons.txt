@@ -162,3 +162,10 @@ ungroup
 package-open
 scan
 chevron-left
+minus
+check
+panel-top-close
+panel-top-open
+separator-vertical
+chevrons-right
+unfold-horizontal

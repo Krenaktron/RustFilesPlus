@@ -437,7 +437,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         // the pane takes the right of the card, under the command bar, beside the list and its
         // status bar; it never leaves the list less than 320 wide
         // Appearance › Show the command bar / status bar
-        let barH = AppSettings.showCommandBar ? Metrics.commandBarHeight : 0
+        let barH = AppSettings.showCommandBar ? commandBar.preferredHeight(for: b.width) : 0
         let statusH = AppSettings.showStatusBar ? Metrics.statusBarHeight : 0
         commandBar.isHidden = barH == 0 || pageShown
         status.isHidden = statusH == 0 || pageShown
@@ -453,7 +453,8 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
             previewPane.frame = NSRect(x: b.width - pw, y: barH, width: pw, height: b.height - barH)
             previewHandle.frame = NSRect(x: b.width - pw - 3, y: barH, width: 6, height: b.height - barH)
         }
-        commandBar.frame = NSRect(x: 0, y: 0, width: b.width, height: Metrics.commandBarHeight)
+        commandBar.frame = NSRect(x: 0, y: 0, width: b.width, height: commandBar.preferredHeight(for: b.width))
+        if barH == 0 || pageShown { commandBar.endEditing() }
         if paneShown && !bottom { b.size.width -= pw }
         if paneShown && bottom {
             previewPane.frame = NSRect(x: 0, y: b.height - ph, width: b.width, height: ph)
@@ -925,7 +926,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
             previewPane.needsLayout = true
         case "previewAutoplay":
             previewPane.autoplayChanged()
-        case "showCommandBar", "showStatusBar", "previewPosition", "toolbarHidden", "toolbarAdded":
+        case "showCommandBar", "showStatusBar", "previewPosition", "toolbarHidden", "toolbarAdded", "commandBarRows", "commandBarRowHeight", "commandBarOverflow":
             commandBar.needsLayout = true
             card.needsLayout = true
         case "listBackground", "listImage", "listImageVisibility":

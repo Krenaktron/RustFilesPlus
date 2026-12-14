@@ -681,9 +681,39 @@ final class CenteringClipView: NSClipView {
         guard let window, window.isKeyWindow else { return }
         let at = convert(window.mouseLocationOutsideOfEventStream, from: nil)
         guard visibleRect.contains(at) else { return }
-        if let hit = window.contentView?.hitTest(window.contentView!.convert(window.mouseLocationOutsideOfEventStream, from: nil)), hit is NSTextView { return }
+        let option = NSEvent.modifierFlags.contains(.option) && viewer?.overflows == true
+        if !option, let hit = window.contentView?.hitTest(window.contentView!.convert(window.mouseLocationOutsideOfEventStream, from: nil)), hit is NSTextView {
+            if dragFrom == nil { NSCursor.iBeam.set() }
+            return
+        }
         if !setHand() { NSCursor.arrow.set() }
     }
+
+    /// A plain drag selects text where there is text; ⌥ with the left button, or the middle
+    /// button (the wheel pressed), always moves: those come to the box, never to the text.
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        let hit = super.hitTest(point)
+        guard hit != nil, let e = NSApp.currentEvent else { return hit }
+        if e.type == .otherMouseDown || (e.type == .leftMouseDown && e.modifierFlags.contains(.option)) { return self }
+        return hit
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if let flags { NSEvent.removeMonitor(flags); self.flags = nil }
+        // ⌥ pressed or let go over text: the hand or the text cursor at once
+        if window != nil {
+            flags = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { [weak self] e in
+                self?.refreshCursor()
+                return e
+            }
+        }
+    }
+    private var flags: Any?
+
+    override func otherMouseDown(with event: NSEvent) { dragFrom = event.locationInWindow; setHand() }
+    override func otherMouseDragged(with event: NSEvent) { mouseDragged(with: event) }
+    override func otherMouseUp(with event: NSEvent) { mouseUp(with: event) }
 
     override func constrainBoundsRect(_ proposedBounds: NSRect) -> NSRect {
         var r = super.constrainBoundsRect(proposedBounds)
@@ -762,11 +792,12 @@ final class TextPages: @unchecked Sendable {
 
     @MainActor func view(_ index: Int) -> NSTextView {
         if let v = views[index] { return v }
-        let v = NSTextView(frame: Self.textRect, textContainer: containers[index])
+        // the whole page: a drag that starts in the margin selects too (⌥ or the middle button moves)
+        let v = NSTextView(frame: NSRect(origin: .zero, size: Self.paper), textContainer: containers[index])
         v.isEditable = false
         v.isSelectable = true
         v.drawsBackground = false
-        v.textContainerInset = .zero
+        v.textContainerInset = NSSize(width: Self.marginX, height: Self.marginY)
         v.isVerticallyResizable = false
         v.isHorizontallyResizable = false
         v.autoresizingMask = []

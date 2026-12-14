@@ -59,8 +59,16 @@ final class CommandBarView: FlippedView {
         }
         needsLayout = true
     }
-    private let sepLeft = Divider()
-    private let sepRight = Divider()
+    // Krenaktron fork: rows the owner arranges (CommandBarEdit.swift)
+    private(set) var rowViews: [CommandRowView] = []
+    /// Spacers by row and place (`r:i`), made as needed.
+    private var spacers: [String: BarSpacerView] = [:]
+    private var emptyCommands = BarSpacerView(.emptyCommands)
+    private let heightHandle = BarHeightHandle()
+    private var overlay: BarEditOverlay?
+    static let minRow: CGFloat = 30
+    static let maxRow: CGFloat = 96
+    private(set) var editing = false
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -68,10 +76,12 @@ final class CommandBarView: FlippedView {
         new.chevron = true
         sort.chevron = true
         view.chevron = true
-        [new, sepLeft, newFolder, cut, copy, paste, rename, share, delete, properties, terminal, hiddenItems, refresh,
-         undo, redo, selectAll, selectNone, invertSelection, extensions, dualPane, shelf, groups, filter, sort, view, sepRight, preview,
+        [new, newFolder, cut, copy, paste, rename, share, delete, properties, terminal, hiddenItems, refresh,
+         undo, redo, selectAll, selectNone, invertSelection, extensions, dualPane, shelf, groups, filter, sort, view, preview,
          copyPath, tags, gather, bulkRename, compress, scripts, extract, ungroup]
             .forEach(addSubview)
+        heightHandle.bar = self
+        addSubview(heightHandle)
     }
 
     @available(*, unavailable)
@@ -90,74 +100,218 @@ final class CommandBarView: FlippedView {
         }
     }
 
-    private func shows(_ b: AppSettings.ToolbarButton) -> Bool { AppSettings.showsButton(b) || (b == .new && trashMode) }
+    /// The bar's height: its rows and the line under them.
+    func preferredHeight(for width: CGFloat) -> CGFloat {
+        let (rows, _, _) = entries()
+        let reserve = editing ? BarEditOverlay.controls : 0
+        // + and − sit in the corner of the last line: only the last row keeps room for them
+        let lines = rows.indices.reduce(0) { $0 + CommandRowView.lineCount(rows[$1].map(\.width), width: width, reserve: $1 == rows.count - 1 ? reserve : 0) }
+        return CGFloat(max(lines, 1)) * AppSettings.commandBarRowHeightInUse + 1
+    }
+
+    /// The lines the rows take now (a row that wraps counts each of its lines).
+    var lineCount: Int {
+        let (rows, _, _) = entries()
+        let reserve = editing ? BarEditOverlay.controls : 0
+        return rows.indices.reduce(0) { $0 + CommandRowView.lineCount(rows[$1].map(\.width), width: bounds.width, reserve: $1 == rows.count - 1 ? reserve : 0) }
+    }
+
+    func button(_ id: String) -> IconButton? {
+        typealias T = AppSettings.ToolbarButton
+        switch T(rawValue: id) {
+        case .new: return new
+        case .newFolder: return newFolder
+        case .cut: return cut
+        case .copy: return copy
+        case .paste: return paste
+        case .rename: return rename
+        case .share: return share
+        case .delete: return delete
+        case .properties: return properties
+        case .terminal: return terminal
+        case .hidden: return hiddenItems
+        case .refresh: return refresh
+        case .undo: return undo
+        case .redo: return redo
+        case .selectAll: return selectAll
+        case .selectNone: return selectNone
+        case .invertSelection: return invertSelection
+        case .extensions: return extensions
+        case .dualPane: return dualPane
+        case .shelf: return shelf
+        case .filter: return filter
+        case .sort: return sort
+        case .view: return view
+        case .preview: return preview
+        case .copyPath: return copyPath
+        case .tags: return tags
+        case .gather: return gather
+        case .bulkRename: return bulkRename
+        case .compress: return compress
+        case .scripts: return scripts
+        case .extract: return extract
+        case .ungroup: return ungroup
+        case nil: return id == CommandBarModel.groups ? groups : nil
+        }
+    }
+
+    /// What each row shows, with its width at the bar's height; also the buttons placed and the
+    /// spacers in use.
+    private func entries() -> ([[CommandRowView.Entry]], Set<ObjectIdentifier>, Set<String>) {
+        var rows = AppSettings.commandBarRows
+        // the Trash's Empty button even when New was taken off the bar
+        if trashMode && !rows.joined().contains(AppSettings.ToolbarButton.new.rawValue) { rows[0].insert(AppSettings.ToolbarButton.new.rawValue, at: 0) }
+        let s = AppSettings.commandBarRowHeightInUse / Metrics.commandBarHeight
+        var placed = Set<ObjectIdentifier>()
+        var usedSpacers = Set<String>()
+        var out: [[CommandRowView.Entry]] = []
+        for (ri, row) in rows.enumerated() {
+            var list: [CommandRowView.Entry] = []
+            for (i, id) in row.enumerated() {
+                switch id {
+                case CommandBarModel.space, CommandBarModel.flex:
+                    let key = "\(ri):\(i):\(id)"
+                    let v = spacers[key] ?? BarSpacerView(id == CommandBarModel.space ? .fixed : .flexible)
+                    spacers[key] = v
+                    usedSpacers.insert(key)
+                    v.editing = editing
+                    v.scale = s
+                    let w: CGFloat = id == CommandBarModel.space ? (13 * s).rounded() : (editing ? 28 : 0)
+                    list.append(.init(id: id, index: i, view: v, width: w))
+                case CommandBarModel.custom:
+                    if custom.isEmpty {
+                        if editing { list.append(.init(id: id, index: i, view: emptyCommands, width: (36 * s).rounded())) }
+                    }
+                    for b in custom where !placed.contains(ObjectIdentifier(b)) {
+                        b.iconSize = (16 * s).rounded()
+                        placed.insert(ObjectIdentifier(b))
+                        list.append(.init(id: id, index: i, view: b, width: b.intrinsicContentSize.width))
+                    }
+                default:
+                    guard let b = button(id), !placed.contains(ObjectIdentifier(b)) else { continue }
+                    // the groups button only where the folder is shown in groups (always while editing)
+                    if b === groups && !showsGroups && !editing { continue }
+                    placed.insert(ObjectIdentifier(b))
+                    b.iconSize = (16 * s).rounded()
+                    let w = b.label == nil && !b.chevron ? (36 * s).rounded() : b.intrinsicContentSize.width
+                    list.append(.init(id: id, index: i, view: b, width: w))
+                }
+            }
+            out.append(list)
+        }
+        return (out, placed, usedSpacers)
+    }
 
     override func layout() {
         super.layout()
-        let h = bounds.height - 1
-        func place(_ v: NSView, _ x: CGFloat, _ w: CGFloat, _ height: CGFloat = 32) {
-            v.isHidden = false
-            v.frame = NSRect(x: x, y: (h - height) / 2, width: w, height: height)
+        let (rows, placed, usedSpacers) = entries()
+        let rh = AppSettings.commandBarRowHeightInUse
+        let bh = (32 * rh / Metrics.commandBarHeight).rounded()
+        while rowViews.count < rows.count {
+            let r = CommandRowView()
+            addSubview(r, positioned: .below, relativeTo: heightHandle)
+            rowViews.append(r)
         }
-        subviews.forEach { $0.isHidden = true }
-        typealias T = AppSettings.ToolbarButton
-        // px_2, gap_0p5; separators 1×20 with mx_1. The right group first: the left one
-        // gives up its last buttons where the bar is too narrow for both (a dual pane).
-        var r = bounds.width - 8
-        if shows(.preview) {
-            r -= 36
-            place(preview, r, 36)
-            r -= 2 + 4 + 1
-            place(sepRight, r, 1, 20)
-            r -= 4 + 2
+        while rowViews.count > rows.count { rowViews.removeLast().removeFromSuperview() }
+        let reserve = editing ? BarEditOverlay.controls : 0
+        var y: CGFloat = 0
+        var breaks: [CGFloat] = []
+        for (ri, list) in rows.enumerated() {
+            let rv = rowViews[ri]
+            let tail = ri == rows.count - 1 ? reserve : 0
+            let n = CommandRowView.lineCount(list.map(\.width), width: bounds.width, reserve: tail)
+            for k in 0..<n where y + CGFloat(k) * rh > 0 { breaks.append(y + CGFloat(k) * rh) }
+            rv.frame = NSRect(x: 0, y: y, width: bounds.width, height: CGFloat(n) * rh)
+            y += CGFloat(n) * rh
+            rv.reserve = tail
+            rv.arrange(list, buttonHeight: bh, lineHeight: rh)
         }
-        for (k, b) in [(T.view, view), (.sort, sort)] where shows(k) {
-            let w = b.intrinsicContentSize.width
-            r -= w
-            place(b, r, w)
-            r -= 2
+        if breaks != lineBreaks { lineBreaks = breaks; needsDisplay = true }
+        // the line under the bar moves with its height (the card lays the bar out again)
+        if abs((y + 1) - bounds.height) > 0.5 { superview?.needsLayout = true }
+        // what the rows do not hold: out of sight
+        for b in [new, newFolder, cut, copy, paste, rename, share, delete, properties, terminal, hiddenItems, refresh, undo, redo,
+                  selectAll, selectNone, invertSelection, extensions, dualPane, shelf, groups, filter, sort, view, preview,
+                  copyPath, tags, gather, bulkRename, compress, scripts, extract, ungroup] + custom where !placed.contains(ObjectIdentifier(b)) {
+            b.isHidden = true
         }
-        if shows(.filter) {
-            r -= 36
-            place(filter, r, 36)
+        if !(editing && custom.isEmpty && AppSettings.commandBarRows.joined().contains(CommandBarModel.custom)) { emptyCommands.isHidden = true }
+        for (k, v) in spacers where !usedSpacers.contains(k) {
+            v.removeFromSuperview()
+            spacers[k] = nil
         }
-        if showsGroups {
-            r -= 36 + 2
-            place(groups, r, 36)
-        }
-        var x: CGFloat = 8
-        if shows(.new) {
-            place(new, x, new.intrinsicContentSize.width)
-            x += new.frame.width + 2 + 4
-            place(sepLeft, x, 1, 20)
-            x += 1 + 4 + 2
-        }
-        let left: [(T, IconButton)] = [
-            (.newFolder, newFolder), (.cut, cut), (.copy, copy), (.paste, paste), (.rename, rename), (.copyPath, copyPath), (.tags, tags),
-            (.gather, gather), (.bulkRename, bulkRename), (.compress, compress), (.extract, extract), (.ungroup, ungroup), (.scripts, scripts), (.share, share), (.delete, delete),
-            (.properties, properties), (.terminal, terminal), (.hidden, hiddenItems), (.refresh, refresh),
-            (.undo, undo), (.redo, redo), (.selectAll, selectAll), (.selectNone, selectNone), (.invertSelection, invertSelection),
-            (.extensions, extensions), (.dualPane, dualPane), (.shelf, shelf),
-        ]
-        for (k, b) in left where shows(k) {
-            guard x + 36 <= r - 8 else { break }
-            place(b, x, 36)
-            x += 36 + 2
-        }
-        for b in custom {
-            let w = b.intrinsicContentSize.width
-            guard x + w <= r - 8 else { break }
-            place(b, x, w)
-            x += w + 2
+        heightHandle.frame = NSRect(x: 0, y: bounds.height - 6, width: bounds.width, height: 6)
+        heightHandle.editing = editing
+        if let overlay {
+            overlay.frame = NSRect(x: 0, y: 0, width: bounds.width, height: bounds.height - 6)
+            overlay.needsDisplay = true
         }
     }
 
+    /// Where one line of the bar ends and the next begins (rows, and the lines a row wraps to).
+    private var lineBreaks: [CGFloat] = []
+
     override func draw(_ dirtyRect: NSRect) {
-        Palette.of(self).divider.setFill()
+        let p = Palette.of(self)
+        p.divider.setFill()
         NSRect(x: 0, y: bounds.height - 1, width: bounds.width, height: 1).fill()
+        // a quiet line between the bar's lines, short of its ends
+        for y in lineBreaks { NSRect(x: 8, y: y, width: bounds.width - 16, height: 1).fill() }
     }
 
     override func viewDidChangeEffectiveAppearance() { needsDisplay = true }
+
+    // MARK: editing
+
+    /// The bar's own menu (a right click on it or on any of its buttons).
+    override func menu(for event: NSEvent) -> NSMenu? {
+        let b = MenuBuilder()
+        if editing {
+            b.add(String(localized: "Done"), "check") { [weak self] in self?.endEditing() }
+        } else {
+            b.add(String(localized: "Customize the command bar…"), "pencil") { [weak self] in self?.beginEditing() }
+        }
+        b.add(String(localized: "Default"), "rotate-ccw") {
+            AppSettings.commandBarRows = CommandBarModel.factoryRows
+            AppSettings.commandBarRowHeight = 0
+        }
+        b.separator()
+        b.add(String(localized: "Hide the command bar"), "panel-top-close") { [weak self] in
+            CommandBarModel.confirmHide(in: self?.window) { self?.endEditing() }
+        }
+        return b.done(barItem: false)
+    }
+
+    func beginEditing() {
+        guard !editing else { return BarPalette.show(for: self) }
+        editing = true
+        let o = BarEditOverlay()
+        o.bar = self
+        addSubview(o, positioned: .above, relativeTo: nil)
+        overlay = o
+        needsLayout = true
+        BarPalette.show(for: self)
+    }
+
+    func endEditing(closePalette: Bool = true) {
+        guard editing else { return }
+        editing = false
+        overlay?.removeFromSuperview()
+        overlay = nil
+        if closePalette, BarPalette.shared?.bar === self { BarPalette.close() }
+        needsLayout = true
+    }
+
+    /// The picture of a part of the bar without the edit marks (an item being dragged).
+    func snapshot(of rect: NSRect) -> NSImage? {
+        overlay?.isHidden = true
+        defer { overlay?.isHidden = false }
+        guard let rep = bitmapImageRepForCachingDisplay(in: rect) else { return nil }
+        cacheDisplay(in: rect, to: rep)
+        let image = NSImage(size: rect.size)
+        image.addRepresentation(rep)
+        return image
+    }
 }
 
 // MARK: - columns

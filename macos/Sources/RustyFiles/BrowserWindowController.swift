@@ -298,6 +298,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
         wire()
         NotificationCenter.default.addObserver(self, selector: #selector(settingsChanged(_:)), name: .rfSettingsChanged, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(foldersChanged(_:)), name: .rfFoldersChanged, object: nil)
+        // Krenaktron fork: Settings › Appearance › Customize the command bar (or Extras)
+        NotificationCenter.default.addObserver(self, selector: #selector(customizeCommandBar(_:)), name: .rfCustomizeCommandBar, object: nil)
 
         tabs = [BrowserTab(url: url)]
         tab.selection = name.map { [$0] } ?? []
@@ -1621,6 +1623,16 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
     }
 
     // MARK: actions (menus, buttons, keys)
+
+    /// Leaves the Settings page (the bar is not shown over a page) and edits the bar of the
+    /// pane in use.
+    @objc private func customizeCommandBar(_ note: Notification) {
+        guard let w = note.object as? NSWindow, w === window else { return }
+        if tab.isSettings {
+            if tab.back.isEmpty { navigate(to: FileManager.default.homeDirectoryForCurrentUser) } else { goBack(nil) }
+        }
+        DispatchQueue.main.async { [weak self] in self?.list.commandBar.beginEditing() }
+    }
 
     @objc func goBack(_ sender: Any?) {
         guard let url = tab.back.popLast() else { return }

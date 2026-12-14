@@ -610,10 +610,11 @@ final class SidebarListView: HoverView {
                 if let to = pinTarget, to == i, let from = pinPress?.index, from != to {
                     p.accent.setFill()
                     NSRect(x: r.minX + 4, y: r.midY - 1, width: r.width - 8, height: 2).fill()
-                } else if hot == i {
-                    // only seen under the pointer, so it can be grabbed and right-clicked
-                    p.divider.setFill()
-                    NSRect(x: r.minX + 8, y: r.midY, width: r.width - 16, height: 1).fill()
+                } else {
+                    // always seen, quietly (the owner's request: spacers organise when they show);
+                    // a little stronger under the pointer, where it can be grabbed and right-clicked
+                    (hot == i ? p.border : p.divider).setFill()
+                    NSRect(x: r.minX + 12, y: r.midY.rounded(.down), width: r.width - 24, height: 1).fill()
                 }
                 continue
             }

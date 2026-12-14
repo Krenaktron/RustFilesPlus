@@ -204,8 +204,12 @@ final class IconButton: HoverView {
 
     override var frame: NSRect { didSet { lens?.frame = frame } }
 
+    /// Krenaktron fork: the command bar while it is edited: no hover, no glass (the edit layer
+    /// above takes the mouse).
+    var quiet = false { didSet { if quiet != oldValue { needsDisplay = true; updateLens() } } }
+
     private func updateLens() {
-        guard hovered, isEnabled, !isOn, AppSettings.isGlass, let superview else {
+        guard hovered, isEnabled, !isOn, !quiet, AppSettings.isGlass, let superview else {
             lens?.removeFromSuperview()
             lens = nil
             return
@@ -235,7 +239,7 @@ final class IconButton: HoverView {
                 Draw.roundedRect(box, radius: Metrics.radiusSmall, fill: p.pressed)
             } else if isOn {
                 Draw.roundedRect(box, radius: Metrics.radiusSmall, fill: p.selection)
-            } else if hovered && !AppSettings.isGlass {
+            } else if hovered && !quiet && !AppSettings.isGlass {
                 Draw.roundedRect(box, radius: Metrics.radiusSmall, fill: p.hover)
             }
             // on glass, hover is the lens under the button (`updateLens`)

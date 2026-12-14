@@ -56,8 +56,14 @@ struct MenuBuilder {
         if let last = menu.items.last, !last.isSeparatorItem { menu.addItem(.separator()) }
     }
 
-    func done() -> NSMenu {
+    /// Krenaktron fork: while the command bar is hidden every right-click menu ends with
+    /// Show the command bar, so it can come back from anywhere (`barItem: false` leaves it out).
+    func done(barItem: Bool = true) -> NSMenu {
         while menu.items.last?.isSeparatorItem == true { menu.removeItem(at: menu.items.count - 1) }
+        if barItem && !AppSettings.showCommandBar && !menu.items.isEmpty {
+            menu.addItem(.separator())
+            add(String(localized: "Show the command bar"), "panel-top-open") { AppSettings.showCommandBar = true }
+        }
         return menu
     }
 
