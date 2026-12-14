@@ -1,6 +1,6 @@
 # What RustFilesPlus adds to rustyfiles
 
-RustFilesPlus 1.0.1 is based on **rustyfiles 1.2.1** (commit `0b490c3`, 2026-12-13) by Özer Güzel
+RustFilesPlus 1.0.2 is based on **rustyfiles 1.2.1** (commit `0b490c3`, 2026-12-13) by Özer Güzel
 (gelenmedya), MIT. Everything below is new in RustFilesPlus; everything else is rustyfiles.
 Code written for the fork is marked with the comment `Krenaktron fork`.
 
@@ -111,7 +111,11 @@ section moves with its items), and menus on the "Pinned" title, each section, sp
 
 - **Name truncation** in every view and in the sidebar: at the end, in the middle, or **keeping the
   extension** (default), with a minimum number of characters kept before the "…".
-- **Finder tag colours** in every view (Details, Tiles, Cards, List, Columns), updated at once.
+- **Finder tag colours** in every view (Details, Tiles, Cards, List, Columns), updated at once, also in
+  lists gathered from many folders (a tag's page in the sidebar, search results).
+- **Preview pane: the picture's height.** A handle under the picture drags its height (portrait
+  pictures get more room); a double click makes the picture as large as the pane's width allows, and
+  a second one goes back to the usual height. Kept between sessions.
 - **Kind column**: a file without a real extension shows "-".
 - **Column view**: a drag handle the full height of each divider; Option drags all; double-click fits
   the longest name (Option: all).
@@ -150,6 +154,7 @@ Where each addition lives, for anyone looking for it.
 | **Extras** (new, after Go) | Name Truncation (at the end, in the middle, keeping the extension; "Keep at least N characters"), Show Tag Colors, System Access…, Install NTFS Reading Service…, Read NTFS Disks Again, Remove NTFS Reading Service…, Uninstall RustFilesPlus… |
 | **Help** | RustFilesPlus Guide, What RustFilesPlus Adds, RustFilesPlus Releases (opens the releases page; nothing is downloaded by itself) |
 | **Right-click** on files and on the folder background | Scripts (the tree of the scripts folder), Ungroup folder, and the colours, sections and spacers of Pinned |
+| **Preview pane** | A handle under the picture: drag for its height, double-click to fit the pane's width |
 | **Pinned** in the sidebar | Menus on the "Pinned" title, on each section, spacer and item: name in the sidebar, colour, spacing, collapse, unpin |
 | **App menu** | About, Hide and Quit say RustFilesPlus |
 

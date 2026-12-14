@@ -6,7 +6,24 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 
 ## Unreleased
 
-Based on rustyfiles 1.2.1 (`0b490c3`).
+Nothing yet.
+
+## 1.0.2 (2026-12-13)
+
+Based on rustyfiles 1.2.1 (`0b490c3`) by Özer Güzel. Three fixes in the app, all to code this fork
+added, and one addition to the preview pane; the rest is about building and documenting.
+
+### Added
+- **Preview pane: the picture's height can be changed.** A handle under the picture (a short grip;
+  the accent line while the pointer is on it) drags the picture taller or shorter, from 120 to 3000
+  points, so portrait pictures get room. A double click makes the picture as large as the pane's
+  width allows (its height from the picture's own proportions, EXIF rotation and videos included);
+  a second double click goes back to the usual 232. Kept in `previewPictureHeight` (so it goes with
+  Settings › Export). The handle's tooltip is in all 48 languages. Where: the preview pane, at the
+  side of the list (`PreviewPane.swift`, `PreviewHeightHandle`). Tried with a 700 × 1600 picture
+  (a mouse connected, so the pane's scroll bar takes room): double click filled the pane's width
+  with the picture's proportion, the same height whether the scroll bar was there or not; a second
+  double click went back to 232; dragging up made it shorter; a 1600 × 700 picture filled the width too.
 
 ### Fixed
 - **Columns and Details: the arrows no longer lose the selection.** After → (into a folder), ← (back
@@ -23,6 +40,13 @@ Based on rustyfiles 1.2.1 (`0b490c3`).
   its word. Now, like Finder, a tag stored without a colour takes the colour its name has on this
   Mac (`TagColors.read`). Tried on the Desktop: those files show three overlapping dots (Finder's
   limit, kept here).
+- **Tag colours on a tag's page and in search results.** Opening a tag in the sidebar (Roxo, for
+  instance) showed its files without any dot in Tiles, Cards and List, and without colours in the
+  Tags column. Cause: the colours were read from the folder shown, and a list gathered from many
+  folders has none. Now each item of such a list is read by its full path (up to 20,000 of them,
+  off the main thread). Tried on the Roxo page with files from two folders, pictures and videos
+  among them: the dots show in Details (and its Tags column), Tiles, Cards, List and Columns; in a
+  plain folder, the same five views were checked again.
 - **Only one RustFilesPlus in Spotlight and Launchpad.** `macos/install.sh` deletes the copy that
   `build.sh` leaves in `macos/build/` once the app is installed in /Applications (the DMG holds the
   same app). With `--dmg-only` the copy is kept. Tried: Spotlight lists only /Applications/RustFilesPlus.app.
@@ -43,7 +67,10 @@ Based on rustyfiles 1.2.1 (`0b490c3`).
 
 ### Not tried
 - The arrows were tried in Columns only; Details shares the same code (its tag dots and Tags column were checked).
-- No new version was published yet for these items.
+- Tag colours in the instant search and in smart folders: they use the same path as the tag pages
+  and search results, but were not opened for this version.
+- The preview's handle with the pane under the list (Appearance › Preview pane position): there the
+  picture keeps its square, and the handle is hidden.
 
 ## 1.0.1 (2026-12-13)
 
