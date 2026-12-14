@@ -7,6 +7,8 @@
 //!
 //! `rf-mft-helper --serve <uid>`: listens on [`rf_mac::ntfsindex::SOCKET`], owned by that account and closed to every other one.
 //! A request is one line, "MFT /dev/rdisk4s2"; the answer is "OK sector record total" and the table's bytes, or "ERR why".
+//! Krenaktron fork: or "TOUCH /dev/rdisk4s2" (Settings › Disks keeps the disk awake): one block of the MFT is read and thrown
+//! away, and the answer is "OK" or "ERR why"; no byte of the disk is sent.
 
 use std::io::{BufRead, BufReader, BufWriter, Read, Write};
 use std::os::unix::fs::PermissionsExt;
@@ -29,7 +31,9 @@ fn serve_one(stream: UnixStream) {
         return;
     }
     let mut out = BufWriter::with_capacity(4 << 20, &stream);
-    let device = line.trim_end().strip_prefix("MFT ").unwrap_or("");
+    let line = line.trim_end();
+    let touch = line.starts_with("TOUCH ");
+    let device = line.strip_prefix("MFT ").or_else(|| line.strip_prefix("TOUCH ")).unwrap_or("");
     if !is_partition(device) {
         let _ = writeln!(out, "ERR not a disk partition: {device}");
         return;
@@ -42,6 +46,16 @@ fn serve_one(stream: UnixStream) {
             return;
         }
     };
+    if touch {
+        // a block picked by the clock: a different one each time
+        let pick = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos() as u64 / 997).unwrap_or(0);
+        let _ = match rf_mac::mft::touch_mft(&dev, pick) {
+            Ok(()) => writeln!(out, "OK"),
+            Err(e) => writeln!(out, "ERR {device}: {e}"),
+        };
+        let _ = out.flush();
+        return;
+    }
     if let Err(e) = rf_mac::mft::stream_mft(&dev, &mut out, &AtomicBool::new(false)) {
         // before the "OK" line the app reads this; after it, the stream ends short and the app reports it
         let _ = writeln!(out, "ERR {device}: {e}");

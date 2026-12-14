@@ -1,7 +1,9 @@
 {
+"Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.": "Время от времени читает небольшой кусочек каждого диска, включённого ниже, чтобы он не засыпал: на дисках NTFS блок таблицы файлов (MFT) через службу чтения, иначе кусочек файла. Только чтение: ничего не записывается.",
+"from the MFT, through the service": "из MFT, через службу",
+"from a file": "из файла",
 "Keep disks awake": "Не давать дискам засыпать",
 "Keep Disks Awake": "Не Давать Дискам Засыпать",
-"Reads a small piece of a file on each disk turned on below, from time to time, so it does not go to sleep. Only reads: nothing is written.": "Время от времени читает небольшой кусочек файла на каждом диске, включённом ниже, чтобы он не засыпал. Только чтение: ничего не записывается.",
 "Read every": "Читать каждые",
 "Shorter than the time the disk takes to sleep (often 5 to 10 minutes).": "Меньше, чем время, через которое диск засыпает (часто 5–10 минут).",
 "No other disk connected": "Других дисков не подключено",

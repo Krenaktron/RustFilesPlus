@@ -595,6 +595,48 @@ pub fn stream_mft(dev: &std::fs::File, out: &mut impl std::io::Write, cancel: &s
     Ok(head)
 }
 
+/// Krenaktron fork: keeps a disk awake (Settings › Disks). Reads one block of 4096 bytes of the MFT of the NTFS volume on `dev`
+/// (a raw device opened for reading), at the block `pick` falls on (any number: it is reduced to one of the table's blocks), and
+/// throws it away. A raw device has no cache, so the read always reaches the disk; a different block each time keeps the disk's own
+/// cache from answering. Nothing is written, and nothing read leaves the service.
+pub fn touch_mft(dev: &std::fs::File, pick: u64) -> std::io::Result<()> {
+    use std::io::{Error, ErrorKind};
+    use std::os::unix::fs::FileExt;
+    let mut boot = vec![0u8; 4096];
+    dev.read_exact_at(&mut boot, 0)?;
+    let b = Boot::parse(&boot).ok_or_else(|| Error::new(ErrorKind::InvalidData, "not an NTFS volume"))?;
+    let rs = b.record_size as usize;
+    let mut first = vec![0u8; rs.div_ceil(4096) * 4096];
+    let start = b.mft_lcn * b.bytes_per_cluster as u64;
+    dev.read_exact_at(&mut first, start)?;
+    let mut rec0 = first[..rs].to_vec();
+    let pieces = if fixup(&mut rec0, b.bytes_per_sector as usize) { data_runs(&rec0).unwrap_or_default() } else { Vec::new() };
+    let at = touch_place(&pieces, b.bytes_per_cluster as u64, pick).unwrap_or(start);
+    let mut block = vec![0u8; 4096];
+    dev.read_exact_at(&mut block, at)?;
+    Ok(())
+}
+
+/// Where on the disk the block `pick` of the MFT is: its pieces (`(first cluster, clusters)`, a sparse piece has no cluster) are
+/// cut into blocks of 4096 bytes and `pick` is reduced to one of them. `None` when no piece holds a whole block.
+pub fn touch_place(pieces: &[(Option<u64>, u64)], cluster: u64, pick: u64) -> Option<u64> {
+    let blocks = |count: u64| count.saturating_mul(cluster) / 4096;
+    let total: u64 = pieces.iter().filter(|p| p.0.is_some()).map(|p| blocks(p.1)).sum();
+    if total == 0 {
+        return None;
+    }
+    let mut n = pick % total;
+    for &(first, count) in pieces {
+        let Some(first) = first else { continue };
+        let here = blocks(count);
+        if n < here {
+            return Some(first * cluster + n * 4096);
+        }
+        n -= here;
+    }
+    None
+}
+
 /// Reads the [`StreamHead`] line the reading service sends first ("OK …", or "ERR why").
 pub fn read_head(input: &mut impl std::io::Read) -> std::io::Result<StreamHead> {
     use std::io::{Error, ErrorKind};
@@ -783,6 +825,21 @@ pub(crate) mod tests {
         );
         b[3] = b'F';
         assert_eq!(Boot::parse(&b), None, "another file system");
+    }
+
+    #[test]
+    fn a_touch_falls_on_a_block_of_the_table() {
+        // two pieces of 4 clusters of 4096 bytes, a sparse one between them: 8 blocks in all
+        let pieces = [(Some(100), 4), (None, 9), (Some(500), 4)];
+        assert_eq!(touch_place(&pieces, 4096, 0), Some(100 * 4096));
+        assert_eq!(touch_place(&pieces, 4096, 3), Some(103 * 4096));
+        assert_eq!(touch_place(&pieces, 4096, 4), Some(500 * 4096));
+        assert_eq!(touch_place(&pieces, 4096, 8 + 5), Some(501 * 4096));
+        // clusters of 512 bytes: 8 of them make a block
+        assert_eq!(touch_place(&[(Some(16), 16)], 512, 1), Some(16 * 512 + 4096));
+        // nothing that holds a whole block
+        assert_eq!(touch_place(&[(Some(16), 3)], 512, 7), None);
+        assert_eq!(touch_place(&[(None, 10)], 4096, 7), None);
     }
 
     #[test]

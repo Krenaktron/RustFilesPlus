@@ -1,7 +1,9 @@
 {
+"Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.": "დროდადრო კითხულობს ქვემოთ ჩართული თითოეული დისკის პატარა ნაწილს, რომ არ ჩაეძინოს: NTFS დისკებზე ფაილების ცხრილის (MFT) ერთ ბლოკს წაკითხვის სერვისით, სხვა შემთხვევაში ფაილის ნაწილს. მხოლოდ კითხულობს: არაფერი იწერება.",
+"from the MFT, through the service": "MFT-დან, სერვისით",
+"from a file": "ფაილიდან",
 "Keep disks awake": "დისკების ფხიზლად შენარჩუნება",
 "Keep Disks Awake": "დისკების ფხიზლად შენარჩუნება",
-"Reads a small piece of a file on each disk turned on below, from time to time, so it does not go to sleep. Only reads: nothing is written.": "დროდადრო კითხულობს ფაილის პატარა ნაწილს ქვემოთ ჩართულ თითოეულ დისკზე, რომ არ ჩაეძინოს. მხოლოდ კითხულობს: არაფერი იწერება.",
 "Read every": "წაკითხვა ყოველ",
 "Shorter than the time the disk takes to sleep (often 5 to 10 minutes).": "იმაზე ნაკლები, რაც დისკს ჩაძინებისთვის სჭირდება (ხშირად 5–10 წუთი).",
 "No other disk connected": "სხვა დისკი არ არის მიერთებული",

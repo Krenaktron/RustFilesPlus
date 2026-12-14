@@ -1,7 +1,9 @@
 {
+"Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.": "Leest af en toe een klein stukje van elke schijf die hieronder aan staat, zodat die niet in slaap valt: op NTFS-schijven een blok van de bestandstabel (MFT) via de leesdienst, anders een stukje van een bestand. Alleen lezen: er wordt niets geschreven.",
+"from the MFT, through the service": "uit de MFT, via de dienst",
+"from a file": "uit een bestand",
 "Keep disks awake": "Schijven wakker houden",
 "Keep Disks Awake": "Schijven Wakker Houden",
-"Reads a small piece of a file on each disk turned on below, from time to time, so it does not go to sleep. Only reads: nothing is written.": "Leest af en toe een klein stukje van een bestand op elke schijf die hieronder aan staat, zodat die niet in slaap valt. Alleen lezen: er wordt niets geschreven.",
 "Read every": "Lezen elke",
 "Shorter than the time the disk takes to sleep (often 5 to 10 minutes).": "Korter dan de tijd waarna de schijf in slaap valt (vaak 5 tot 10 minuten).",
 "No other disk connected": "Geen andere schijf aangesloten",

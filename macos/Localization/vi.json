@@ -1,7 +1,9 @@
 {
+"Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.": "Thỉnh thoảng đọc một phần nhỏ của mỗi ổ đĩa được bật bên dưới để ổ không ngủ: trên ổ NTFS là một khối của bảng tệp (MFT) qua dịch vụ đọc, nếu không thì một phần của một tệp. Chỉ đọc: không ghi gì cả.",
+"from the MFT, through the service": "từ MFT, qua dịch vụ",
+"from a file": "từ một tệp",
 "Keep disks awake": "Giữ ổ đĩa luôn thức",
 "Keep Disks Awake": "Giữ Ổ Đĩa Luôn Thức",
-"Reads a small piece of a file on each disk turned on below, from time to time, so it does not go to sleep. Only reads: nothing is written.": "Thỉnh thoảng đọc một phần nhỏ của một tệp trên mỗi ổ đĩa được bật bên dưới để ổ không ngủ. Chỉ đọc: không ghi gì cả.",
 "Read every": "Đọc mỗi",
 "Shorter than the time the disk takes to sleep (often 5 to 10 minutes).": "Ngắn hơn thời gian ổ đĩa cần để ngủ (thường từ 5 đến 10 phút).",
 "No other disk connected": "Không có ổ đĩa nào khác được kết nối",

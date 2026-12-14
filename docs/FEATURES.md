@@ -123,10 +123,18 @@ this on, the app reads a small piece (4 KB) of a file on each disk you turn on i
 connected disk is listed (the startup disk is not); one chosen earlier and not connected stays in
 the list as "Not connected".
 
-**It only reads, nothing is written**: the read is made with the cache turned off for that file, at
-a random place of a big file (8 MB or more, found once per disk), so it really reaches the disk. The
-Mac itself still sleeps when idle. Measured with `iostat` on two USB disks: one 16 KB read on each
-disk at each interval.
+**It only reads, nothing is written**, and the read really reaches the disk:
+
+- **NTFS disks, with the reading service installed:** the service reads one block of 4 KB of the
+  disk's MFT, at a different place each time, straight from the raw device (which has no cache), and
+  throws it away; it answers only "OK". It needs no file on the disk and no permission of the app.
+  Measured with `iostat`: three reads of 4 KB on each disk at each interval (the boot sector, the
+  MFT's first record and the block).
+- **Other disks, or without the service:** a piece of 4 KB of a big file (8 MB or more, found once
+  per disk), with the Mac's cache turned off for that file, at a random place.
+
+Each disk's line says when it was last read and how ("from the MFT, through the service" or "from a
+file"). The Mac itself still sleeps when idle.
 
 ## Pinned, with sections
 

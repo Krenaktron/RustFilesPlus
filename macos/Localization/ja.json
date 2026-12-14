@@ -1,7 +1,9 @@
 {
+"Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.": "下でオンにした各ディスクの小さな一部をときどき読み込み、スリープしないようにします。NTFS ディスクでは読み取りサービスを通じてファイルテーブル（MFT）の 1 ブロックを、それ以外ではファイルの一部を読み込みます。読み込みのみで、何も書き込みません。",
+"from the MFT, through the service": "MFT から（サービス経由）",
+"from a file": "ファイルから",
 "Keep disks awake": "ディスクをスリープさせない",
 "Keep Disks Awake": "ディスクをスリープさせない",
-"Reads a small piece of a file on each disk turned on below, from time to time, so it does not go to sleep. Only reads: nothing is written.": "下でオンにした各ディスクで、ときどきファイルの小さな一部を読み込み、スリープしないようにします。読み込みのみで、何も書き込みません。",
 "Read every": "読み込み間隔",
 "Shorter than the time the disk takes to sleep (often 5 to 10 minutes).": "ディスクがスリープするまでの時間より短く（多くは5〜10分）。",
 "No other disk connected": "ほかに接続されているディスクはありません",

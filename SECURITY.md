@@ -29,7 +29,9 @@ What comes from rustyfiles itself (outside what RustFilesPlus adds) belongs to r
 
 **The reading service** (`rf-mft-helper`, a LaunchDaemon installed once with your password):
 
-- takes requests of one line: `MFT /dev/rdiskNsM`;
+- takes requests of one line: `MFT /dev/rdiskNsM` (send the MFT, for the instant search) or
+  `TOUCH /dev/rdiskNsM` (read one 4 KB block of the MFT and throw it away, to keep the disk awake;
+  it answers only `OK` or the error, and sends no byte of the disk);
 - accepts **only disk partitions** (`/dev/rdisk` + digits + `s` + digits): not a whole disk, not a
   file, not a path with anything after it (tested in `rf-mft-helper.rs`);
 - opens the device **for reading only**, checks the **NTFS signature** in the boot sector, and sends

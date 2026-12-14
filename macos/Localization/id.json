@@ -1,7 +1,9 @@
 {
+"Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.": "Sesekali membaca sepotong kecil setiap disk yang diaktifkan di bawah, agar tidak tidur: di disk NTFS satu blok tabel file (MFT) melalui layanan pembacaan, jika tidak sepotong sebuah file. Hanya membaca: tidak ada yang ditulis.",
+"from the MFT, through the service": "dari MFT, melalui layanan",
+"from a file": "dari sebuah file",
 "Keep disks awake": "Jaga disk tetap aktif",
 "Keep Disks Awake": "Jaga Disk Tetap Aktif",
-"Reads a small piece of a file on each disk turned on below, from time to time, so it does not go to sleep. Only reads: nothing is written.": "Sesekali membaca sepotong kecil sebuah file di setiap disk yang diaktifkan di bawah, agar tidak tidur. Hanya membaca: tidak ada yang ditulis.",
 "Read every": "Baca setiap",
 "Shorter than the time the disk takes to sleep (often 5 to 10 minutes).": "Lebih singkat dari waktu yang dibutuhkan disk untuk tidur (sering 5 sampai 10 menit).",
 "No other disk connected": "Tidak ada disk lain yang terhubung",

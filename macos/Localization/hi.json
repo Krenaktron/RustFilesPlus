@@ -1,7 +1,9 @@
 {
+"Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.": "नीचे चालू की गई हर डिस्क का समय-समय पर एक छोटा हिस्सा पढ़ता है, ताकि वह सो न जाए: NTFS डिस्क पर रीडिंग सेवा के ज़रिए फ़ाइल तालिका (MFT) का एक ब्लॉक, वरना किसी फ़ाइल का एक हिस्सा। सिर्फ़ पढ़ता है: कुछ भी लिखा नहीं जाता।",
+"from the MFT, through the service": "MFT से, सेवा के ज़रिए",
+"from a file": "किसी फ़ाइल से",
 "Keep disks awake": "डिस्क को जगाए रखें",
 "Keep Disks Awake": "डिस्क को जगाए रखें",
-"Reads a small piece of a file on each disk turned on below, from time to time, so it does not go to sleep. Only reads: nothing is written.": "नीचे चालू की गई हर डिस्क पर समय-समय पर किसी फ़ाइल का एक छोटा हिस्सा पढ़ता है, ताकि वह सो न जाए। सिर्फ़ पढ़ता है: कुछ भी लिखा नहीं जाता।",
 "Read every": "हर इतने में पढ़ें",
 "Shorter than the time the disk takes to sleep (often 5 to 10 minutes).": "डिस्क के सोने में लगने वाले समय से कम (अक्सर 5 से 10 मिनट)।",
 "No other disk connected": "कोई और डिस्क कनेक्ट नहीं है",

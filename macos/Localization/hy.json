@@ -1,7 +1,9 @@
 {
+"Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.": "Ժամանակ առ ժամանակ կարդում է ներքևում միացված յուրաքանչյուր սկավառակի մի փոքր կտոր, որպեսզի այն չքնի. NTFS սկավառակներում՝ ֆայլերի աղյուսակի (MFT) մի բլոկ ընթերցման ծառայության միջոցով, այլապես՝ ֆայլի մի կտոր։ Միայն կարդում է. ոչինչ չի գրվում։",
+"from the MFT, through the service": "MFT-ից, ծառայության միջոցով",
+"from a file": "ֆայլից",
 "Keep disks awake": "Սկավառակները արթուն պահել",
 "Keep Disks Awake": "Սկավառակները Արթուն Պահել",
-"Reads a small piece of a file on each disk turned on below, from time to time, so it does not go to sleep. Only reads: nothing is written.": "Ժամանակ առ ժամանակ կարդում է ֆայլի մի փոքր կտոր ներքևում միացված յուրաքանչյուր սկավառակի վրա, որպեսզի այն չքնի։ Միայն կարդում է. ոչինչ չի գրվում։",
 "Read every": "Կարդալ յուրաքանչյուր",
 "Shorter than the time the disk takes to sleep (often 5 to 10 minutes).": "Ավելի կարճ, քան սկավառակի քնելու ժամանակը (հաճախ 5–10 րոպե)։",
 "No other disk connected": "Այլ սկավառակ միացված չէ",

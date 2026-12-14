@@ -1,7 +1,9 @@
 {
+"Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.": "Leser innimellom en liten bit av hver disk som er slått på nedenfor, så den ikke går i dvale: på NTFS-disker en blokk av filtabellen (MFT) via lesetjenesten, ellers en bit av en fil. Bare lesing: ingenting skrives.",
+"from the MFT, through the service": "fra MFT-en, via tjenesten",
+"from a file": "fra en fil",
 "Keep disks awake": "Hold disker våkne",
 "Keep Disks Awake": "Hold Disker Våkne",
-"Reads a small piece of a file on each disk turned on below, from time to time, so it does not go to sleep. Only reads: nothing is written.": "Leser innimellom en liten bit av en fil på hver disk som er slått på nedenfor, så den ikke går i dvale. Bare lesing: ingenting skrives.",
 "Read every": "Les hvert",
 "Shorter than the time the disk takes to sleep (often 5 to 10 minutes).": "Kortere enn tiden disken bruker på å gå i dvale (ofte 5 til 10 minutter).",
 "No other disk connected": "Ingen annen disk tilkoblet",

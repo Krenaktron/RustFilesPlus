@@ -1,7 +1,9 @@
 {
+"Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.": "Paminsan-minsang binabasa ang maliit na bahagi ng bawat disk na naka-on sa ibaba, para hindi ito makatulog: sa mga NTFS disk, isang block ng file table (MFT) sa pamamagitan ng reading service, kung hindi, bahagi ng isang file. Pagbasa lang: walang isinusulat.",
+"from the MFT, through the service": "mula sa MFT, sa pamamagitan ng service",
+"from a file": "mula sa isang file",
 "Keep disks awake": "Panatilihing gising ang mga disk",
 "Keep Disks Awake": "Panatilihing Gising ang mga Disk",
-"Reads a small piece of a file on each disk turned on below, from time to time, so it does not go to sleep. Only reads: nothing is written.": "Paminsan-minsang binabasa ang maliit na bahagi ng isang file sa bawat disk na naka-on sa ibaba, para hindi ito makatulog. Pagbasa lang: walang isinusulat.",
 "Read every": "Basahin bawat",
 "Shorter than the time the disk takes to sleep (often 5 to 10 minutes).": "Mas maikli kaysa sa oras bago makatulog ang disk (madalas 5 hanggang 10 minuto).",
 "No other disk connected": "Walang ibang disk na nakakonekta",

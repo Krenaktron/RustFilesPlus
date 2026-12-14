@@ -1,7 +1,9 @@
 {
+"Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.": "아래에서 켠 각 디스크의 작은 조각을 가끔 읽어 디스크가 잠들지 않게 합니다. NTFS 디스크에서는 읽기 서비스를 통해 파일 테이블(MFT)의 블록 하나를, 그 밖에는 파일의 조각을 읽습니다. 읽기만 하며 아무것도 쓰지 않습니다.",
+"from the MFT, through the service": "MFT에서, 서비스를 통해",
+"from a file": "파일에서",
 "Keep disks awake": "디스크 깨어 있게 유지",
 "Keep Disks Awake": "디스크 깨어 있게 유지",
-"Reads a small piece of a file on each disk turned on below, from time to time, so it does not go to sleep. Only reads: nothing is written.": "아래에서 켠 각 디스크에서 가끔 파일의 작은 조각을 읽어 디스크가 잠들지 않게 합니다. 읽기만 하며 아무것도 쓰지 않습니다.",
 "Read every": "읽기 간격",
 "Shorter than the time the disk takes to sleep (often 5 to 10 minutes).": "디스크가 잠자기에 들어가는 시간보다 짧게(보통 5~10분).",
 "No other disk connected": "연결된 다른 디스크 없음",

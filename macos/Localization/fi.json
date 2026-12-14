@@ -1,7 +1,9 @@
 {
+"Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.": "Lukee aika ajoin pienen palan jokaiselta alla valitulta levyltä, jotta se ei mene lepotilaan: NTFS-levyillä lohkon tiedostotaulusta (MFT) lukupalvelun kautta, muuten palan tiedostosta. Vain lukee: mitään ei kirjoiteta.",
+"from the MFT, through the service": "MFT:stä, palvelun kautta",
+"from a file": "tiedostosta",
 "Keep disks awake": "Pidä levyt hereillä",
 "Keep Disks Awake": "Pidä Levyt Hereillä",
-"Reads a small piece of a file on each disk turned on below, from time to time, so it does not go to sleep. Only reads: nothing is written.": "Lukee aika ajoin pienen palan tiedostosta jokaiselta alla valitulta levyltä, jotta se ei mene lepotilaan. Vain lukee: mitään ei kirjoiteta.",
 "Read every": "Lue välein",
 "Shorter than the time the disk takes to sleep (often 5 to 10 minutes).": "Lyhyempi kuin aika, jonka jälkeen levy menee lepotilaan (usein 5–10 minuuttia).",
 "No other disk connected": "Muita levyjä ei ole liitetty",

@@ -1,7 +1,9 @@
 {
+"Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.": "Lê um pedacinho de cada disco ligado abaixo, de tempos em tempos, para que ele não durma: um bloco da tabela de arquivos (MFT) nos discos NTFS, pelo serviço de leitura, ou senão um pedaço de um arquivo. Só lê: nada é gravado.",
+"from the MFT, through the service": "da MFT, pelo serviço",
+"from a file": "de um arquivo",
 "Keep disks awake": "Manter discos acordados",
 "Keep Disks Awake": "Manter Discos Acordados",
-"Reads a small piece of a file on each disk turned on below, from time to time, so it does not go to sleep. Only reads: nothing is written.": "Lê um pedacinho de um arquivo em cada disco ligado abaixo, de tempos em tempos, para que ele não durma. Só lê: nada é gravado.",
 "Read every": "Ler a cada",
 "Shorter than the time the disk takes to sleep (often 5 to 10 minutes).": "Menos que o tempo que o disco leva para dormir (em geral de 5 a 10 minutos).",
 "No other disk connected": "Nenhum outro disco conectado",

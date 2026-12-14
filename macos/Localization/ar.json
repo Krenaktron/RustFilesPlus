@@ -1,7 +1,9 @@
 {
+"Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.": "يقرأ جزءًا صغيرًا من كل قرص مفعّل أدناه من حين لآخر حتى لا يدخل في السكون: كتلة من جدول الملفات (MFT) في أقراص NTFS عبر خدمة القراءة، وإلا فجزءًا من ملف. قراءة فقط: لا يُكتب أي شيء.",
+"from the MFT, through the service": "من MFT، عبر الخدمة",
+"from a file": "من ملف",
 "Keep disks awake": "إبقاء الأقراص مستيقظة",
 "Keep Disks Awake": "إبقاء الأقراص مستيقظة",
-"Reads a small piece of a file on each disk turned on below, from time to time, so it does not go to sleep. Only reads: nothing is written.": "يقرأ جزءًا صغيرًا من ملف على كل قرص مفعّل أدناه من حين لآخر، حتى لا يدخل في السكون. قراءة فقط: لا يُكتب أي شيء.",
 "Read every": "القراءة كل",
 "Shorter than the time the disk takes to sleep (often 5 to 10 minutes).": "أقصر من المدة التي يستغرقها القرص ليدخل في السكون (غالبًا من 5 إلى 10 دقائق).",
 "No other disk connected": "لا يوجد قرص آخر متصل",

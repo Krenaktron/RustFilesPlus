@@ -1,7 +1,9 @@
 {
+"Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.": "อ่านชิ้นส่วนเล็กๆ ของดิสก์แต่ละตัวที่เปิดไว้ด้านล่างเป็นระยะ เพื่อไม่ให้ดิสก์เข้าสู่โหมดพัก: บนดิสก์ NTFS อ่านหนึ่งบล็อกของตารางไฟล์ (MFT) ผ่านบริการอ่าน มิฉะนั้นอ่านชิ้นส่วนของไฟล์ อ่านอย่างเดียว: ไม่มีการเขียนใดๆ",
+"from the MFT, through the service": "จาก MFT ผ่านบริการ",
+"from a file": "จากไฟล์",
 "Keep disks awake": "ไม่ให้ดิสก์หลับ",
 "Keep Disks Awake": "ไม่ให้ดิสก์หลับ",
-"Reads a small piece of a file on each disk turned on below, from time to time, so it does not go to sleep. Only reads: nothing is written.": "อ่านไฟล์ชิ้นเล็กๆ บนดิสก์แต่ละตัวที่เปิดไว้ด้านล่างเป็นระยะ เพื่อไม่ให้ดิสก์เข้าสู่โหมดพัก อ่านอย่างเดียว: ไม่มีการเขียนใดๆ",
 "Read every": "อ่านทุก",
 "Shorter than the time the disk takes to sleep (often 5 to 10 minutes).": "สั้นกว่าเวลาที่ดิสก์ใช้ก่อนเข้าสู่โหมดพัก (มักอยู่ที่ 5 ถึง 10 นาที)",
 "No other disk connected": "ไม่มีดิสก์อื่นเชื่อมต่ออยู่",

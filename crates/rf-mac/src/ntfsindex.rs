@@ -293,6 +293,22 @@ impl NtfsIndex {
     }
 }
 
+/// Krenaktron fork: keeps the NTFS disk on `device` ("/dev/rdisk4s2") awake: the reading service reads one block of its MFT
+/// (Settings › Disks). Waits while a sleeping disk spins up: call it off the main thread.
+#[uniffi::export]
+pub fn ntfs_touch(device: String) -> Result<(), NtfsError> {
+    use std::io::BufRead;
+    let mut s = std::os::unix::net::UnixStream::connect(SOCKET).map_err(|_| NtfsError::NoService)?;
+    s.set_read_timeout(Some(std::time::Duration::from_secs(60)))?;
+    writeln!(s, "TOUCH {device}")?;
+    let mut line = String::new();
+    BufReader::new(s).read_line(&mut line)?;
+    match line.trim_end() {
+        "OK" => Ok(()),
+        other => Err(NtfsError::Failed { message: other.strip_prefix("ERR ").unwrap_or(other).to_string() }),
+    }
+}
+
 #[uniffi::export]
 impl NtfsIndex {
     /// Reads the MFT of the NTFS disk mounted at `mount` (its raw device `device`, "/dev/rdisk4s2") through the reading service.

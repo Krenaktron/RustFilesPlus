@@ -3,12 +3,14 @@ import AppKit
 // MARK: - Krenaktron fork: keep disks awake (Settings › Disks, Extras › Keep Disks Awake)
 
 /// External hard disks spin down after a few idle minutes, and the next folder opened on them
-/// waits seconds for the disk to wake. While this is on, the app reads a small piece (4 KB) of a
-/// file on each disk chosen, every few seconds or minutes, so the disk never goes idle long
-/// enough to sleep. Only reads: nothing is ever written (NTFS disks are read-only here anyway).
+/// waits seconds for the disk to wake. While this is on, the app reads a small piece (4 KB) of
+/// each disk chosen, every few seconds or minutes, so the disk never goes idle long enough to
+/// sleep. Only reads: nothing is ever written (NTFS disks are read-only here anyway).
 ///
-/// The read must reach the disk, not the Mac's memory: it is made with the cache turned off for
-/// that file (`F_NOCACHE`), at a random place of a big file, a different one each time.
+/// The read must reach the disk, not the Mac's memory. On an NTFS disk the reading service reads
+/// one block of its MFT from the raw device, which has no cache (`ntfs_touch`): it needs no file
+/// and no permission of the app. Elsewhere, or without the service, a piece of a big file is read
+/// with the cache turned off for it (`F_NOCACHE`), at a random place, a different file each time.
 @MainActor
 final class DiskKeepAwake {
     static let shared = DiskKeepAwake()
@@ -60,8 +62,10 @@ final class DiskKeepAwake {
     private var timer: DispatchSourceTimer?
     private var activity: NSObjectProtocol?
     private let queue = DispatchQueue(label: "rustfilesplus.keepawake", qos: .utility)
-    /// The last good read of each disk, for the Settings page.
-    private(set) var lastRead: [String: Date] = [:]
+    /// How a disk was read: one block of its MFT through the NTFS service, or a piece of a file.
+    enum Way: Sendable { case mft, file }
+    /// The last good read of each disk, and how, for the Settings page.
+    private(set) var lastRead: [String: (Date, Way)] = [:]
     /// Big files found on each disk, kept while it stays connected (touched only on `queue`).
     nonisolated(unsafe) private static var samples: [String: [String]] = [:]
 
@@ -90,13 +94,16 @@ final class DiskKeepAwake {
     /// One round, on the background queue: each chosen disk that is connected gets its read.
     nonisolated private static let tick: @Sendable () -> Void = {
         let ids = Set(chosenIDs)
-        var done: [String] = []
+        // the NTFS disks and their raw devices ("/dev/rdisk4s2"), for the service
+        let ntfs = Dictionary(NtfsDisks.ntfsVolumes().map { ($0.0.standardizedFileURL.path, $0.1) }, uniquingKeysWith: { a, _ in a })
+        var done: [(String, Way)] = []
         for d in disks() where ids.contains(d.id) {
-            if let url = d.url, touch(id: d.id, volume: url) { done.append(d.id) }
+            guard let url = d.url else { continue }
+            if let way = touch(id: d.id, volume: url, device: ntfs[url.standardizedFileURL.path]) { done.append((d.id, way)) }
         }
         let now = Date()
         Task { @MainActor in
-            for id in done { DiskKeepAwake.shared.lastRead[id] = now }
+            for (id, way) in done { DiskKeepAwake.shared.lastRead[id] = (now, way) }
         }
     }
 
@@ -127,9 +134,15 @@ final class DiskKeepAwake {
         return out
     }
 
-    /// One read on the disk at `volume`: 4 KB of a big file, uncached. Falls back to listing a
-    /// folder when the disk has no big file.
-    nonisolated private static func touch(id: String, volume: URL) -> Bool {
+    /// One read on the disk at `volume`: a block of its MFT through the service when it is an
+    /// NTFS disk (`device`) and the service answers; else 4 KB of a big file, uncached; else, on a
+    /// disk with no big file, a listing of its top folder.
+    nonisolated private static func touch(id: String, volume: URL, device: String?) -> Way? {
+        if let device, (try? ntfsTouch(device: device)) != nil { return .mft }
+        return touchFile(id: id, volume: volume) ? .file : nil
+    }
+
+    nonisolated private static func touchFile(id: String, volume: URL) -> Bool {
         var files = samples[id] ?? []
         if files.isEmpty {
             files = bigFiles(on: volume)
@@ -180,7 +193,7 @@ final class DiskKeepAwake {
             .section(String(localized: "Keep disks awake")),
             .card(
                 title: String(localized: "Keep disks awake"),
-                detail: String(localized: "Reads a small piece of a file on each disk turned on below, from time to time, so it does not go to sleep. Only reads: nothing is written."),
+                detail: String(localized: "Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written."),
                 icon: "hard-drive",
                 control: .toggle(get: { isOn }, set: { isOn = $0 })),
             .card(
@@ -198,9 +211,10 @@ final class DiskKeepAwake {
         }
         for d in list {
             var detail = d.detail
-            if let t = shared.lastRead[d.id] {
+            if let (t, way) = shared.lastRead[d.id] {
                 let ago = RelativeDateTimeFormatter().localizedString(for: t, relativeTo: Date())
-                detail += " · " + String(localized: "Last read \(ago)")
+                detail += " · " + String(localized: "Last read \(ago)") + " · "
+                    + (way == .mft ? String(localized: "from the MFT, through the service") : String(localized: "from a file"))
             }
             rows.append(.card(
                 title: d.name, detail: detail, icon: "hard-drive",

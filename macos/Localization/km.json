@@ -1,7 +1,9 @@
 {
+"Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.": "អានផ្នែកតូចមួយនៃថាសនីមួយៗដែលបានបើកខាងក្រោម ម្តងម្កាល ដើម្បីកុំឱ្យវាដេក៖ នៅលើថាស NTFS គឺប្លុកមួយនៃតារាងឯកសារ (MFT) តាមរយៈសេវាអាន បើមិនដូច្នោះទេ គឺផ្នែកមួយនៃឯកសារ។ អានតែប៉ុណ្ណោះ៖ គ្មានអ្វីត្រូវបានសរសេរទេ។",
+"from the MFT, through the service": "ពី MFT តាមរយៈសេវា",
+"from a file": "ពីឯកសារ",
 "Keep disks awake": "រក្សាថាសឱ្យភ្ញាក់",
 "Keep Disks Awake": "រក្សាថាសឱ្យភ្ញាក់",
-"Reads a small piece of a file on each disk turned on below, from time to time, so it does not go to sleep. Only reads: nothing is written.": "អានផ្នែកតូចមួយនៃឯកសារនៅលើថាសនីមួយៗដែលបានបើកខាងក្រោម ម្តងម្កាល ដើម្បីកុំឱ្យវាដេក។ អានតែប៉ុណ្ណោះ៖ គ្មានអ្វីត្រូវបានសរសេរទេ។",
 "Read every": "អានរៀងរាល់",
 "Shorter than the time the disk takes to sleep (often 5 to 10 minutes).": "ខ្លីជាងពេលដែលថាសត្រូវការដើម្បីដេក (ជាញឹកញាប់ 5 ទៅ 10 នាទី)។",
 "No other disk connected": "គ្មានថាសផ្សេងទៀតបានភ្ជាប់ទេ",

@@ -1,7 +1,9 @@
 {
+"Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.": "கீழே இயக்கிய ஒவ்வொரு வட்டின் சிறு பகுதியையும் அவ்வப்போது படிக்கிறது, அது உறங்காமல் இருக்க: NTFS வட்டுகளில் படிக்கும் சேவை வழியாகக் கோப்பு அட்டவணையின் (MFT) ஒரு தொகுதி, இல்லையெனில் ஒரு கோப்பின் ஒரு பகுதி. படிக்க மட்டும்: எதுவும் எழுதப்படாது.",
+"from the MFT, through the service": "MFT-இலிருந்து, சேவை வழியாக",
+"from a file": "ஒரு கோப்பிலிருந்து",
 "Keep disks awake": "வட்டுகளை விழிப்பாக வை",
 "Keep Disks Awake": "வட்டுகளை விழிப்பாக வை",
-"Reads a small piece of a file on each disk turned on below, from time to time, so it does not go to sleep. Only reads: nothing is written.": "கீழே இயக்கிய ஒவ்வொரு வட்டிலும் அவ்வப்போது ஒரு கோப்பின் சிறு பகுதியைப் படிக்கிறது, அது உறங்காமல் இருக்க. படிக்க மட்டும்: எதுவும் எழுதப்படாது.",
 "Read every": "இத்தனை நேரத்திற்கு ஒருமுறை படி",
 "Shorter than the time the disk takes to sleep (often 5 to 10 minutes).": "வட்டு உறங்கும் நேரத்தைவிடக் குறைவாக (பெரும்பாலும் 5 முதல் 10 நிமிடங்கள்).",
 "No other disk connected": "வேறு வட்டு இணைக்கப்படவில்லை",

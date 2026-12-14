@@ -1,7 +1,9 @@
 {
+"Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.": "Občas přečte malý kousek každého disku zapnutého níže, aby neusnul: na discích NTFS blok tabulky souborů (MFT) přes čtecí službu, jinak kousek souboru. Jen čte: nic se nezapisuje.",
+"from the MFT, through the service": "z MFT, přes službu",
+"from a file": "ze souboru",
 "Keep disks awake": "Nenechat disky usnout",
 "Keep Disks Awake": "Nenechat Disky Usnout",
-"Reads a small piece of a file on each disk turned on below, from time to time, so it does not go to sleep. Only reads: nothing is written.": "Občas přečte malý kousek souboru na každém disku zapnutém níže, aby neusnul. Jen čte: nic se nezapisuje.",
 "Read every": "Číst každých",
 "Shorter than the time the disk takes to sleep (often 5 to 10 minutes).": "Kratší než doba, za kterou disk usne (často 5 až 10 minut).",
 "No other disk connected": "Není připojen žádný jiný disk",

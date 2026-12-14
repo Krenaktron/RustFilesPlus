@@ -1,7 +1,9 @@
 {
+"Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.": "Lexon herë pas here një copë të vogël të çdo disku të aktivizuar më poshtë, që të mos flejë: në disqet NTFS një bllok të tabelës së skedarëve (MFT) përmes shërbimit të leximit, përndryshe një copë të një skedari. Vetëm lexon: nuk shkruhet asgjë.",
+"from the MFT, through the service": "nga MFT, përmes shërbimit",
+"from a file": "nga një skedar",
 "Keep disks awake": "Mbaji disqet zgjuar",
 "Keep Disks Awake": "Mbaji Disqet Zgjuar",
-"Reads a small piece of a file on each disk turned on below, from time to time, so it does not go to sleep. Only reads: nothing is written.": "Lexon herë pas here një copë të vogël të një skedari në çdo disk të aktivizuar më poshtë, që të mos flejë. Vetëm lexon: nuk shkruhet asgjë.",
 "Read every": "Lexo çdo",
 "Shorter than the time the disk takes to sleep (often 5 to 10 minutes).": "Më shkurt se koha që i duhet diskut për të fjetur (shpesh 5 deri në 10 minuta).",
 "No other disk connected": "Asnjë disk tjetër i lidhur",

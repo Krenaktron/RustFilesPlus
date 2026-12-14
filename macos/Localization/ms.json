@@ -1,7 +1,9 @@
 {
+"Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.": "Sekali-sekala membaca sebahagian kecil setiap cakera yang dihidupkan di bawah, supaya ia tidak tidur: pada cakera NTFS satu blok jadual fail (MFT) melalui perkhidmatan bacaan, jika tidak sebahagian sebuah fail. Baca sahaja: tiada apa-apa ditulis.",
+"from the MFT, through the service": "daripada MFT, melalui perkhidmatan",
+"from a file": "daripada sebuah fail",
 "Keep disks awake": "Pastikan cakera kekal aktif",
 "Keep Disks Awake": "Pastikan Cakera Kekal Aktif",
-"Reads a small piece of a file on each disk turned on below, from time to time, so it does not go to sleep. Only reads: nothing is written.": "Sekali-sekala membaca sebahagian kecil sebuah fail pada setiap cakera yang dihidupkan di bawah, supaya ia tidak tidur. Baca sahaja: tiada apa-apa ditulis.",
 "Read every": "Baca setiap",
 "Shorter than the time the disk takes to sleep (often 5 to 10 minutes).": "Lebih pendek daripada masa cakera mengambil untuk tidur (selalunya 5 hingga 10 minit).",
 "No other disk connected": "Tiada cakera lain disambungkan",

@@ -1,7 +1,9 @@
 {
+"Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.": "Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.",
+"from the MFT, through the service": "from the MFT, through the service",
+"from a file": "from a file",
 "Keep disks awake": "Keep disks awake",
 "Keep Disks Awake": "Keep Disks Awake",
-"Reads a small piece of a file on each disk turned on below, from time to time, so it does not go to sleep. Only reads: nothing is written.": "Reads a small piece of a file on each disk turned on below, from time to time, so it does not go to sleep. Only reads: nothing is written.",
 "Read every": "Read every",
 "Shorter than the time the disk takes to sleep (often 5 to 10 minutes).": "Shorter than the time the disk takes to sleep (often 5 to 10 minutes).",
 "No other disk connected": "No other disk connected",

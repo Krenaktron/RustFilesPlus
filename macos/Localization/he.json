@@ -1,7 +1,9 @@
 {
+"Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.": "קורא מדי פעם חלק קטן מכל דיסק שמופעל למטה, כדי שלא יירדם: בדיסקי NTFS בלוק מטבלת הקבצים (MFT) דרך שירות הקריאה, ואחרת חלק מקובץ. קריאה בלבד: שום דבר לא נכתב.",
+"from the MFT, through the service": "מה-MFT, דרך השירות",
+"from a file": "מקובץ",
 "Keep disks awake": "השארת הדיסקים ערים",
 "Keep Disks Awake": "השארת הדיסקים ערים",
-"Reads a small piece of a file on each disk turned on below, from time to time, so it does not go to sleep. Only reads: nothing is written.": "קורא מדי פעם חלק קטן מקובץ בכל דיסק שמופעל למטה, כדי שלא יירדם. קריאה בלבד: שום דבר לא נכתב.",
 "Read every": "קריאה כל",
 "Shorter than the time the disk takes to sleep (often 5 to 10 minutes).": "קצר מהזמן שלוקח לדיסק להירדם (לרוב 5 עד 10 דקות).",
 "No other disk connected": "אין דיסק אחר מחובר",

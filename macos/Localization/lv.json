@@ -1,7 +1,9 @@
 {
+"Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.": "Ik pa laikam nolasa nelielu katra zemāk ieslēgtā diska gabaliņu, lai tas neaizmigtu: NTFS diskos failu tabulas (MFT) bloku caur lasīšanas pakalpojumu, citādi faila gabaliņu. Tikai lasa: nekas netiek rakstīts.",
+"from the MFT, through the service": "no MFT, caur pakalpojumu",
+"from a file": "no faila",
 "Keep disks awake": "Neļaut diskiem aizmigt",
 "Keep Disks Awake": "Neļaut Diskiem Aizmigt",
-"Reads a small piece of a file on each disk turned on below, from time to time, so it does not go to sleep. Only reads: nothing is written.": "Ik pa laikam nolasa nelielu faila gabaliņu katrā zemāk ieslēgtajā diskā, lai tas neaizmigtu. Tikai lasa: nekas netiek rakstīts.",
 "Read every": "Lasīt ik pēc",
 "Shorter than the time the disk takes to sleep (often 5 to 10 minutes).": "Īsāk par laiku, pēc kura disks aizmieg (bieži 5–10 minūtes).",
 "No other disk connected": "Nav pievienots neviens cits disks",

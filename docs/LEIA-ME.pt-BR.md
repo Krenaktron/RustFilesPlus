@@ -23,8 +23,9 @@ estado em que se encontra, sem garantia de qualquer tipo.
   ~16 s; com o índice guardado no Mac, a busca fica pronta em ~0,1 s ao ligar o disco; cada busca
   leva de 5 a 70 ms.
 - **Manter discos acordados** (Ajustes › Discos, e Extras): os HDs externos não dormem. O app lê um
-  pedacinho (4 KB) de um arquivo em cada disco escolhido na lista, de 15 s a 10 min (padrão 1 min).
-  Só lê, nada é gravado; o Mac continua dormindo quando fica parado.
+  pedacinho (4 KB) de cada disco escolhido na lista, de 15 s a 10 min (padrão 1 min): nos discos NTFS,
+  um bloco da MFT pelo serviço de leitura (direto do disco, sem cache, sem depender de arquivos); nos
+  outros, um pedaço de um arquivo. Só lê, nada é gravado; o Mac continua dormindo quando fica parado.
 - **Busca com Enter ou botão Buscar** por padrão. Buscar enquanto digita é opcional, com espera de 4 s.
 - **Acessos do sistema**: janela passo a passo para as permissões do macOS. Dadas uma vez, valem
   para updates e novos builds.

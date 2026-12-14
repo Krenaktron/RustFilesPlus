@@ -1,7 +1,9 @@
 {
+"Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.": "Retkarčiais nuskaito mažą kiekvieno žemiau įjungto disko dalelę, kad jis neužmigtų: NTFS diskuose failų lentelės (MFT) bloką per skaitymo paslaugą, kitaip failo dalelę. Tik skaito: niekas nerašoma.",
+"from the MFT, through the service": "iš MFT, per paslaugą",
+"from a file": "iš failo",
 "Keep disks awake": "Neleisti diskams užmigti",
 "Keep Disks Awake": "Neleisti Diskams Užmigti",
-"Reads a small piece of a file on each disk turned on below, from time to time, so it does not go to sleep. Only reads: nothing is written.": "Retkarčiais nuskaito mažą failo dalelę kiekviename žemiau įjungtame diske, kad jis neužmigtų. Tik skaito: niekas nerašoma.",
 "Read every": "Skaityti kas",
 "Shorter than the time the disk takes to sleep (often 5 to 10 minutes).": "Trumpiau nei laikas, po kurio diskas užmiega (dažnai 5–10 minučių).",
 "No other disk connected": "Kitų diskų neprijungta",

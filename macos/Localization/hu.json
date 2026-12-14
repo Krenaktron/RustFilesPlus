@@ -1,7 +1,9 @@
 {
+"Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.": "Időnként beolvas egy kis darabot minden alább bekapcsolt lemezből, hogy ne aludjon el: NTFS-lemezeken a fájltábla (MFT) egy blokkját az olvasószolgáltatáson keresztül, máskülönben egy fájl egy darabját. Csak olvas: semmit nem ír.",
+"from the MFT, through the service": "az MFT-ből, a szolgáltatáson keresztül",
+"from a file": "egy fájlból",
 "Keep disks awake": "Lemezek ébren tartása",
 "Keep Disks Awake": "Lemezek Ébren Tartása",
-"Reads a small piece of a file on each disk turned on below, from time to time, so it does not go to sleep. Only reads: nothing is written.": "Időnként beolvas egy kis darabot egy fájlból minden alább bekapcsolt lemezen, hogy ne aludjon el. Csak olvas: semmit nem ír.",
 "Read every": "Olvasás ennyi időnként",
 "Shorter than the time the disk takes to sleep (often 5 to 10 minutes).": "Rövidebb, mint az idő, ami után a lemez elalszik (gyakran 5–10 perc).",
 "No other disk connected": "Nincs más lemez csatlakoztatva",

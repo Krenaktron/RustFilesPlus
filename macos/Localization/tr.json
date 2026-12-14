@@ -1,7 +1,9 @@
 {
+"Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.": "Aşağıda açık olan her diskin, uykuya geçmesin diye arada bir küçük bir parçasını okur: NTFS disklerde dosya tablosunun (MFT) bir bloğunu okuma hizmeti üzerinden, aksi halde bir dosyanın bir parçasını. Yalnızca okur: hiçbir şey yazılmaz.",
+"from the MFT, through the service": "MFT’den, hizmet üzerinden",
+"from a file": "bir dosyadan",
 "Keep disks awake": "Diskleri uyanık tut",
 "Keep Disks Awake": "Diskleri Uyanık Tut",
-"Reads a small piece of a file on each disk turned on below, from time to time, so it does not go to sleep. Only reads: nothing is written.": "Aşağıda açık olan her diskte, uykuya geçmesin diye arada bir bir dosyanın küçük bir parçasını okur. Yalnızca okur: hiçbir şey yazılmaz.",
 "Read every": "Okuma aralığı",
 "Shorter than the time the disk takes to sleep (often 5 to 10 minutes).": "Diskin uykuya geçme süresinden kısa (çoğu zaman 5 ila 10 dakika).",
 "No other disk connected": "Bağlı başka disk yok",

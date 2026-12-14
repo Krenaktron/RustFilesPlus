@@ -1,7 +1,9 @@
 {
+"Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.": "Citește din când în când o bucățică din fiecare disc activat mai jos, ca să nu adoarmă: un bloc din tabela de fișiere (MFT) pe discurile NTFS, prin serviciul de citire, altfel o bucată dintr-un fișier. Doar citește: nu se scrie nimic.",
+"from the MFT, through the service": "din MFT, prin serviciu",
+"from a file": "dintr-un fișier",
 "Keep disks awake": "Ține discurile treze",
 "Keep Disks Awake": "Ține Discurile Treze",
-"Reads a small piece of a file on each disk turned on below, from time to time, so it does not go to sleep. Only reads: nothing is written.": "Citește din când în când o bucățică dintr-un fișier de pe fiecare disc activat mai jos, ca să nu adoarmă. Doar citește: nu se scrie nimic.",
 "Read every": "Citește la fiecare",
 "Shorter than the time the disk takes to sleep (often 5 to 10 minutes).": "Mai scurt decât timpul după care discul adoarme (adesea 5–10 minute).",
 "No other disk connected": "Niciun alt disc conectat",

@@ -1,7 +1,9 @@
 {
+"Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.": "不时读取下方已开启的每个磁盘的一小块，使其不进入睡眠：在 NTFS 磁盘上通过读取服务读取文件表（MFT）的一个块，否则读取某个文件的一小块。只读取：不写入任何内容。",
+"from the MFT, through the service": "来自 MFT，通过服务",
+"from a file": "来自文件",
 "Keep disks awake": "让磁盘保持唤醒",
 "Keep Disks Awake": "让磁盘保持唤醒",
-"Reads a small piece of a file on each disk turned on below, from time to time, so it does not go to sleep. Only reads: nothing is written.": "不时读取下方已开启的每个磁盘上某个文件的一小块，使其不进入睡眠。只读取：不写入任何内容。",
 "Read every": "读取间隔",
 "Shorter than the time the disk takes to sleep (often 5 to 10 minutes).": "短于磁盘进入睡眠所需的时间（通常为 5 到 10 分钟）。",
 "No other disk connected": "没有连接其他磁盘",

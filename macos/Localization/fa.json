@@ -1,7 +1,9 @@
 {
+"Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.": "هر از گاهی تکهٔ کوچکی از هر دیسکی را که پایین روشن است می‌خواند تا به خواب نرود: در دیسک‌های NTFS یک بلوک از جدول فایل‌ها (MFT) از راه سرویس خواندن، وگرنه تکه‌ای از یک فایل. فقط می‌خواند: چیزی نوشته نمی‌شود.",
+"from the MFT, through the service": "از MFT، از راه سرویس",
+"from a file": "از یک فایل",
 "Keep disks awake": "بیدار نگه داشتن دیسک‌ها",
 "Keep Disks Awake": "بیدار نگه داشتن دیسک‌ها",
-"Reads a small piece of a file on each disk turned on below, from time to time, so it does not go to sleep. Only reads: nothing is written.": "هر از گاهی تکهٔ کوچکی از یک فایل را روی هر دیسکی که پایین روشن است می‌خواند تا به خواب نرود. فقط می‌خواند: چیزی نوشته نمی‌شود.",
 "Read every": "خواندن هر",
 "Shorter than the time the disk takes to sleep (often 5 to 10 minutes).": "کوتاه‌تر از زمانی که دیسک به خواب می‌رود (اغلب ۵ تا ۱۰ دقیقه).",
 "No other disk connected": "دیسک دیگری وصل نیست",

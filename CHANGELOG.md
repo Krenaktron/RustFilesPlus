@@ -9,7 +9,12 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 ### Added
 - **Keep disks awake** (`KeepAwake.swift`): Settings › **Disks** (new page) and Extras › Keep Disks
   Awake. External hard disks no longer go to sleep: the app reads 4 KB of a file on each disk turned
-  on in the list, every 15 s, 30 s, 1, 2, 5 or 10 min (1 min by default; off by default). Every
+  on in the list, every 15 s, 30 s, 1, 2, 5 or 10 min (1 min by default; off by default). On an NTFS
+  disk with the reading service installed, the service reads one 4 KB block of the disk's MFT from
+  the raw device (no cache, no file needed, no permission of the app) at a different place each time,
+  and answers only "OK" (new request `TOUCH /dev/rdiskNsM` in `rf-mft-helper`, `mft::touch_mft`,
+  `ntfs_touch`; the service has to be installed again once, from Extras). Other disks, or an older
+  service, get the file read below; each disk's line says which way it was read. Every
   connected disk but the startup disk is listed, with its kind, format, size and the time of its last
   read; a disk chosen earlier and not connected stays listed. Only reads, never writes: the read
   skips the Mac's cache (`F_NOCACHE`) at a random place of a big file (8 MB or more, found once per
@@ -129,7 +134,12 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
   same drag in Cards and List: the tile came back, the folder under the pointer outlined. Dropping
   on a folder still moves it in (Details on the last row, Tiles). Files checked on disk each time.
 
-- Keep disks awake, on the two NTFS disks over USB, 15 s: `iostat` showed one 16 KB read on each
+- Keep disks awake through the service: installed again (the owner typed the password); its Full Disk
+  Access still held. `TOUCH` answered OK on both disks; `iostat` showed three 4 KB reads on each disk
+  every 15 s; the instant search's `MFT` request still sends the table. An older service answers
+  `TOUCH` with an error and the app reads a file instead. The page says "from the MFT, through the
+  service". `touch_place` has a test (pieces, sparse pieces, clusters of 512 bytes).
+- Keep disks awake by files, on the two NTFS disks over USB, 15 s: `iostat` showed one 16 KB read on each
   disk every 15 s, nothing else; after quitting and opening the app it started again by itself
   ("Last read 2 seconds ago" on the page). The menu item's check mark and the page's switches,
   the list (both disks: "External · Windows NT File System (NTFS) · 4 TB / 6 TB"). The new texts
