@@ -15,6 +15,10 @@ final class PreviewPane: FlippedView {
     static let defaultWidth: CGFloat = 300
 
     private let visualBox = FlippedView()
+    /// Krenaktron fork: drags the picture's height (portrait pictures want more room).
+    private let heightHandle = PreviewHeightHandle()
+    /// Krenaktron fork: the shown picture's height / width, once read (nil: not a picture or video).
+    private var pictureAspect: CGFloat?
     private var quickLook: QLPreviewView?
     private let iconView = NSImageView()
     private let nameLabel = NSTextField(wrappingLabelWithString: "")
@@ -45,7 +49,11 @@ final class PreviewPane: FlippedView {
         empty.alignment = .center
         emptyIcon.image = Icons.named("panel-right")
         emptyIcon.contentTintColor = .tertiaryLabelColor
-        [visualBox, nameLabel, rows].forEach(content.addSubview)
+        [visualBox, nameLabel, rows, heightHandle].forEach(content.addSubview)
+        heightHandle.toolTip = String(localized: "Drag to change the picture's height. Double-click: as large as the pane's width allows.")
+        heightHandle.onResize = { [weak self] in self?.needsLayout = true }
+        heightHandle.current = { AppSettings.previewPictureHeight }
+        heightHandle.fit = { [weak self] in self?.fittedPictureHeight() ?? PreviewPane.defaultPictureHeight }
         scroll.documentView = content
         scroll.drawsBackground = false
         scroll.hasVerticalScroller = true
@@ -93,11 +101,33 @@ final class PreviewPane: FlippedView {
         layoutContent()
     }
 
-    /// `p_3 gap_3`: the picture 232 high, the name, then the property rows.
+    /// Krenaktron fork: the picture's height in the pane, dragged with the handle under it.
+    static let defaultPictureHeight: CGFloat = 232
+    static let minPictureHeight: CGFloat = 120
+    static let maxPictureHeight: CGFloat = 3000
+
+    /// Krenaktron fork: the height that shows the whole picture as wide as the pane allows; the
+    /// default height for what is not a picture or video.
+    private func fittedPictureHeight() -> CGFloat {
+        // the width without a scroll bar; a picture that makes the pane scroll brings a scroll
+        // bar (with a mouse, "legacy" bars take room), so its width is taken off then: the same
+        // height comes out whether the bar is already there or not
+        let wide = scroll.frame.width - 24
+        guard let pictureAspect, wide > 0 else { return Self.defaultPictureHeight }
+        var h = wide * pictureAspect
+        if scroll.scrollerStyle == .legacy, h + 12 + 160 > scroll.frame.height {
+            h = (wide - NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy)) * pictureAspect
+        }
+        return min(max(h.rounded(), Self.minPictureHeight), Self.maxPictureHeight)
+    }
+
+    /// `p_3 gap_3`: the picture 232 high (Krenaktron fork: as high as its handle was dragged),
+    /// the name, then the property rows.
     private func layoutContent() {
         let details = AppSettings.previewDetails
         nameLabel.isHidden = !details
         rows.isHidden = !details
+        heightHandle.isHidden = !details || atBottom
         if !details {
             // only the picture, as large as the pane
             let w = scroll.contentSize.width, h = scroll.contentSize.height
@@ -111,10 +141,12 @@ final class PreviewPane: FlippedView {
         let w = scroll.contentSize.width
         let inner = w - 24
         var y: CGFloat = 12
-        let visualH: CGFloat = 232
+        let visualH = AppSettings.previewPictureHeight
         visualBox.frame = NSRect(x: 12, y: y, width: inner, height: visualH)
         quickLook?.frame = visualBox.bounds
         iconView.frame = NSRect(x: (inner - 96) / 2, y: (visualH - 96) / 2, width: 96, height: 96)
+        // Krenaktron fork: the handle fills the gap under the picture
+        heightHandle.frame = NSRect(x: 12, y: y + visualH, width: inner, height: 12)
         y += visualH + 12
         nameLabel.preferredMaxLayoutWidth = inner
         let nh = nameLabel.sizeThatFits(NSSize(width: inner, height: 200)).height
@@ -164,6 +196,7 @@ final class PreviewPane: FlippedView {
         rememberPlace()
         shown = url
         generation += 1
+        pictureAspect = nil
         let none = url == nil
         scroll.isHidden = none
         empty.isHidden = !none
@@ -193,6 +226,19 @@ final class PreviewPane: FlippedView {
             if let r = Self.resume, r.url == url { putBack(at: r.at, gen: generation, tries: 20) }
         }
         setProperties(Self.quickProperties(url, folder: folder))
+        // Krenaktron fork: the picture's proportions, for the handle's double click
+        if !folder {
+            let aspectGen = generation
+            DispatchQueue.global(qos: .userInitiated).async {
+                let aspect = Self.pictureAspect(url)
+                DispatchQueue.main.async {
+                    MainActor.assumeIsolated { [weak self] in
+                        guard let self, self.generation == aspectGen else { return }
+                        self.pictureAspect = aspect
+                    }
+                }
+            }
+        }
         // the slow ones (folder contents, picture size, duration) come when they are known
         let gen = generation
         DispatchQueue.global(qos: .userInitiated).async {
@@ -392,3 +438,110 @@ extension Array {
         stride(from: 0, to: count, by: n).map { Array(self[$0..<Swift.min($0 + n, count)]) }
     }
 }
+
+// MARK: - Krenaktron fork: the picture's height, dragged under it
+
+extension PreviewPane {
+    /// Height / width of a picture (its EXIF orientation applied) or a video; nil for anything else.
+    nonisolated static func pictureAspect(_ url: URL) -> CGFloat? {
+        if let src = CGImageSourceCreateWithURL(url as CFURL, nil),
+            let props = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any],
+            let w = props[kCGImagePropertyPixelWidth] as? Double, let h = props[kCGImagePropertyPixelHeight] as? Double, w > 0, h > 0
+        {
+            // orientations 5 to 8 turn the picture a quarter: width and height swap
+            let turned = ((props[kCGImagePropertyOrientation] as? Int) ?? 1) >= 5
+            return CGFloat(turned ? w / h : h / w)
+        }
+        let asset = AVURLAsset(url: url)
+        if let track = asset.tracks(withMediaType: .video).first {
+            let size = track.naturalSize.applying(track.preferredTransform)
+            let w = abs(size.width), h = abs(size.height)
+            if w > 0, h > 0 { return h / w }
+        }
+        return nil
+    }
+}
+
+extension AppSettings {
+    /// Krenaktron fork: the preview pane's picture height (Settings › backup carries it).
+    static var previewPictureHeight: CGFloat {
+        get {
+            let v = UserDefaults.standard.double(forKey: "previewPictureHeight")
+            return v > 0 ? min(max(CGFloat(v), PreviewPane.minPictureHeight), PreviewPane.maxPictureHeight) : PreviewPane.defaultPictureHeight
+        }
+        set { UserDefaults.standard.set(Double(newValue), forKey: "previewPictureHeight") }
+    }
+}
+
+/// Krenaktron fork: the bar under the preview pane's picture. Dragged, it makes the picture
+/// taller or shorter (portrait pictures want more room); a double click makes it as large as
+/// the pane's width allows, and back to the usual height when it already is.
+@MainActor
+final class PreviewHeightHandle: FlippedView {
+    var onResize: (() -> Void)?
+    var current: (() -> CGFloat)?
+    var fit: (() -> CGFloat)?
+    private var start: (y: CGFloat, height: CGFloat)?
+    /// The height the last double click gave: a double click while it is still that height goes back.
+    private var fittedTo: CGFloat?
+    private var hovering = false { didSet { needsDisplay = true } }
+    private var tracking: NSTrackingArea?
+
+    override var mouseDownCanMoveWindow: Bool { false }
+    override func resetCursorRects() { addCursorRect(bounds, cursor: .resizeUpDown) }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let tracking { removeTrackingArea(tracking) }
+        let t = NSTrackingArea(rect: bounds, options: [.mouseEnteredAndExited, .activeInKeyWindow], owner: self)
+        addTrackingArea(t)
+        tracking = t
+        if start == nil, let w = window {
+            let over = bounds.contains(convert(w.mouseLocationOutsideOfEventStream, from: nil))
+            if over != hovering { hovering = over }
+        }
+    }
+
+    override func mouseEntered(with event: NSEvent) { hovering = true }
+    override func mouseExited(with event: NSEvent) { if start == nil { hovering = false } }
+
+    override func mouseDown(with event: NSEvent) {
+        let now = current?() ?? PreviewPane.defaultPictureHeight
+        if event.clickCount == 2 {
+            start = nil
+            let target = fit?() ?? PreviewPane.defaultPictureHeight
+            let back = abs(target - now) < 1 || fittedTo.map { abs($0 - now) < 1 } == true
+            AppSettings.previewPictureHeight = back ? PreviewPane.defaultPictureHeight : target
+            fittedTo = back ? nil : AppSettings.previewPictureHeight
+            onResize?()
+            return
+        }
+        start = (event.locationInWindow.y, now)
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        guard let start else { return }
+        // the window counts y upwards: dragging down makes the picture taller
+        let h = start.height + (start.y - event.locationInWindow.y)
+        AppSettings.previewPictureHeight = min(max(h, PreviewPane.minPictureHeight), PreviewPane.maxPictureHeight).rounded()
+        onResize?()
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        start = nil
+        hovering = bounds.contains(convert(event.locationInWindow, from: nil))
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        // a short grip always, the accent line across while under the pointer or dragged
+        let p = Palette.of(self)
+        if hovering || start != nil {
+            p.accent.setFill()
+            NSRect(x: 0, y: bounds.midY - 1, width: bounds.width, height: 2).fill()
+        } else {
+            p.textTertiary.withAlphaComponent(0.5).setFill()
+            NSBezierPath(roundedRect: NSRect(x: bounds.midX - 14, y: bounds.midY - 1.5, width: 28, height: 3), xRadius: 1.5, yRadius: 1.5).fill()
+        }
+    }
+}
+
