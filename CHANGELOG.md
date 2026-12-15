@@ -105,6 +105,10 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
   (never used: the frames differ in the last decimals and were compared exactly; once matched, it came
   out blank) and no "pile" formation for one item (measured, but the picture still grew). Checked by the
   owner: better.
+- **A drop that moves nothing slides the picture back in 0.2 s.** The system's own slide back was slow
+  (more so since a drop on the grid's own background is refused); now the picture slides from where it
+  was dropped onto its tile, easing out and fading, and the dimmed tile fades back (a hidden or cut file
+  to its own 60 %). Tried by the owner: the system's slide back off was too abrupt; this one is right.
 - **Items dragged and dropped nowhere stay selected**, as in Finder. The end of the drag reloaded the
   dragged tiles (to give back their own look) and a reload drops the selection (measured: 1 selected
   before, 0 after); only the clicked one came back. The selection is now put back. Checked by the owner

@@ -2853,6 +2853,10 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
     private var resortSoon: DispatchWorkItem?
     /// Krenaktron fork: the tiles being dragged, dimmed until the drag ends.
     private var draggedTiles: Set<IndexPath> = []
+    /// Krenaktron fork: the drag pictures and where the drag started (screen), for the short slide
+    /// back after a drop that moved nothing (`slideBack`).
+    private var dragPictures: [NSImage] = []
+    private var dragStart: NSPoint = .zero
     /// Krenaktron fork: the folders picked, watched for Ungroup folder (`watchPickedFolders`).
     private var pickedWatchers: [URL: DirectoryWatcher] = [:]
 
@@ -3171,6 +3175,10 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         // draws the icon at its own size: with the interface at 90 % the picture grew as the drag
         // started. A single item keeps no formation. (A snapshot of the tile as picture came out blank.)
         if indexPaths.count == 1 { session.draggingFormation = .none }
+        // A drop nowhere (or refused, like the grid's own background) slid the picture back to the tile
+        // slowly (measured: animatesToStartingPositionsOnCancelOrFail was on); the tile is already in
+        // its place, dimmed, so the picture just goes (the owner: the slow fade hurt the pace).
+        session.animatesToStartingPositionsOnCancelOrFail = false
         // The picture is drawn by hand from the tile's icon and name, at the tile's place and size:
         // an image given as contents is fitted to the dragging frame, so it keeps the size the tile
         // has on screen. (The grid's own picture is drawn at 100 % and grew with the interface at
@@ -3189,6 +3197,8 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
             }
             pictures.append((tile.frame, image))
         }
+        dragPictures = pictures.map(\.image)
+        dragStart = screenPoint
         session.enumerateDraggingItems(options: [], for: collectionView, classes: [NSPasteboardItem.self], searchOptions: [:]) { item, _, _ in
             let f = item.draggingFrame
             if let p = pictures.first(where: { abs($0.frame.minX - f.minX) < 0.5 && abs($0.frame.minY - f.minY) < 0.5 }) {
@@ -3230,8 +3240,57 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         if operation.contains(.move) || operation.contains(.delete) {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: restore)
         } else {
-            restore()
+            // Krenaktron fork: a drop that moved nothing: the picture slides back to its tile in
+            // 0.2 s, easing out, and the dimmed tiles come back in a short fade (the owner: the
+            // system's slide back was too slow, none at all too abrupt). A hidden or cut file fades
+            // back to its own 60 %.
+            slideBack(collectionView, tiles: dragged.sorted(), by: NSPoint(x: screenPoint.x - dragStart.x, y: screenPoint.y - dragStart.y))
+            NSAnimationContext.runAnimationGroup({ ctx in
+                ctx.duration = 0.25
+                ctx.timingFunction = CAMediaTimingFunction(name: .easeOut)
+                for i in dragged {
+                    guard let v = collectionView.item(at: i)?.view else { continue }
+                    let row = gridRow(i)
+                    let path = displayedFolder?.childPath(row: UInt32(row)) ?? ""
+                    let faded = (displayedFolder?.item(row: UInt32(row))?.hidden ?? false) || Clipboard.isCut(path)
+                    v.animator().alphaValue = faded ? 0.6 : 1
+                }
+            }, completionHandler: { MainActor.assumeIsolated { restore() } })
         }
+    }
+}
+
+extension FileListController {
+    /// Krenaktron fork: each drag picture, in a small borderless window where the drop left it, slides
+    /// back onto its tile and fades out as it lands.
+    fileprivate func slideBack(_ cv: NSCollectionView, tiles: [IndexPath], by offset: NSPoint) {
+        guard let window = cv.window else { return }
+        for (n, i) in tiles.enumerated() where n < dragPictures.count {
+            guard let v = cv.item(at: i)?.view else { continue }
+            let end = window.convertToScreen(v.convert(v.bounds, to: nil))
+            let start = end.offsetBy(dx: offset.x, dy: offset.y)
+            let ghost = NSWindow(contentRect: start, styleMask: .borderless, backing: .buffered, defer: false)
+            ghost.isReleasedWhenClosed = false
+            ghost.backgroundColor = .clear
+            ghost.isOpaque = false
+            ghost.hasShadow = false
+            ghost.ignoresMouseEvents = true
+            ghost.level = .floating
+            let image = NSImageView(frame: NSRect(origin: .zero, size: start.size))
+            image.image = dragPictures[n]
+            image.imageScaling = .scaleAxesIndependently
+            image.autoresizingMask = [.width, .height]
+            ghost.contentView = image
+            ghost.alphaValue = 0.8
+            ghost.orderFront(nil)
+            NSAnimationContext.runAnimationGroup({ ctx in
+                ctx.duration = 0.2
+                ctx.timingFunction = CAMediaTimingFunction(name: .easeOut)
+                ghost.animator().setFrame(end, display: true)
+                ghost.animator().alphaValue = 0
+            }, completionHandler: { MainActor.assumeIsolated { ghost.orderOut(nil) } })
+        }
+        dragPictures = []
     }
 }
 
