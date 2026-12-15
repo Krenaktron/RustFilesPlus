@@ -3165,20 +3165,20 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
     func collectionView(_ collectionView: NSCollectionView, draggingSession session: NSDraggingSession, willBeginAt screenPoint: NSPoint, forItemsAt indexPaths: Set<IndexPath>) {
         dragBegan(rows: indexPaths.map { gridRow($0) }.sorted())
         // Krenaktron fork: as in Finder, the tiles being dragged stay where they are, dimmed. The grid
-        // hides them as the drag starts; showing them again a moment later made them blink (the owner:
-        // "a jump"), so while a drag lasts a tile does not hide at all (`TileView.keepShown`).
-        TileView.keepShown = true
+        // hides them when the drag starts (right after this call), so they are shown again just after.
         draggedTiles = indexPaths
-        for i in indexPaths {
-            guard let v = collectionView.item(at: i)?.view else { continue }
-            v.isHidden = false
-            v.alphaValue = 0.4
+        let show = { [weak collectionView] in
+            for i in indexPaths {
+                guard let v = collectionView?.item(at: i)?.view else { continue }
+                v.isHidden = false
+                v.alphaValue = 0.4
+            }
         }
+        DispatchQueue.main.async(execute: show)
     }
 
     func collectionView(_ collectionView: NSCollectionView, draggingSession session: NSDraggingSession, endedAt screenPoint: NSPoint, dragOperation operation: NSDragOperation) {
         ArchiveDrag.current = nil
-        TileView.keepShown = false
         // Krenaktron fork: no tile stays outlined as a drop target, and every tile is visible (the
         // dragged ones were never hidden: see willBeginAt; a moved one goes when the list is read again).
         for item in collectionView.visibleItems() where item.highlightState == .asDropTarget { item.highlightState = .none }
@@ -3378,6 +3378,10 @@ extension FileListController {
     func collectionView(_ collectionView: NSCollectionView, validateDrop info: NSDraggingInfo, proposedIndexPath path: AutoreleasingUnsafeMutablePointer<NSIndexPath>, dropOperation op: UnsafeMutablePointer<NSCollectionView.DropOperation>) -> NSDragOperation {
         let row = gridRow(path.pointee as IndexPath)
         let onFolder = op.pointee == .on && pointerOn(path.pointee as IndexPath, in: collectionView, info) && dropTarget(row: row) != url
+        // Krenaktron fork: a drag from this grid over its own background moves nothing (it is already
+        // here), so it is refused: proposing "before" made the grid open a gap and push the tiles
+        // aside while dragging (the owner: "a jump"; the empty slot stayed on screen).
+        if !onFolder, (info.draggingSource as AnyObject?) === collectionView { return [] }
         if !onFolder { op.pointee = .before }
         return validate(info, into: dropTarget(row: onFolder ? row : nil))
     }

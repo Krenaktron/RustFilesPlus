@@ -107,14 +107,6 @@ final class ThumbnailCache {
 /// One tile (folder_view.rs, grid): radius 8, `p_1`, the picture in a box 4 larger than it,
 /// the name under it. Selected: selection fill and a 1 px `selection_border`; hover: hover fill.
 final class TileView: HoverView, NSViewToolTipOwner {
-    /// Krenaktron fork: true while a drag from the grid lasts. The grid hides the tiles it drags; they
-    /// stay shown instead (dimmed), as in Finder. Nothing else in the app hides a tile.
-    nonisolated(unsafe) static var keepShown = false
-    override var isHidden: Bool {
-        get { super.isHidden }
-        set { super.isHidden = TileView.keepShown ? false : newValue }
-    }
-
     /// Settings › Files › Show details on hover: the text, asked for only when the tip shows.
     var detailTip: (() -> String?)? { didSet { needsLayout = true } }
 

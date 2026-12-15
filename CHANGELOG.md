@@ -94,10 +94,11 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
   while dragging and it sometimes stayed hidden: the folder seemed gone. The end of a drag also set
   every visible tile to full opacity, which erased the 60 % of hidden and cut (⌘X) files; now only the
   dragged tiles are touched, and they are configured again (their own look comes back).
-- **No blink when a drag starts.** The grid hid the dragged tile and the app showed it again a moment
-  later, which looked like a jump. Measured: the drag picture starts exactly on the tile (same place
-  and size), so the blink was the only cause left; now a tile never hides while a drag lasts
-  (`TileView.keepShown`).
+- **The grid no longer opens a gap while dragging.** Over the grid's own background, the drop was
+  proposed "before" a tile, and the grid pushed the tiles aside (a jump; an empty slot could stay on
+  screen). From the rustyfiles original, made more frequent by the pointer check above. A drag from the
+  grid over its own background is now refused (it would move nothing). A first try that stopped the
+  grid hiding tiles during a drag left moved folders on screen as ghosts; it was taken out.
 - **Ungroup folder keeps the folder** (the owner: it "killed the container"). What it held comes out;
   the folder stays, empty, where it was, and nothing goes to the Trash. ⌘Z puts everything back in it.
 - **Undo never sends a folder with items in it to the Trash.** Undoing New Folder (and New folder with
