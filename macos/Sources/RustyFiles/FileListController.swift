@@ -1881,6 +1881,36 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         clickRename = nil
     }
 
+    /// Krenaktron fork: a slow click on the name of one item of a selection of several opens Bulk
+    /// rename for them all (the owner's request), the way one item gets its rename. The click itself
+    /// narrows the selection to that item (AppKit), so the selection is put back first. Kept apart
+    /// from `clickRename`, which every selection change cancels; a new click, a key or a drag cancels it.
+    private var bulkClick: DispatchWorkItem?
+    func scheduleBulkClick(rows: IndexSet) {
+        cancelBulkClick()
+        let work = DispatchWorkItem { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, self.bulkClick != nil, self.renaming == nil,
+                      (self.table.window ?? self.tiles.window)?.isKeyWindow == true, NSEvent.pressedMouseButtons == 0 else { return }
+                self.bulkClick = nil
+                self.selectRows(rows, scrollToFirst: false)
+                self.bulkRename()
+            }
+        }
+        bulkClick = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + NSEvent.doubleClickInterval + 0.05, execute: work)
+    }
+    func cancelBulkClick() {
+        bulkClick?.cancel()
+        bulkClick = nil
+    }
+    /// Whether a click on `row` could start Bulk rename: several items selected, `row` among them,
+    /// none of them opened by a single click.
+    func bulkClickRows(clicked row: Int, selected: IndexSet) -> IndexSet? {
+        guard AppSettings.slowClickRename, selected.count > 1, selected.contains(row), !opensOnSingleClick(row: row) else { return nil }
+        return selected
+    }
+
     func beginRename() {
         // several items: the bulk rename (bulk_rename.rs), as F2 does on Windows
         if selectedRows.count > 1, archive == nil { return bulkRename() }
@@ -2964,6 +2994,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
             return true
         }
         cancelClickRename()
+        cancelBulkClick()
         let mods = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
         let chars = event.charactersIgnoringModifiers ?? ""
         switch (chars, mods) {
@@ -3198,6 +3229,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         // hides them when the drag starts (right after this call), so they are shown again just after.
         draggedTiles = indexPaths
         cancelClickRename()
+        cancelBulkClick()
         // Krenaktron fork: one item got the "pile" formation (measured: formation 2 with n = 1), which
         // draws the icon at its own size: with the interface at 90 % the picture grew as the drag
         // started. A single item keeps no formation. (A snapshot of the tile as picture came out blank.)

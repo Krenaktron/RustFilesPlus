@@ -414,6 +414,17 @@ final class TileCollectionView: NSCollectionView, NSServicesMenuRequestor {
         // its rename (a slow double click, as in Finder and Explorer), as the Details list does
         // (FileList.swift); the grids never had it. Not when the click opens the item.
         list?.cancelClickRename()
+        list?.cancelBulkClick()
+        // a slow click on a name in a selection of several: Bulk rename (FileListController)
+        let bulkRows: IndexSet? = {
+            guard event.clickCount == 1, let at = downItem, let list, selectionIndexPaths.count > 1, selectionIndexPaths.contains(at),
+                  window?.isKeyWindow == true, window?.firstResponder === self,
+                  event.modifierFlags.intersection([.command, .shift, .control, .option]).isEmpty,
+                  let label = (item(at: at) as? TileItem)?.tile.label,
+                  label.bounds.contains(label.convert(event.locationInWindow, from: nil)) else { return nil }
+            return list.bulkClickRows(clicked: list.gridRow(at), selected: IndexSet(selectionIndexPaths.map(list.gridRow)))
+        }()
+        if let bulkRows { list?.scheduleBulkClick(rows: bulkRows) }
         let renameClick: Int? = {
             guard AppSettings.slowClickRename, event.clickCount == 1, let at = downItem, let list,
                   selectionIndexPaths == [at], window?.isKeyWindow == true, window?.firstResponder === self,

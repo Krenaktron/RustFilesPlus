@@ -7,6 +7,10 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 ## Unreleased
 
 ### Added
+- **A slow click on a name in a selection of several opens Bulk rename** for them all (the owner's
+  request), in every view. The click narrows the selection to one item (AppKit), so the selection is put
+  back first. A second quick click, a key or a drag cancels it. Tried in Tiles: three folders selected,
+  a slow click on one name opened Bulk rename with the three; not tried in Details, Columns, Cards, List.
 - **Slow double click renames in Tiles, Cards and List** (Settings › Files › slow click rename, on by
   default, as in Details already): a click on the name of the item that is already selected, alone,
   starts its rename a moment later; a drag or a second quick click (open) cancels it. Measured: the

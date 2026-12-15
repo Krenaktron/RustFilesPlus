@@ -805,6 +805,18 @@ final class FileTableView: NSTableView, NSServicesMenuRequestor {
         let p = convert(event.locationInWindow, from: nil)
         let r = row(at: p)
         list?.cancelClickRename()
+        list?.cancelBulkClick()
+        // Krenaktron fork: a slow click on a name in a selection of several: Bulk rename (FileListController)
+        let bulkRows: IndexSet? = r >= 0 && event.clickCount == 1
+            && event.modifierFlags.intersection([.command, .shift, .control, .option]).isEmpty
+            && window?.isKeyWindow == true && window?.firstResponder === self && nameTextContains(event, row: r)
+            ? list?.bulkClickRows(clicked: r, selected: selectedRowIndexes) : nil
+        defer {
+            if let bulkRows, let up = NSApp.currentEvent, up.type == .leftMouseUp,
+                hypot(up.locationInWindow.x - event.locationInWindow.x, up.locationInWindow.y - event.locationInWindow.y) < 4 {
+                list?.scheduleBulkClick(rows: bulkRows)
+            }
+        }
         // a click on the name of the item already selected, alone: a moment later, its rename
         // (a slow double click, as in Finder and Explorer), unless a second click opens it first
         // (not when that click opens the item: Files › Open items with a single click)
