@@ -3167,6 +3167,20 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         // Krenaktron fork: as in Finder, the tiles being dragged stay where they are, dimmed. The grid
         // hides them when the drag starts (right after this call), so they are shown again just after.
         draggedTiles = indexPaths
+        // Krenaktron fork: the drag picture is a snapshot of the tile as it is on screen, in its place
+        // and size. The grid built it from the icon and the name apart and changed their scale as the
+        // drag started (with the interface at 90 %, a visible jump in size).
+        var snaps: [NSRect: NSImage] = [:]
+        for i in indexPaths {
+            guard let v = collectionView.item(at: i)?.view, let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) else { continue }
+            v.cacheDisplay(in: v.bounds, to: rep)
+            let image = NSImage(size: v.bounds.size)
+            image.addRepresentation(rep)
+            snaps[v.frame] = image
+        }
+        session.enumerateDraggingItems(options: [], for: collectionView, classes: [NSPasteboardItem.self], searchOptions: [:]) { item, _, _ in
+            if let image = snaps[item.draggingFrame] { item.setDraggingFrame(item.draggingFrame, contents: image) }
+        }
         let show = { [weak collectionView] in
             for i in indexPaths {
                 guard let v = collectionView?.item(at: i)?.view else { continue }

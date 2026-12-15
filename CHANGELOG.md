@@ -99,6 +99,10 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
   screen). From the rustyfiles original, made more frequent by the pointer check above. A drag from the
   grid over its own background is now refused (it would move nothing). A first try that stopped the
   grid hiding tiles during a drag left moved folders on screen as ghosts; it was taken out.
+- **The drag picture keeps the tile's size.** The grid built it from the icon and the name apart and
+  changed their scale as the drag started (with the interface at 90 %, a jump in size). It is now a
+  snapshot of the tile as it is on screen, in its place and size. Not seen by the test tool (it cannot
+  take a picture in the middle of a drag): the owner checks it.
 - **Ungroup folder keeps the folder** (the owner: it "killed the container"). What it held comes out;
   the folder stays, empty, where it was, and nothing goes to the Trash. ⌘Z puts everything back in it.
 - **Undo never sends a folder with items in it to the Trash.** Undoing New Folder (and New folder with
