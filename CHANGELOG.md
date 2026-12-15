@@ -7,6 +7,9 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 ## Unreleased
 
 ### Added
+- **About shows who makes RustFilesPlus**: a Krenaktron section with GitHub and Patreon buttons, and
+  Report a bug and Release notes now open RustFilesPlus' repository (they opened the original's). The
+  original keeps its own section, "rustyfiles, the original" (star it, buy its developer a coffee).
 - **Keep disks awake** (`KeepAwake.swift`): Settings › **Disks** (new page) and Extras › Keep Disks
   Awake. External hard disks no longer go to sleep: the app reads 4 KB of a file on each disk turned
   on in the list, every 15 s, 30 s, 1, 2, 5 or 10 min (1 min by default; off by default). On an NTFS
@@ -77,6 +80,17 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
   enough); letting go of Option gives the text back. The scroll-wheel button pans too.
 
 ### Fixed
+- **Ungroup folder is safe in every case.** Measured on a test folder, the old one:
+  - on a **link to a folder**, took the items out of the real folder elsewhere and brought them here;
+  - on a folder with a **locked file**, stopped halfway (the first items out, the rest inside) with
+    no undo;
+  - on an **empty folder**, sent it to the Trash: it seemed to vanish;
+  - on a folder holding **one with its own name**, named that one "name 2" although the outer folder
+    goes away.
+  Now a link and an empty folder are left alone, with a message saying why; an item with the folder's
+  name keeps it (the folder steps aside as "name (ungrouped)" and goes to the Trash so); a folder
+  inside another one picked comes out whole with it. File operations and their undo are **all or
+  nothing** (`FileOp.perform`): when a step fails, what was done is put back before the error shows.
 - **The Folders tree in the sidebar follows moves.** It was built once and never read the disk again:
   a folder moved into another (or ungrouped, renamed, sent to the Trash) stayed where it was in the
   tree, which then disagreed with the list. A folder that changes and is open in the tree now lists
@@ -117,6 +131,12 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
   rows already were in Details: the grid showed nothing before.
 
 ### How it was tried
+- Ungroup, on a test folder, before and after the fix (Tiles, 90 %): a link to a folder elsewhere (now
+  a message, the folder it points to untouched), a folder with a locked file (now an error and every
+  item back inside), a folder holding one of its own name (now that one keeps "Mesmo"; ⌘Z put
+  everything back), an empty folder with only `.DS_Store` (now a message, the folder stays) and a
+  plain folder (its items out, the folder in the Trash). About page looked at; the GitHub and
+  Patreon buttons were not clicked (they open the browser).
 - Folders tree and grid, test folder on the Desktop open in the tree (Tiles, Windows selection, 90 %):
   "Pasta A" dragged onto "Pasta D": on disk it went into D, and the tree showed D, C, B with A gone
   from the top (before the fix it stayed there). Ungroup on D: A and "sub D-1" came out, D went to

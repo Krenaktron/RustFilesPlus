@@ -1,4 +1,9 @@
 {
+"Made by Krenaktron": "Sukūrė Krenaktron",
+"Free tools, made of time and dedication. RustFilesPlus is free and open source (MIT); support on Patreon buys the time for what comes next.": "Nemokami įrankiai, sukurti iš laiko ir atsidavimo. RustFilesPlus nemokama ir atvirojo kodo (MIT); parama Patreon perka laiką tam, kas bus toliau.",
+"rustyfiles, the original": "rustyfiles, originalas",
+"“%@” is empty: there is nothing to ungroup.": "„%@“ tuščias: nėra ką išgrupuoti.",
+"“%@” is a link to another folder: its items stay where they are.": "„%@“ yra nuoroda į kitą aplanką: jo elementai lieka savo vietoje.",
 "Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.": "Retkarčiais nuskaito mažą kiekvieno žemiau įjungto disko dalelę, kad jis neužmigtų: NTFS diskuose failų lentelės (MFT) bloką per skaitymo paslaugą, kitaip failo dalelę. Tik skaito: niekas nerašoma.",
 "from the MFT, through the service": "iš MFT, per paslaugą",
 "from a file": "iš failo",

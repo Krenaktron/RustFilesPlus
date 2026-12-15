@@ -1,4 +1,9 @@
 {
+"Made by Krenaktron": "Készítette: Krenaktron",
+"Free tools, made of time and dedication. RustFilesPlus is free and open source (MIT); support on Patreon buys the time for what comes next.": "Ingyenes eszközök, időből és odaadásból. A RustFilesPlus ingyenes és nyílt forrású (MIT); a Patreonon adott támogatás időt vesz a következőkre.",
+"rustyfiles, the original": "rustyfiles, az eredeti",
+"“%@” is empty: there is nothing to ungroup.": "A(z) „%@” üres: nincs mit szétbontani.",
+"“%@” is a link to another folder: its items stay where they are.": "A(z) „%@” egy másik mappára mutató hivatkozás: az elemei a helyükön maradnak.",
 "Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.": "Időnként beolvas egy kis darabot minden alább bekapcsolt lemezből, hogy ne aludjon el: NTFS-lemezeken a fájltábla (MFT) egy blokkját az olvasószolgáltatáson keresztül, máskülönben egy fájl egy darabját. Csak olvas: semmit nem ír.",
 "from the MFT, through the service": "az MFT-ből, a szolgáltatáson keresztül",
 "from a file": "egy fájlból",

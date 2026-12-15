@@ -38,7 +38,8 @@ estado em que se encontra, sem garantia de qualquer tipo.
   de baixo muda a altura e os botões crescem junto. O que não cabe desce para outra linha, com uma
   divisória sutil; só numa janela muito estreita aparecem as setas (ou um menu », à escolha nos Ajustes).
 - **Desagrupar pasta**: o conteúdo sai para a pasta aberta, subpastas inteiras, nada é substituído;
-  ⌘Z desfaz.
+  tudo ou nada (se um item não puder sair, tudo volta); pasta vazia e link para pasta ficam como estão,
+  com um aviso; ⌘Z desfaz.
 - **Scripts** numa pasta compartilhada, com exemplos (estruturas de projeto de design, fotografia e
   motion design para After Effects).
 - **Pré-visualização com altura ajustável**: uma alça embaixo da imagem muda a altura (para fotos em
@@ -78,7 +79,7 @@ estado em que se encontra, sem garantia de qualquer tipo.
 | **Aparência** | Reproduzir vídeos e sons no painel de prévia na hora (reprodução automática). Personalizar a barra de comandos… (Personalizar…, Padrão). Quando a janela fica estreita demais para a barra: rolar de lado ou o resto num menu. Botões da barra de comandos: copiar caminho, etiquetas, nova pasta com a seleção, renomear em lote, compactar, extrair, desagrupar pasta, scripts (a rolagem automática é um botão da barra superior) |
 | **Atalhos de teclado** | Cartão "Atalhos repetidos" no topo |
 | **Avançado** | Acessos do sistema, pasta de scripts, Exportar/Importar que também leva a barra de favoritos, o ícone do Dock e os scripts |
-| **Sobre** | A versão do RustFilesPlus e a versão do rustyfiles em que ele se baseia |
+| **Sobre** | A versão do RustFilesPlus e a versão do rustyfiles em que ele se baseia. Krenaktron: GitHub e Patreon, relatar um erro, notas das versões. rustyfiles, o original: estrela, café para o desenvolvedor |
 
 ## Rolagem automática: miniaturas sem invadir a segurança da Apple
 

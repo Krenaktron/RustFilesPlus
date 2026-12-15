@@ -315,6 +315,7 @@ enum Icons {
         "scroll-text": "scroll",
         "star": "star",
         "coffee": "cup.and.saucer",
+        "heart": "heart",
         "message-square": "bubble.left",
         "database": "cylinder",
         "gauge": "gauge.with.dots.needle.33percent",

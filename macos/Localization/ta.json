@@ -1,4 +1,9 @@
 {
+"Made by Krenaktron": "Krenaktron உருவாக்கியது",
+"Free tools, made of time and dedication. RustFilesPlus is free and open source (MIT); support on Patreon buys the time for what comes next.": "நேரமும் அர்ப்பணிப்பும் கொண்டு உருவான இலவச கருவிகள். RustFilesPlus இலவசமும் திறந்த மூலமும் (MIT); Patreon ஆதரவு அடுத்து வருவதற்கான நேரத்தை வாங்குகிறது.",
+"rustyfiles, the original": "rustyfiles, மூலப் பதிப்பு",
+"“%@” is empty: there is nothing to ungroup.": "“%@” காலியாக உள்ளது: பிரிக்க எதுவும் இல்லை.",
+"“%@” is a link to another folder: its items stay where they are.": "“%@” வேறொரு கோப்புறைக்கான இணைப்பு: அதன் உருப்படிகள் அப்படியே இருக்கும்.",
 "Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.": "கீழே இயக்கிய ஒவ்வொரு வட்டின் சிறு பகுதியையும் அவ்வப்போது படிக்கிறது, அது உறங்காமல் இருக்க: NTFS வட்டுகளில் படிக்கும் சேவை வழியாகக் கோப்பு அட்டவணையின் (MFT) ஒரு தொகுதி, இல்லையெனில் ஒரு கோப்பின் ஒரு பகுதி. படிக்க மட்டும்: எதுவும் எழுதப்படாது.",
 "from the MFT, through the service": "MFT-இலிருந்து, சேவை வழியாக",
 "from a file": "ஒரு கோப்பிலிருந்து",

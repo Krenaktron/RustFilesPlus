@@ -15,26 +15,44 @@ enum FileOp: Sendable {
     func perform() throws -> FileOp {
         let fm = FileManager.default
         switch self {
+        // Krenaktron fork: all or nothing. When a step fails (a locked file, no permission, a volume
+        // without a Trash), what was already done is put back before the error is shown: a half-done
+        // operation had no undo, and Ungroup folder left some items out and the rest inside.
         case .moves(let pairs):
             var done: [(from: URL, to: URL)] = []
-            for p in pairs where fm.fileExists(atPath: p.from.path) {
-                try fm.createDirectory(at: p.to.deletingLastPathComponent(), withIntermediateDirectories: true)
-                try fm.moveItem(at: p.from, to: p.to)
-                done.append((from: p.to, to: p.from))
+            do {
+                for p in pairs where fm.fileExists(atPath: p.from.path) {
+                    try fm.createDirectory(at: p.to.deletingLastPathComponent(), withIntermediateDirectories: true)
+                    try fm.moveItem(at: p.from, to: p.to)
+                    done.append((from: p.to, to: p.from))
+                }
+            } catch {
+                for d in done.reversed() { try? fm.moveItem(at: d.from, to: d.to) }
+                throw error
             }
             return .moves(done.reversed())
         case .trash(let urls):
             var back: [(from: URL, to: URL)] = []
-            for u in urls where fm.fileExists(atPath: u.path) {
-                var out: NSURL?
-                try fm.trashItem(at: u, resultingItemURL: &out)
-                if let t = out as URL? { back.append((from: t, to: u)) }
+            do {
+                for u in urls where fm.fileExists(atPath: u.path) {
+                    var out: NSURL?
+                    try fm.trashItem(at: u, resultingItemURL: &out)
+                    if let t = out as URL? { back.append((from: t, to: u)) }
+                }
+            } catch {
+                for b in back.reversed() { try? fm.moveItem(at: b.from, to: b.to) }
+                throw error
             }
             TrashBin.remember(back)
             return .moves(back)
         case .group(let ops):
             var inverses: [FileOp] = []
-            for op in ops { inverses.append(try op.perform()) }
+            do {
+                for op in ops { inverses.append(try op.perform()) }
+            } catch {
+                for inverse in inverses.reversed() { _ = try? inverse.perform() }
+                throw error
+            }
             return .group(inverses.reversed())
         }
     }

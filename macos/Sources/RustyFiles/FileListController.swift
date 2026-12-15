@@ -1665,38 +1665,81 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
     }
 
     /// Krenaktron fork: Ungroup folder. What each selected folder holds comes out into the folder
-    /// it is in (the one shown), as it is: its subfolders move whole, nothing is flattened. A name
-    /// already there gets " 2" (nothing is replaced). The folder left empty goes to the Trash.
-    /// ⌘Z brings the folder back and puts everything in it again.
+    /// it is in, as it is: its subfolders move whole, nothing is flattened. A name already there gets
+    /// " 2" (nothing is replaced); an item with the folder's own name keeps it, since the folder goes
+    /// away. The folder, then empty, goes to the Trash. All or nothing: if one item cannot move,
+    /// everything is put back. ⌘Z brings the folder back and puts everything in it again.
+    /// Left alone: an empty folder (nothing to ungroup: it used to go to the Trash, so it seemed to
+    /// vanish), and a link to a folder (its items live in the folder it points to, elsewhere: they
+    /// were taken out of that one).
     func ungroupFolders() {
-        let folders = selectedURLs.filter(\.isFileURL).filter { u in
-            var d: ObjCBool = false
-            return FileManager.default.fileExists(atPath: u.path, isDirectory: &d) && d.boolValue && !NSWorkspace.shared.isFilePackage(atPath: u.path)
+        var links: [URL] = []
+        var folders: [URL] = []
+        for u in selectedURLs where u.isFileURL {
+            let v = try? u.resourceValues(forKeys: [.isSymbolicLinkKey, .isAliasFileKey, .isDirectoryKey, .isPackageKey])
+            if v?.isSymbolicLink == true || v?.isAliasFile == true {
+                links.append(u)
+            } else if v?.isDirectory == true, v?.isPackage != true, !NSWorkspace.shared.isFilePackage(atPath: u.path) {
+                folders.append(u)
+            }
         }
-        guard !folders.isEmpty else { return }
-        run { () throws -> (FileOp, [String]) in
+        // a folder inside another one picked (search results) comes out whole with it
+        folders = folders.filter { f in !folders.contains { $0 != f && f.path.hasPrefix($0.path + "/") } }
+        guard !folders.isEmpty || !links.isEmpty else { return }
+        run { () throws -> (FileOp?, [String], [URL]) in
             let fm = FileManager.default
-            var pairs: [(from: URL, to: URL)] = []
+            var ops: [FileOp] = []
             var names: [String] = []
+            var empty: [URL] = []
             var taken: [String: Set<String>] = [:]
             for f in folders {
                 let dest = f.deletingLastPathComponent()
+                let kids = try fm.contentsOfDirectory(atPath: f.path).filter { !Self.folderMeta.contains($0) }.sorted()
+                if kids.isEmpty {
+                    empty.append(f)
+                    continue
+                }
                 var used = taken[dest.path] ?? Set((try? fm.contentsOfDirectory(atPath: dest.path)) ?? [])
-                for child in try fm.contentsOfDirectory(atPath: f.path).sorted() where child != ".DS_Store" {
+                // an item with the folder's own name: the folder steps aside first, under a name of
+                // its own, and goes to the Trash under it, so the item keeps its name
+                var from = f
+                if kids.contains(f.lastPathComponent) {
+                    let aside = Self.freeName(f.lastPathComponent + " (ungrouped)", isDir: true, taken: used)
+                    used.insert(aside)
+                    used.remove(f.lastPathComponent)
+                    from = dest.appendingPathComponent(aside)
+                    ops.append(.moves([(from: f, to: from)]))
+                }
+                var pairs: [(from: URL, to: URL)] = []
+                for child in kids {
                     let name = Self.freeName(child, isDir: Self.isDir(f.appendingPathComponent(child)), taken: used)
                     used.insert(name)
-                    pairs.append((from: f.appendingPathComponent(child), to: dest.appendingPathComponent(name)))
+                    pairs.append((from: from.appendingPathComponent(child), to: dest.appendingPathComponent(name)))
                     names.append(name)
                 }
                 taken[dest.path] = used
+                ops.append(.moves(pairs))
+                ops.append(.trash([from]))
             }
-            let undo = try FileOp.group([.moves(pairs), .trash(folders)]).perform()
-            return (undo, names)
-        } done: { [weak self] (result: (FileOp, [String])) in
-            FileUndo.shared.record(result.0, title: String(localized: "Ungroup folder"))
+            guard !ops.isEmpty else { return (nil, [], empty) }
+            return (try FileOp.group(ops).perform(), names, empty)
+        } done: { [weak self] (result: (FileOp?, [String], [URL])) in
+            guard let undo = result.0 else {
+                // nothing done: said why, instead of nothing happening
+                if let link = links.first {
+                    self?.onError?(String(localized: "“\(link.lastPathComponent)” is a link to another folder: its items stay where they are."))
+                } else if let f = result.2.first {
+                    self?.onError?(String(localized: "“\(f.lastPathComponent)” is empty: there is nothing to ungroup."))
+                }
+                return
+            }
+            FileUndo.shared.record(undo, title: String(localized: "Ungroup folder"))
             if self?.isGathered == true { self?.onRefresh?() } else { self?.reloadSelecting(result.1) }
         }
     }
+
+    /// What Finder keeps in a folder for itself: it stays in the folder (and goes to the Trash with it).
+    nonisolated private static let folderMeta: Set<String> = [".DS_Store", "Icon\r", ".localized"]
 
     nonisolated private static func isDir(_ u: URL) -> Bool {
         var d: ObjCBool = false

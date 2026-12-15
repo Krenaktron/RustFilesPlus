@@ -1,4 +1,9 @@
 {
+"Made by Krenaktron": "Tạo bởi Krenaktron",
+"Free tools, made of time and dedication. RustFilesPlus is free and open source (MIT); support on Patreon buys the time for what comes next.": "Công cụ miễn phí, làm từ thời gian và sự tận tâm. RustFilesPlus miễn phí và mã nguồn mở (MIT); ủng hộ trên Patreon mua thời gian cho những gì tiếp theo.",
+"rustyfiles, the original": "rustyfiles, bản gốc",
+"“%@” is empty: there is nothing to ungroup.": "“%@” trống: không có gì để bỏ nhóm.",
+"“%@” is a link to another folder: its items stay where they are.": "“%@” là liên kết đến thư mục khác: các mục của nó vẫn ở nguyên chỗ.",
 "Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.": "Thỉnh thoảng đọc một phần nhỏ của mỗi ổ đĩa được bật bên dưới để ổ không ngủ: trên ổ NTFS là một khối của bảng tệp (MFT) qua dịch vụ đọc, nếu không thì một phần của một tệp. Chỉ đọc: không ghi gì cả.",
 "from the MFT, through the service": "từ MFT, qua dịch vụ",
 "from a file": "từ một tệp",

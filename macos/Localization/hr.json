@@ -1,4 +1,9 @@
 {
+"Made by Krenaktron": "Izradio Krenaktron",
+"Free tools, made of time and dedication. RustFilesPlus is free and open source (MIT); support on Patreon buys the time for what comes next.": "Besplatni alati, izrađeni od vremena i predanosti. RustFilesPlus je besplatan i otvorenog koda (MIT); podrška na Patreonu kupuje vrijeme za ono što slijedi.",
+"rustyfiles, the original": "rustyfiles, izvornik",
+"“%@” is empty: there is nothing to ungroup.": "„%@” je prazna: nema se što razgrupirati.",
+"“%@” is a link to another folder: its items stay where they are.": "„%@” je poveznica na drugu mapu: njezine stavke ostaju gdje jesu.",
 "Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.": "S vremena na vrijeme pročita mali dio svakog diska uključenog ispod, da ne zaspi: na NTFS diskovima blok tablice datoteka (MFT) putem usluge čitanja, inače dio datoteke. Samo čita: ništa se ne zapisuje.",
 "from the MFT, through the service": "iz MFT-a, putem usluge",
 "from a file": "iz datoteke",

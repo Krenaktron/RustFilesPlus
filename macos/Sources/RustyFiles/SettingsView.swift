@@ -239,6 +239,23 @@ enum SettingsContent {
             func open(_ s: String) -> () -> Void { { if let u = URL(string: s) { NSWorkspace.shared.open(u) } } }
             return [
                 .card(title: "RustFilesPlus", detail: String(localized: "A fork of rustyfiles \(Updater.baseVersion) (gelenmedya/rustyfiles, MIT) with instant search of NTFS disks and more. Written in Rust and Swift."), icon: "info", control: .value(String(localized: "Version \(Updater.version)"))),
+                // Krenaktron fork: who makes this fork, its repository and Patreon; bugs and release notes
+                // go to the fork, the original keeps its own section below
+                .section("Krenaktron"),
+                .card(
+                    title: String(localized: "Made by Krenaktron"),
+                    detail: String(localized: "Free tools, made of time and dedication. RustFilesPlus is free and open source (MIT); support on Patreon buys the time for what comes next."),
+                    icon: "heart",
+                    control: .buttons([
+                        ("GitHub", open("https://github.com/Krenaktron/RustFilesPlus")),
+                        ("Patreon", open("https://www.patreon.com/krenaktron")),
+                    ])),
+                .card(
+                    title: String(localized: "Report a bug or suggest something"), detail: nil, icon: "message-square",
+                    control: .buttons([(String(localized: "Open"), open("https://github.com/Krenaktron/RustFilesPlus/issues/new/choose"))])),
+                .card(
+                    title: String(localized: "Release notes"), detail: nil, icon: "scroll-text",
+                    control: .buttons([(String(localized: "Open"), open("https://github.com/Krenaktron/RustFilesPlus/releases"))])),
                 .section(String(localized: "Updates")),
                 .card(
                     title: Updater.summary, detail: nil, icon: "refresh-cw",
@@ -251,19 +268,13 @@ enum SettingsContent {
                 .card(
                     title: String(localized: "Beta versions"), detail: String(localized: "Pre-releases arrive as updates too. A beta installed by hand takes the next betas anyway."), icon: "flask-conical",
                     control: .toggle(get: { AppSettings.betaUpdates }, set: { AppSettings.betaUpdates = $0 })),
-                .section("GitHub"),
+                .section(String(localized: "rustyfiles, the original")),
                 .card(
                     title: String(localized: "Star it on GitHub"), detail: String(localized: "If rustyfiles is useful to you, it helps others find it too."), icon: "star",
                     control: .buttons([(String(localized: "Star"), { NSWorkspace.shared.open(Support.repo) })])),
                 .card(
                     title: String(localized: "Buy a coffee for the developer"), detail: String(localized: "I build rustyfiles on my own; every bit of support helps me keep going."), icon: "coffee",
                     control: .buttons([(String(localized: "Buy me a coffee"), { NSWorkspace.shared.open(Support.donate) })])),
-                .card(
-                    title: String(localized: "Report a bug or suggest something"), detail: nil, icon: "message-square",
-                    control: .buttons([(String(localized: "Open"), { NSWorkspace.shared.open(Support.issues) })])),
-                .card(
-                    title: String(localized: "Release notes"), detail: nil, icon: "scroll-text",
-                    control: .buttons([(String(localized: "Open"), { NSWorkspace.shared.open(Support.releases) })])),
                 .section(String(localized: "Community")),
                 .card(
                     title: String(localized: "Links"), detail: nil, icon: "globe",

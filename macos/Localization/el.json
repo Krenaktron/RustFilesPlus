@@ -1,4 +1,9 @@
 {
+"Made by Krenaktron": "Από τον Krenaktron",
+"Free tools, made of time and dedication. RustFilesPlus is free and open source (MIT); support on Patreon buys the time for what comes next.": "Δωρεάν εργαλεία, φτιαγμένα από χρόνο και αφοσίωση. Το RustFilesPlus είναι δωρεάν και ανοιχτού κώδικα (MIT)· η υποστήριξη στο Patreon αγοράζει χρόνο για ό,τι έρχεται.",
+"rustyfiles, the original": "rustyfiles, το αρχικό",
+"“%@” is empty: there is nothing to ungroup.": "Το «%@» είναι κενό: δεν υπάρχει τίποτα για κατάργηση ομαδοποίησης.",
+"“%@” is a link to another folder: its items stay where they are.": "Το «%@» είναι σύνδεσμος σε άλλο φάκελο: τα στοιχεία του μένουν στη θέση τους.",
 "Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.": "Διαβάζει κατά διαστήματα ένα μικρό κομμάτι κάθε δίσκου που είναι ενεργός παρακάτω, ώστε να μην πέσει σε ύπνο: στους δίσκους NTFS ένα μπλοκ του πίνακα αρχείων (MFT) μέσω της υπηρεσίας ανάγνωσης, αλλιώς ένα κομμάτι ενός αρχείου. Μόνο ανάγνωση: δεν γράφεται τίποτα.",
 "from the MFT, through the service": "από το MFT, μέσω της υπηρεσίας",
 "from a file": "από ένα αρχείο",

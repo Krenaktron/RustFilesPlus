@@ -82,8 +82,12 @@ a » menu, as chosen in Settings › Appearance.
 
 Takes what one or more folders hold out into the folder shown, and sends the emptied folders to the
 Trash. **Subfolders come out whole**: their insides keep the same structure, nothing is flattened.
-Nothing is replaced: a name already there becomes "name 2". `.DS_Store` is left behind. **⌘Z puts
-everything back** exactly as it was. Also in the right-click menu.
+Nothing is replaced: a name already there becomes "name 2"; an item with the folder's own name keeps
+it, since the folder goes away. `.DS_Store` and Finder's other files of the folder are left behind.
+**All or nothing**: if one item cannot move (locked, no permission), everything is put back and the
+error is shown. **⌘Z puts everything back** exactly as it was. Left alone, with a message saying why:
+an empty folder, and a link (alias) to a folder, whose items live elsewhere. Also in the right-click
+menu.
 
 ## Scripts
 
@@ -211,7 +215,7 @@ Where each addition lives, for anyone looking for it.
 | **Appearance** | Play videos and sounds in the preview pane at once (Autoplay). Customize the command bar… (Customize…, Default). When the window is too narrow for the command bar: scroll sideways or the rest in a menu. Command bar buttons: copy path, tags, new folder with the selection, bulk rename, compress, extract, ungroup folder, scripts (auto scroll is a button of the top bar) |
 | **Keyboard shortcuts** | "Duplicate shortcuts" card at the top |
 | **Advanced** | System Access, the scripts folder, Export/Import that also carries the bookmarks bar, the Dock icon and the scripts |
-| **About** | RustFilesPlus' version and the rustyfiles version it is based on |
+| **About** | RustFilesPlus' version and the rustyfiles version it is based on. Krenaktron: GitHub and Patreon, report a bug, release notes. rustyfiles, the original: star it, buy its developer a coffee |
 
 ## Translations
 
