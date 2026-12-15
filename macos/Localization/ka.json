@@ -1,9 +1,11 @@
 {
+"Undone: %@": "გაუქმდა: %@",
+"Redone: %@": "განმეორდა: %@",
+"Undone": "გაუქმდა",
+"Redone": "განმეორდა",
 "Made by Krenaktron": "შექმნა Krenaktron-მა",
 "Free tools, made of time and dedication. RustFilesPlus is free and open source (MIT); support on Patreon buys the time for what comes next.": "უფასო ხელსაწყოები, შექმნილი დროითა და ერთგულებით. RustFilesPlus უფასო და ღია კოდისაა (MIT); Patreon-ზე მხარდაჭერა ყიდულობს დროს შემდეგისთვის.",
 "rustyfiles, the original": "rustyfiles, ორიგინალი",
-"“%@” is empty: there is nothing to ungroup.": "„%@“ ცარიელია: დასაჯგუფებელი არაფერია.",
-"“%@” is a link to another folder: its items stay where they are.": "„%@“ სხვა საქაღალდის ბმულია: მისი ელემენტები ადგილზე რჩება.",
 "Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.": "დროდადრო კითხულობს ქვემოთ ჩართული თითოეული დისკის პატარა ნაწილს, რომ არ ჩაეძინოს: NTFS დისკებზე ფაილების ცხრილის (MFT) ერთ ბლოკს წაკითხვის სერვისით, სხვა შემთხვევაში ფაილის ნაწილს. მხოლოდ კითხულობს: არაფერი იწერება.",
 "from the MFT, through the service": "MFT-დან, სერვისით",
 "from a file": "ფაილიდან",

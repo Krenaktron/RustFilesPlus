@@ -1,9 +1,11 @@
 {
+"Undone: %@": "Diurungkan: %@",
+"Redone: %@": "Diulangi: %@",
+"Undone": "Diurungkan",
+"Redone": "Diulangi",
 "Made by Krenaktron": "Dibuat oleh Krenaktron",
 "Free tools, made of time and dedication. RustFilesPlus is free and open source (MIT); support on Patreon buys the time for what comes next.": "Alat gratis, dibuat dari waktu dan dedikasi. RustFilesPlus gratis dan sumber terbuka (MIT); dukungan di Patreon membeli waktu untuk karya berikutnya.",
 "rustyfiles, the original": "rustyfiles, versi asli",
-"“%@” is empty: there is nothing to ungroup.": "“%@” kosong: tidak ada yang bisa dipisahkan.",
-"“%@” is a link to another folder: its items stay where they are.": "“%@” adalah tautan ke folder lain: isinya tetap di tempatnya.",
 "Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.": "Sesekali membaca sepotong kecil setiap disk yang diaktifkan di bawah, agar tidak tidur: di disk NTFS satu blok tabel file (MFT) melalui layanan pembacaan, jika tidak sepotong sebuah file. Hanya membaca: tidak ada yang ditulis.",
 "from the MFT, through the service": "dari MFT, melalui layanan",
 "from a file": "dari sebuah file",

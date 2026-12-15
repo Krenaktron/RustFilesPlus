@@ -1155,6 +1155,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         placeListLens(animated: true)
         updateMillerNext()
         updateStatus()
+        watchPickedFolders()
         updateCommands()
         refreshQuickLook()
         updatePreview()
@@ -1204,10 +1205,8 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         commandBar.scripts.isEnabled = !pageShown && archive == nil && !inTrash
         let sel = selectedURLs
         commandBar.extract.isEnabled = any && archive == nil && !inTrash && !sel.isEmpty && sel.allSatisfy { isArchive(path: $0.path) }
-        commandBar.ungroup.isEnabled = any && writable && archive == nil && !inTrash && !sel.isEmpty && sel.allSatisfy { u in
-            var d: ObjCBool = false
-            return FileManager.default.fileExists(atPath: u.path, isDirectory: &d) && d.boolValue && !NSWorkspace.shared.isFilePackage(atPath: u.path)
-        }
+        // Krenaktron fork: dimmed unless a folder picked has something to take out (no message box)
+        commandBar.ungroup.isEnabled = any && writable && archive == nil && !inTrash && Self.ungroupable(sel)
         commandBar.compress.toolTip = ArchiveKinds.format(AppSettings.quickCompress).map { String(localized: "Compress to \($0.title)") } ?? String(localized: "Compress")
         commandBar.preview.isEnabled = !pageShown
         commandBar.preview.isOn = previewShown
@@ -1671,21 +1670,20 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
     /// everything is put back. ⌘Z brings the folder back and puts everything in it again.
     /// Left alone: an empty folder (nothing to ungroup: it used to go to the Trash, so it seemed to
     /// vanish), and a link to a folder (its items live in the folder it points to, elsewhere: they
-    /// were taken out of that one).
+    /// were taken out of that one). The button and the menu item are dimmed for them (`ungroupable`).
     func ungroupFolders() {
-        var links: [URL] = []
         var folders: [URL] = []
         for u in selectedURLs where u.isFileURL {
             let v = try? u.resourceValues(forKeys: [.isSymbolicLinkKey, .isAliasFileKey, .isDirectoryKey, .isPackageKey])
-            if v?.isSymbolicLink == true || v?.isAliasFile == true {
-                links.append(u)
-            } else if v?.isDirectory == true, v?.isPackage != true, !NSWorkspace.shared.isFilePackage(atPath: u.path) {
+            // a link (or alias) is left alone: its items live in the folder it points to
+            if v?.isSymbolicLink != true, v?.isAliasFile != true, v?.isDirectory == true, v?.isPackage != true,
+                !NSWorkspace.shared.isFilePackage(atPath: u.path) {
                 folders.append(u)
             }
         }
         // a folder inside another one picked (search results) comes out whole with it
         folders = folders.filter { f in !folders.contains { $0 != f && f.path.hasPrefix($0.path + "/") } }
-        guard !folders.isEmpty || !links.isEmpty else { return }
+        guard !folders.isEmpty else { return }
         run { () throws -> (FileOp?, [String], [URL]) in
             let fm = FileManager.default
             var ops: [FileOp] = []
@@ -1724,15 +1722,8 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
             guard !ops.isEmpty else { return (nil, [], empty) }
             return (try FileOp.group(ops).perform(), names, empty)
         } done: { [weak self] (result: (FileOp?, [String], [URL])) in
-            guard let undo = result.0 else {
-                // nothing done: said why, instead of nothing happening
-                if let link = links.first {
-                    self?.onError?(String(localized: "“\(link.lastPathComponent)” is a link to another folder: its items stay where they are."))
-                } else if let f = result.2.first {
-                    self?.onError?(String(localized: "“\(f.lastPathComponent)” is empty: there is nothing to ungroup."))
-                }
-                return
-            }
+            // nothing done (empty folders, links): the button is dimmed for them, no message box
+            guard let undo = result.0 else { return }
             FileUndo.shared.record(undo, title: String(localized: "Ungroup folder"))
             if self?.isGathered == true { self?.onRefresh?() } else { self?.reloadSelecting(result.1) }
         }
@@ -1740,6 +1731,43 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
 
     /// What Finder keeps in a folder for itself: it stays in the folder (and goes to the Trash with it).
     nonisolated private static let folderMeta: Set<String> = [".DS_Store", "Icon\r", ".localized"]
+
+    /// Krenaktron fork: whether Ungroup folder has something to do: every item picked is a real
+    /// folder (not a link, not a package) and at least one holds something besides Finder's files.
+    /// Reads only up to the first such item of each folder, so a huge folder costs nothing.
+    nonisolated static func ungroupable(_ urls: [URL]) -> Bool {
+        guard !urls.isEmpty, urls.count <= 5000 else { return false }
+        var any = false
+        for u in urls {
+            let v = try? u.resourceValues(forKeys: [.isSymbolicLinkKey, .isAliasFileKey, .isDirectoryKey, .isPackageKey])
+            guard v?.isSymbolicLink != true, v?.isAliasFile != true, v?.isDirectory == true, v?.isPackage != true else { return false }
+            if !any, hasContent(u) { any = true }
+        }
+        return any
+    }
+
+    nonisolated private static func hasContent(_ u: URL) -> Bool {
+        guard let dir = opendir(u.path) else { return false }
+        defer { closedir(dir) }
+        while let e = readdir(dir) {
+            let name = withUnsafeBytes(of: e.pointee.d_name) { raw in
+                String(decoding: raw.prefix(Int(e.pointee.d_namlen)).map { $0 }, as: UTF8.self)
+            }
+            if name == "." || name == ".." || folderMeta.contains(name) { continue }
+            return true
+        }
+        return false
+    }
+
+    /// Krenaktron fork: the folders picked are watched, so Ungroup folder lights up or dims when
+    /// something goes into them or leaves them (from this app or another).
+    private func watchPickedFolders() {
+        let picked = Set(selectedURLs.prefix(20).filter { u in (try? u.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true })
+        for u in pickedWatchers.keys where !picked.contains(u) { pickedWatchers[u] = nil }
+        for u in picked where pickedWatchers[u] == nil {
+            pickedWatchers[u] = DirectoryWatcher(url: u) { [weak self] in self?.updateCommands() }
+        }
+    }
 
     nonisolated private static func isDir(_ u: URL) -> Bool {
         var d: ObjCBool = false
@@ -2396,7 +2424,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         }
         // Krenaktron fork: Ungroup folder, for folders only
         if !items.isEmpty, archive == nil, items.allSatisfy({ $0.isDir && !display.isPackage($0) }) {
-            b.add(String(localized: "Ungroup folder"), "ungroup") { [weak self] in self?.ungroupFolders() }
+            b.add(String(localized: "Ungroup folder"), "ungroup", enabled: Self.ungroupable(urls)) { [weak self] in self?.ungroupFolders() }
         }
         b.sub(String(localized: "Tags"), "tag") { MenuActions.tagsMenu(urls, $0) }
         if archive == nil { b.sub(String(localized: "Scripts"), "scroll-text") { [weak self] m in self?.scriptsMenu(m) } }
@@ -2831,6 +2859,8 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         }
     }
     private var resortSoon: DispatchWorkItem?
+    /// Krenaktron fork: the folders picked, watched for Ungroup folder (`watchPickedFolders`).
+    private var pickedWatchers: [URL: DirectoryWatcher] = [:]
 
     func tableViewSelectionDidChange(_ notification: Notification) { selectionChanged() }
 

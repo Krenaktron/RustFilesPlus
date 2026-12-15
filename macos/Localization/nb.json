@@ -1,9 +1,11 @@
 {
+"Undone: %@": "Angret: %@",
+"Redone: %@": "Gjort om: %@",
+"Undone": "Angret",
+"Redone": "Gjort om",
 "Made by Krenaktron": "Laget av Krenaktron",
 "Free tools, made of time and dedication. RustFilesPlus is free and open source (MIT); support on Patreon buys the time for what comes next.": "Gratis verktøy, laget av tid og dedikasjon. RustFilesPlus er gratis og åpen kildekode (MIT); støtte på Patreon kjøper tid til det som kommer.",
 "rustyfiles, the original": "rustyfiles, originalen",
-"“%@” is empty: there is nothing to ungroup.": "«%@» er tom: det er ingenting å oppløse.",
-"“%@” is a link to another folder: its items stay where they are.": "«%@» er en lenke til en annen mappe: innholdet blir der det er.",
 "Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.": "Leser innimellom en liten bit av hver disk som er slått på nedenfor, så den ikke går i dvale: på NTFS-disker en blokk av filtabellen (MFT) via lesetjenesten, ellers en bit av en fil. Bare lesing: ingenting skrives.",
 "from the MFT, through the service": "fra MFT-en, via tjenesten",
 "from a file": "fra en fil",

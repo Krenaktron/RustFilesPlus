@@ -85,9 +85,18 @@ Trash. **Subfolders come out whole**: their insides keep the same structure, not
 Nothing is replaced: a name already there becomes "name 2"; an item with the folder's own name keeps
 it, since the folder goes away. `.DS_Store` and Finder's other files of the folder are left behind.
 **All or nothing**: if one item cannot move (locked, no permission), everything is put back and the
-error is shown. **⌘Z puts everything back** exactly as it was. Left alone, with a message saying why:
-an empty folder, and a link (alias) to a folder, whose items live elsewhere. Also in the right-click
-menu.
+error is shown. **⌘Z puts everything back** exactly as it was. The button (and the right-click item)
+is **dimmed** when there is nothing to take out: an empty folder, or a link (alias) to a folder, whose
+items live elsewhere. No message box: the dimmed icon says it. It lights up or dims as the selection
+changes and as things go into the folder or leave it, from this app or another. Also in the
+right-click menu.
+
+## What ⌘Z did
+
+After an undo or a redo (⌘Z, ⇧⌘Z, the Edit menu or the command bar), a short notice at the bottom of
+the window says what was undone or redone, for example "Undone: New Folder", and fades after two
+seconds. Undoing "New Folder" sends that folder to the Trash (as in Finder and in the original
+rustyfiles); without a notice it looked as if folders vanished by themselves.
 
 ## Scripts
 

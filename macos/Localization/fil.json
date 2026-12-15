@@ -1,9 +1,11 @@
 {
+"Undone: %@": "Na-undo: %@",
+"Redone: %@": "Na-redo: %@",
+"Undone": "Na-undo",
+"Redone": "Na-redo",
 "Made by Krenaktron": "Gawa ni Krenaktron",
 "Free tools, made of time and dedication. RustFilesPlus is free and open source (MIT); support on Patreon buys the time for what comes next.": "Libreng mga tool, gawa sa oras at dedikasyon. Libre at open source ang RustFilesPlus (MIT); ang suporta sa Patreon ay bumibili ng oras para sa mga susunod.",
 "rustyfiles, the original": "rustyfiles, ang orihinal",
-"“%@” is empty: there is nothing to ungroup.": "Walang laman ang “%@”: walang i-ungroup.",
-"“%@” is a link to another folder: its items stay where they are.": "Link sa ibang folder ang “%@”: mananatili sa lugar ang mga item nito.",
 "Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.": "Paminsan-minsang binabasa ang maliit na bahagi ng bawat disk na naka-on sa ibaba, para hindi ito makatulog: sa mga NTFS disk, isang block ng file table (MFT) sa pamamagitan ng reading service, kung hindi, bahagi ng isang file. Pagbasa lang: walang isinusulat.",
 "from the MFT, through the service": "mula sa MFT, sa pamamagitan ng service",
 "from a file": "mula sa isang file",

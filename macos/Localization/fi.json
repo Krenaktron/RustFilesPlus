@@ -1,9 +1,11 @@
 {
+"Undone: %@": "Kumottu: %@",
+"Redone: %@": "Tehty uudelleen: %@",
+"Undone": "Kumottu",
+"Redone": "Tehty uudelleen",
 "Made by Krenaktron": "Tekijä: Krenaktron",
 "Free tools, made of time and dedication. RustFilesPlus is free and open source (MIT); support on Patreon buys the time for what comes next.": "Ilmaisia työkaluja, tehty ajasta ja omistautumisesta. RustFilesPlus on ilmainen ja avointa lähdekoodia (MIT); tuki Patreonissa ostaa aikaa sille, mitä tulee seuraavaksi.",
 "rustyfiles, the original": "rustyfiles, alkuperäinen",
-"“%@” is empty: there is nothing to ungroup.": "”%@” on tyhjä: purettavaa ei ole.",
-"“%@” is a link to another folder: its items stay where they are.": "”%@” on linkki toiseen kansioon: sen kohteet pysyvät paikallaan.",
 "Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.": "Lukee aika ajoin pienen palan jokaiselta alla valitulta levyltä, jotta se ei mene lepotilaan: NTFS-levyillä lohkon tiedostotaulusta (MFT) lukupalvelun kautta, muuten palan tiedostosta. Vain lukee: mitään ei kirjoiteta.",
 "from the MFT, through the service": "MFT:stä, palvelun kautta",
 "from a file": "tiedostosta",

@@ -1,9 +1,11 @@
 {
+"Undone: %@": "Desfet: %@",
+"Redone: %@": "Refet: %@",
+"Undone": "Desfet",
+"Redone": "Refet",
 "Made by Krenaktron": "Fet per Krenaktron",
 "Free tools, made of time and dedication. RustFilesPlus is free and open source (MIT); support on Patreon buys the time for what comes next.": "Eines gratuïtes, fetes de temps i dedicació. RustFilesPlus és gratuït i de codi obert (MIT); el suport a Patreon compra el temps per al que vindrà.",
 "rustyfiles, the original": "rustyfiles, l’original",
-"“%@” is empty: there is nothing to ungroup.": "«%@» és buida: no hi ha res per desagrupar.",
-"“%@” is a link to another folder: its items stay where they are.": "«%@» és un enllaç a una altra carpeta: els seus elements es queden on són.",
 "Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.": "Llegeix de tant en tant un petit fragment de cada disc activat a sota, perquè no s’adormi: un bloc de la seva taula de fitxers (MFT) als discos NTFS, mitjançant el servei de lectura, o si no un fragment d’un fitxer. Només llegeix: no s’escriu res.",
 "from the MFT, through the service": "de la MFT, mitjançant el servei",
 "from a file": "d’un fitxer",

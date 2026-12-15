@@ -1,9 +1,11 @@
 {
+"Undone: %@": "Адменена: %@",
+"Redone: %@": "Паўторана: %@",
+"Undone": "Адменена",
+"Redone": "Паўторана",
 "Made by Krenaktron": "Зроблена Krenaktron",
 "Free tools, made of time and dedication. RustFilesPlus is free and open source (MIT); support on Patreon buys the time for what comes next.": "Бясплатныя інструменты, зробленыя з часу і адданасці. RustFilesPlus бясплатная і з адкрытым кодам (MIT); падтрымка на Patreon купляе час для таго, што будзе далей.",
 "rustyfiles, the original": "rustyfiles, арыгінал",
-"“%@” is empty: there is nothing to ungroup.": "«%@» пустая: няма чаго разгрупаваць.",
-"“%@” is a link to another folder: its items stay where they are.": "«%@» — спасылка на іншую папку: яе элементы застаюцца на месцы.",
 "Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.": "Час ад часу чытае невялікі кавалачак кожнага дыска, уключанага ніжэй, каб ён не засынаў: на дысках NTFS блок табліцы файлаў (MFT) праз службу чытання, інакш кавалачак файла. Толькі чытанне: нічога не запісваецца.",
 "from the MFT, through the service": "з MFT, праз службу",
 "from a file": "з файла",

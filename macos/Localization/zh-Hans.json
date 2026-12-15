@@ -1,9 +1,11 @@
 {
+"Undone: %@": "已撤销：%@",
+"Redone: %@": "已重做：%@",
+"Undone": "已撤销",
+"Redone": "已重做",
 "Made by Krenaktron": "由 Krenaktron 制作",
 "Free tools, made of time and dedication. RustFilesPlus is free and open source (MIT); support on Patreon buys the time for what comes next.": "用时间与心血做成的免费工具。RustFilesPlus 免费且开源（MIT）；在 Patreon 上的支持能为接下来的工作换来时间。",
 "rustyfiles, the original": "rustyfiles（原版）",
-"“%@” is empty: there is nothing to ungroup.": "“%@”是空的：没有可取消分组的内容。",
-"“%@” is a link to another folder: its items stay where they are.": "“%@”是指向另一个文件夹的链接：其中的项目保持原位。",
 "Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.": "不时读取下方已开启的每个磁盘的一小块，使其不进入睡眠：在 NTFS 磁盘上通过读取服务读取文件表（MFT）的一个块，否则读取某个文件的一小块。只读取：不写入任何内容。",
 "from the MFT, through the service": "来自 MFT，通过服务",
 "from a file": "来自文件",

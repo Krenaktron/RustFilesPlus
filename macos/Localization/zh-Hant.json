@@ -1,9 +1,11 @@
 {
+"Undone: %@": "已還原：%@",
+"Redone: %@": "已重做：%@",
+"Undone": "已還原",
+"Redone": "已重做",
 "Made by Krenaktron": "由 Krenaktron 製作",
 "Free tools, made of time and dedication. RustFilesPlus is free and open source (MIT); support on Patreon buys the time for what comes next.": "以時間與心力打造的免費工具。RustFilesPlus 免費且開源（MIT）；在 Patreon 上的支持能為接下來的工作換來時間。",
 "rustyfiles, the original": "rustyfiles（原版）",
-"“%@” is empty: there is nothing to ungroup.": "「%@」是空的：沒有可取消群組的內容。",
-"“%@” is a link to another folder: its items stay where they are.": "「%@」是指向另一個資料夾的連結：其中的項目維持原位。",
 "Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.": "不時讀取下方已開啟的每個磁碟的一小塊，使其不進入睡眠：在 NTFS 磁碟上透過讀取服務讀取檔案表（MFT）的一個區塊，否則讀取某個檔案的一小塊。只讀取：不寫入任何內容。",
 "from the MFT, through the service": "來自 MFT，透過服務",
 "from a file": "來自檔案",

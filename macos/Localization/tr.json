@@ -1,9 +1,11 @@
 {
+"Undone: %@": "Geri alındı: %@",
+"Redone: %@": "Yinelendi: %@",
+"Undone": "Geri alındı",
+"Redone": "Yinelendi",
 "Made by Krenaktron": "Krenaktron yaptı",
 "Free tools, made of time and dedication. RustFilesPlus is free and open source (MIT); support on Patreon buys the time for what comes next.": "Zaman ve emekle yapılmış ücretsiz araçlar. RustFilesPlus ücretsiz ve açık kaynaklıdır (MIT); Patreon desteği sıradakiler için zaman kazandırır.",
 "rustyfiles, the original": "rustyfiles, asıl uygulama",
-"“%@” is empty: there is nothing to ungroup.": "“%@” boş: gruptan çıkarılacak bir şey yok.",
-"“%@” is a link to another folder: its items stay where they are.": "“%@” başka bir klasöre bağlantı: içindekiler yerinde kalır.",
 "Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.": "Aşağıda açık olan her diskin, uykuya geçmesin diye arada bir küçük bir parçasını okur: NTFS disklerde dosya tablosunun (MFT) bir bloğunu okuma hizmeti üzerinden, aksi halde bir dosyanın bir parçasını. Yalnızca okur: hiçbir şey yazılmaz.",
 "from the MFT, through the service": "MFT’den, hizmet üzerinden",
 "from a file": "bir dosyadan",

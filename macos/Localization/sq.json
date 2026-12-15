@@ -1,9 +1,11 @@
 {
+"Undone: %@": "U zhbë: %@",
+"Redone: %@": "U ribë: %@",
+"Undone": "U zhbë",
+"Redone": "U ribë",
 "Made by Krenaktron": "Krijuar nga Krenaktron",
 "Free tools, made of time and dedication. RustFilesPlus is free and open source (MIT); support on Patreon buys the time for what comes next.": "Mjete falas, të bëra me kohë dhe përkushtim. RustFilesPlus është falas dhe me burim të hapur (MIT); mbështetja në Patreon blen kohë për atë që vjen.",
 "rustyfiles, the original": "rustyfiles, origjinali",
-"“%@” is empty: there is nothing to ungroup.": "“%@” është bosh: s’ka asgjë për ta zgrupuar.",
-"“%@” is a link to another folder: its items stay where they are.": "“%@” është lidhje me një dosje tjetër: elementet e saj mbeten ku janë.",
 "Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.": "Lexon herë pas here një copë të vogël të çdo disku të aktivizuar më poshtë, që të mos flejë: në disqet NTFS një bllok të tabelës së skedarëve (MFT) përmes shërbimit të leximit, përndryshe një copë të një skedari. Vetëm lexon: nuk shkruhet asgjë.",
 "from the MFT, through the service": "nga MFT, përmes shërbimit",
 "from a file": "nga një skedar",

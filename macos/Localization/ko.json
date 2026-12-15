@@ -1,9 +1,11 @@
 {
+"Undone: %@": "실행 취소됨: %@",
+"Redone: %@": "다시 실행됨: %@",
+"Undone": "실행 취소됨",
+"Redone": "다시 실행됨",
 "Made by Krenaktron": "Krenaktron 제작",
 "Free tools, made of time and dedication. RustFilesPlus is free and open source (MIT); support on Patreon buys the time for what comes next.": "시간과 정성으로 만든 무료 도구. RustFilesPlus는 무료 오픈 소스(MIT)입니다. Patreon 후원은 다음 작업을 위한 시간이 됩니다.",
 "rustyfiles, the original": "rustyfiles, 원본",
-"“%@” is empty: there is nothing to ungroup.": "“%@” 폴더가 비어 있습니다. 그룹 해제할 항목이 없습니다.",
-"“%@” is a link to another folder: its items stay where they are.": "“%@”은(는) 다른 폴더로의 링크입니다. 그 안의 항목은 그대로 있습니다.",
 "Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.": "아래에서 켠 각 디스크의 작은 조각을 가끔 읽어 디스크가 잠들지 않게 합니다. NTFS 디스크에서는 읽기 서비스를 통해 파일 테이블(MFT)의 블록 하나를, 그 밖에는 파일의 조각을 읽습니다. 읽기만 하며 아무것도 쓰지 않습니다.",
 "from the MFT, through the service": "MFT에서, 서비스를 통해",
 "from a file": "파일에서",

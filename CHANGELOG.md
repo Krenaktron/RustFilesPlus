@@ -74,6 +74,11 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 - **Spacers in Pinned are visible**: a thin line in the colour of the sidebar's dividers (before,
   they were empty room, seen only under the pointer).
 
+- **A notice says what ⌘Z undid** (and ⇧⌘Z redid): "Undone: New Folder", at the bottom of the window,
+  for two seconds. The owner saw empty folders go to the Trash and took it for Ungroup; measured, it
+  was ⌘Z undoing "New Folder" (which sends the new folder to the Trash, as in Finder and in the
+  original rustyfiles). Texts in the 48 languages.
+
 ### Changed
 - **Preview: a plain drag selects, Option + drag or the middle button pans.** On text and Word
   pages a drag from anywhere, the margins included, selects text. Pressing Option changes the
@@ -89,7 +94,8 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
   - on an **empty folder**, sent it to the Trash: it seemed to vanish;
   - on a folder holding **one with its own name**, named that one "name 2" although the outer folder
     goes away.
-  Now a link and an empty folder are left alone, with a message saying why; an item with the folder's
+  Now a link and an empty folder are left alone, and the button and the right-click item are dimmed
+  for them (no message box; the state follows the selection and the folder's contents); an item with the folder's
   name keeps it (the folder steps aside as "name (ungrouped)" and goes to the Trash so); a folder
   inside another one picked comes out whole with it. File operations and their undo are **all or
   nothing** (`FileOp.perform`): when a step fails, what was done is put back before the error shows.
@@ -133,6 +139,11 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
   rows already were in Details: the grid showed nothing before.
 
 ### How it was tried
+- ⌘Z after New Folder: the folder goes to the Trash and "Undone: New Folder" shows at the bottom;
+  ⇧⌘Z brings it back with "Redone: New Folder" (Tiles, 90 %). Ungroup button: dimmed on an empty
+  folder and on a link, lit on a folder with a file; with the empty folder selected, a file put into it
+  from outside the app lit the button, and taking it out dimmed it again. Right-click item: not seen
+  on screen (the test tool could not capture the menu); it uses the same `enabled:` as Put Back.
 - Ungroup, on a test folder, before and after the fix (Tiles, 90 %): a link to a folder elsewhere (now
   a message, the folder it points to untouched), a folder with a locked file (now an error and every
   item back inside), a folder holding one of its own name (now that one keeps "Mesmo"; ⌘Z put

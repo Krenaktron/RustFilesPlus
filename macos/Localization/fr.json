@@ -1,9 +1,11 @@
 {
+"Undone: %@": "Annulé : %@",
+"Redone: %@": "Rétabli : %@",
+"Undone": "Annulé",
+"Redone": "Rétabli",
 "Made by Krenaktron": "Créé par Krenaktron",
 "Free tools, made of time and dedication. RustFilesPlus is free and open source (MIT); support on Patreon buys the time for what comes next.": "Des outils gratuits, faits de temps et de dévouement. RustFilesPlus est gratuit et open source (MIT) ; le soutien sur Patreon achète le temps pour la suite.",
 "rustyfiles, the original": "rustyfiles, l’original",
-"“%@” is empty: there is nothing to ungroup.": "« %@ » est vide : il n’y a rien à dégrouper.",
-"“%@” is a link to another folder: its items stay where they are.": "« %@ » est un lien vers un autre dossier : ses éléments restent où ils sont.",
 "Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.": "Lit un petit morceau de chaque disque activé ci-dessous, de temps en temps, pour qu’il ne se mette pas en veille : un bloc de sa table des fichiers (MFT) sur les disques NTFS, via le service de lecture, sinon un morceau d’un fichier. Lecture seule : rien n’est écrit.",
 "from the MFT, through the service": "depuis la MFT, via le service",
 "from a file": "depuis un fichier",

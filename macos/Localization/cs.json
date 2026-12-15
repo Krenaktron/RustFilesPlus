@@ -1,9 +1,11 @@
 {
+"Undone: %@": "Vráceno zpět: %@",
+"Redone: %@": "Znovu provedeno: %@",
+"Undone": "Vráceno zpět",
+"Redone": "Znovu provedeno",
 "Made by Krenaktron": "Vytvořil Krenaktron",
 "Free tools, made of time and dedication. RustFilesPlus is free and open source (MIT); support on Patreon buys the time for what comes next.": "Bezplatné nástroje z času a oddanosti. RustFilesPlus je zdarma a open source (MIT); podpora na Patreonu kupuje čas na to, co přijde dál.",
 "rustyfiles, the original": "rustyfiles, originál",
-"“%@” is empty: there is nothing to ungroup.": "„%@“ je prázdná: není co rozdělit.",
-"“%@” is a link to another folder: its items stay where they are.": "„%@“ je odkaz na jinou složku: její položky zůstanou, kde jsou.",
 "Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.": "Občas přečte malý kousek každého disku zapnutého níže, aby neusnul: na discích NTFS blok tabulky souborů (MFT) přes čtecí službu, jinak kousek souboru. Jen čte: nic se nezapisuje.",
 "from the MFT, through the service": "z MFT, přes službu",
 "from a file": "ze souboru",

@@ -1,9 +1,11 @@
 {
+"Undone: %@": "Ongedaan gemaakt: %@",
+"Redone: %@": "Opnieuw gedaan: %@",
+"Undone": "Ongedaan gemaakt",
+"Redone": "Opnieuw gedaan",
 "Made by Krenaktron": "Gemaakt door Krenaktron",
 "Free tools, made of time and dedication. RustFilesPlus is free and open source (MIT); support on Patreon buys the time for what comes next.": "Gratis tools, gemaakt van tijd en toewijding. RustFilesPlus is gratis en open source (MIT); steun op Patreon koopt de tijd voor wat er komt.",
 "rustyfiles, the original": "rustyfiles, het origineel",
-"“%@” is empty: there is nothing to ungroup.": "‘%@’ is leeg: er is niets om te degroeperen.",
-"“%@” is a link to another folder: its items stay where they are.": "‘%@’ is een koppeling naar een andere map: de onderdelen blijven waar ze zijn.",
 "Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.": "Leest af en toe een klein stukje van elke schijf die hieronder aan staat, zodat die niet in slaap valt: op NTFS-schijven een blok van de bestandstabel (MFT) via de leesdienst, anders een stukje van een bestand. Alleen lezen: er wordt niets geschreven.",
 "from the MFT, through the service": "uit de MFT, via de dienst",
 "from a file": "uit een bestand",

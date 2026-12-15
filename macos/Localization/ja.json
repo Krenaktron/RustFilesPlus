@@ -1,9 +1,11 @@
 {
+"Undone: %@": "取り消しました：%@",
+"Redone: %@": "やり直しました：%@",
+"Undone": "取り消しました",
+"Redone": "やり直しました",
 "Made by Krenaktron": "Krenaktron 作",
 "Free tools, made of time and dedication. RustFilesPlus is free and open source (MIT); support on Patreon buys the time for what comes next.": "時間と情熱でできた無料のツール。RustFilesPlus は無料のオープンソース（MIT）です。Patreon での支援が次の開発の時間になります。",
 "rustyfiles, the original": "rustyfiles（オリジナル）",
-"“%@” is empty: there is nothing to ungroup.": "“%@”は空です。グループ解除するものがありません。",
-"“%@” is a link to another folder: its items stay where they are.": "“%@”は別のフォルダへのリンクです。中の項目はそのままです。",
 "Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.": "下でオンにした各ディスクの小さな一部をときどき読み込み、スリープしないようにします。NTFS ディスクでは読み取りサービスを通じてファイルテーブル（MFT）の 1 ブロックを、それ以外ではファイルの一部を読み込みます。読み込みのみで、何も書き込みません。",
 "from the MFT, through the service": "MFT から（サービス経由）",
 "from a file": "ファイルから",

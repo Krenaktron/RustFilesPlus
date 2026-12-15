@@ -1,9 +1,11 @@
 {
+"Undone: %@": "Հետարկվեց՝ %@",
+"Redone: %@": "Կրկնվեց՝ %@",
+"Undone": "Հետարկվեց",
+"Redone": "Կրկնվեց",
 "Made by Krenaktron": "Ստեղծել է Krenaktron-ը",
 "Free tools, made of time and dedication. RustFilesPlus is free and open source (MIT); support on Patreon buys the time for what comes next.": "Անվճար գործիքներ՝ ստեղծված ժամանակից և նվիրումից։ RustFilesPlus-ն անվճար է և բաց կոդով (MIT). Patreon-ում աջակցությունը ժամանակ է գնում հաջորդի համար։",
 "rustyfiles, the original": "rustyfiles, բնօրինակը",
-"“%@” is empty: there is nothing to ungroup.": "«%@»-ը դատարկ է. ապախմբավորելու բան չկա։",
-"“%@” is a link to another folder: its items stay where they are.": "«%@»-ը հղում է այլ թղթապանակի. դրա տարրերը մնում են իրենց տեղում։",
 "Reads a small piece of each disk turned on below, from time to time, so it does not go to sleep: a block of its file table (MFT) on NTFS disks, through the reading service, else a piece of a file. Only reads: nothing is written.": "Ժամանակ առ ժամանակ կարդում է ներքևում միացված յուրաքանչյուր սկավառակի մի փոքր կտոր, որպեսզի այն չքնի. NTFS սկավառակներում՝ ֆայլերի աղյուսակի (MFT) մի բլոկ ընթերցման ծառայության միջոցով, այլապես՝ ֆայլի մի կտոր։ Միայն կարդում է. ոչինչ չի գրվում։",
 "from the MFT, through the service": "MFT-ից, ծառայության միջոցով",
 "from a file": "ֆայլից",

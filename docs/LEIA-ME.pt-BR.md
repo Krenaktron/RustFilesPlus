@@ -38,8 +38,12 @@ estado em que se encontra, sem garantia de qualquer tipo.
   de baixo muda a altura e os botões crescem junto. O que não cabe desce para outra linha, com uma
   divisória sutil; só numa janela muito estreita aparecem as setas (ou um menu », à escolha nos Ajustes).
 - **Desagrupar pasta**: o conteúdo sai para a pasta aberta, subpastas inteiras, nada é substituído;
-  tudo ou nada (se um item não puder sair, tudo volta); pasta vazia e link para pasta ficam como estão,
-  com um aviso; ⌘Z desfaz.
+  tudo ou nada (se um item não puder sair, tudo volta); ⌘Z desfaz. O botão (e o item do clique direito)
+  fica **esmaecido** quando não há o que tirar (pasta vazia, link para pasta), sem janela de aviso; acende
+  ou apaga ao mudar a seleção e quando algo entra ou sai da pasta.
+- **O que o ⌘Z fez**: depois de desfazer ou refazer, um aviso curto embaixo da janela diz o quê (por exemplo
+  "Desfeito: Nova pasta") e some em 2 s. Desfazer "Nova pasta" manda a pasta para o Lixo (como no Finder e
+  no rustyfiles original); sem o aviso, parecia que as pastas sumiam sozinhas.
 - **Scripts** numa pasta compartilhada, com exemplos (estruturas de projeto de design, fotografia e
   motion design para After Effects).
 - **Pré-visualização com altura ajustável**: uma alça embaixo da imagem muda a altura (para fotos em
