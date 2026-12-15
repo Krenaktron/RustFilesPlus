@@ -7,6 +7,12 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 ## Unreleased
 
 ### Added
+- **Rename one item after another, as in Explorer.** While renaming, **Tab** keeps the name typed and
+  goes on renaming the next item, **Shift+Tab** the previous one. With Settings › Files › **Tap Option to
+  go to the next item** (off by default), a tap of **Option** alone does the same, **Shift+Option** goes
+  back, and outside a rename the tap moves the selection to the next (or previous) item. Tried in Tiles:
+  three folders renamed in a row with Tab, Option and Shift+Option; the selection moved with Option and
+  Shift+Option. Not tried in Details, Columns, Cards, List.
 - **A slow click on a name in a selection of several opens Bulk rename** for them all (the owner's
   request), in every view. The click narrows the selection to one item (AppKit), so the selection is put
   back first. A second quick click, a key or a drag cancels it. Tried in Tiles: three folders selected,

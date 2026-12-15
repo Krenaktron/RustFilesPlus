@@ -1,4 +1,6 @@
 {
+"Tap Option to go to the next item": "Touchez Option pour aller à l’élément suivant",
+"A tap of Option alone selects the next item, Shift+Option the previous one; while renaming, the rename goes on there (Tab and Shift+Tab always do).": "Une pression sur Option seule sélectionne l’élément suivant, Maj+Option le précédent ; pendant un renommage, il continue là (Tab et Maj+Tab le font toujours).",
 "Show the number of items in folders": "Afficher le nombre d’éléments des dossiers",
 "Under each folder in Tiles, and with its details in Cards, how many items it holds (as Finder's item info).": "Sous chaque dossier en Mosaïque, et avec ses détails en Cartes, le nombre d’éléments qu’il contient (comme les infos d’élément du Finder).",
 "Not undone: “%@” has items in it now.": "Non annulé : « %@ » contient maintenant des éléments.",

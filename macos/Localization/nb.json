@@ -1,4 +1,6 @@
 {
+"Tap Option to go to the next item": "Trykk på Option for å gå til neste objekt",
+"A tap of Option alone selects the next item, Shift+Option the previous one; while renaming, the rename goes on there (Tab and Shift+Tab always do).": "Et trykk på bare Option velger neste objekt, Shift+Option det forrige; under navneendring fortsetter den der (Tab og Shift+Tab gjør det alltid).",
 "Show the number of items in folders": "Vis antall objekter i mapper",
 "Under each folder in Tiles, and with its details in Cards, how many items it holds (as Finder's item info).": "Under hver mappe i Fliser, og med detaljene i Kort, hvor mange objekter den inneholder (som objektinfo i Finder).",
 "Not undone: “%@” has items in it now.": "Ikke angret: «%@» inneholder nå objekter.",

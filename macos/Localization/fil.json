@@ -1,4 +1,6 @@
 {
+"Tap Option to go to the next item": "Pindutin ang Option para pumunta sa susunod na item",
+"A tap of Option alone selects the next item, Shift+Option the previous one; while renaming, the rename goes on there (Tab and Shift+Tab always do).": "Ang isang pindot ng Option lang ay pinipili ang susunod na item, ang Shift+Option ang nauna; habang nagre-rename, doon nagpapatuloy (palaging ganito ang Tab at Shift+Tab).",
 "Show the number of items in folders": "Ipakita ang bilang ng item sa mga folder",
 "Under each folder in Tiles, and with its details in Cards, how many items it holds (as Finder's item info).": "Sa ilalim ng bawat folder sa Tiles, at kasama ng detalye nito sa Cards, kung ilan ang laman nito (gaya ng item info ng Finder).",
 "Not undone: “%@” has items in it now.": "Hindi na-undo: may laman na ngayon ang “%@”.",

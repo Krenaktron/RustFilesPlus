@@ -1,4 +1,6 @@
 {
+"Tap Option to go to the next item": "Pieskarieties Option, lai pārietu uz nākamo vienumu",
+"A tap of Option alone selects the next item, Shift+Option the previous one; while renaming, the rename goes on there (Tab and Shift+Tab always do).": "Tikai Option nospiešana atlasa nākamo vienumu, Shift+Option – iepriekšējo; pārdēvējot pārdēvēšana turpinās tur (Tab un Shift+Tab to dara vienmēr).",
 "Show the number of items in folders": "Rādīt vienumu skaitu mapēs",
 "Under each folder in Tiles, and with its details in Cards, how many items it holds (as Finder's item info).": "Zem katras mapes Flīzēs un pie tās informācijas Kartītēs — cik vienumu tajā ir (kā Finder vienuma informācija).",
 "Not undone: “%@” has items in it now.": "Nav atsaukts: “%@” tagad ir vienumi.",

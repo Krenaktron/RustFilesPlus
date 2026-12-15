@@ -1,4 +1,6 @@
 {
+"Tap Option to go to the next item": "برای رفتن به مورد بعدی Option را بزنید",
+"A tap of Option alone selects the next item, Shift+Option the previous one; while renaming, the rename goes on there (Tab and Shift+Tab always do).": "یک بار زدن Option به‌تنهایی مورد بعدی را انتخاب می‌کند و Shift+Option مورد قبلی را؛ هنگام تغییر نام، تغییر نام همان‌جا ادامه می‌یابد (Tab و Shift+Tab همیشه این کار را می‌کنند).",
 "Show the number of items in folders": "نمایش تعداد موارد پوشه‌ها",
 "Under each folder in Tiles, and with its details in Cards, how many items it holds (as Finder's item info).": "زیر هر پوشه در کاشی‌ها، و همراه جزئیاتش در کارت‌ها، تعداد مواردی که دارد (مانند اطلاعات مورد در Finder).",
 "Not undone: “%@” has items in it now.": "واگرد نشد: «%@» اکنون موارد دارد.",

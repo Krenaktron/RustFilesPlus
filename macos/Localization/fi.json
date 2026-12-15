@@ -1,4 +1,6 @@
 {
+"Tap Option to go to the next item": "Napauta Optionia siirtyäksesi seuraavaan kohteeseen",
+"A tap of Option alone selects the next item, Shift+Option the previous one; while renaming, the rename goes on there (Tab and Shift+Tab always do).": "Pelkkä Optionin napautus valitsee seuraavan kohteen, Shift+Option edellisen; nimetessä nimeäminen jatkuu siellä (Tab ja Shift+Tab tekevät niin aina).",
 "Show the number of items in folders": "Näytä kansioiden kohteiden määrä",
 "Under each folder in Tiles, and with its details in Cards, how many items it holds (as Finder's item info).": "Jokaisen kansion alla Ruuduissa ja sen tiedoissa Korteissa, montako kohdetta se sisältää (kuten Finderin kohteen tiedot).",
 "Not undone: “%@” has items in it now.": "Ei kumottu: kohteessa ”%@” on nyt kohteita.",

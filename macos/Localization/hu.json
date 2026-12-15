@@ -1,4 +1,6 @@
 {
+"Tap Option to go to the next item": "Az Option lenyomásával a következő elemre",
+"A tap of Option alone selects the next item, Shift+Option the previous one; while renaming, the rename goes on there (Tab and Shift+Tab always do).": "Csak az Option lenyomása a következő elemet jelöli ki, a Shift+Option az előzőt; átnevezés közben az átnevezés ott folytatódik (a Tab és a Shift+Tab mindig így tesz).",
 "Show the number of items in folders": "Mappák elemszámának megjelenítése",
 "Under each folder in Tiles, and with its details in Cards, how many items it holds (as Finder's item info).": "Minden mappa alatt a Csempék nézetben, és a részletei mellett a Kártyák nézetben, hány elemet tartalmaz (mint a Finder elemadatai).",
 "Not undone: “%@” has items in it now.": "Nincs visszavonva: a(z) „%@” most elemeket tartalmaz.",

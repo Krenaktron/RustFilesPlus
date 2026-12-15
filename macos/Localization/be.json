@@ -1,4 +1,6 @@
 {
+"Tap Option to go to the next item": "Націсніце Option, каб перайсці да наступнага элемента",
+"A tap of Option alone selects the next item, Shift+Option the previous one; while renaming, the rename goes on there (Tab and Shift+Tab always do).": "Адно націсканне Option выбірае наступны элемент, Shift+Option — папярэдні; падчас перайменавання яно працягваецца там (Tab і Shift+Tab робяць гэта заўсёды).",
 "Show the number of items in folders": "Паказваць колькасць элементаў у папках",
 "Under each folder in Tiles, and with its details in Cards, how many items it holds (as Finder's item info).": "Пад кожнай папкай у Пліткі і з яе звесткамі ў Карткі — колькі ў ёй элементаў (як звесткі пра элемент у Finder).",
 "Not undone: “%@” has items in it now.": "Не адменена: у «%@» цяпер ёсць элементы.",

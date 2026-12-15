@@ -1,4 +1,6 @@
 {
+"Tap Option to go to the next item": "Tryk på Option for at gå til næste emne",
+"A tap of Option alone selects the next item, Shift+Option the previous one; while renaming, the rename goes on there (Tab and Shift+Tab always do).": "Et tryk på Option alene vælger næste emne, Shift+Option det forrige; under omdøbning fortsætter den der (Tab og Shift+Tab gør det altid).",
 "Show the number of items in folders": "Vis antallet af emner i mapper",
 "Under each folder in Tiles, and with its details in Cards, how many items it holds (as Finder's item info).": "Under hver mappe i Felter og ved dens oplysninger i Kort, hvor mange emner den indeholder (som Finders emneinfo).",
 "Not undone: “%@” has items in it now.": "Ikke fortrudt: “%@” indeholder nu emner.",

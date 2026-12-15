@@ -427,6 +427,9 @@ extension SettingsContent {
                 title: String(localized: "Rename with a slow second click"), detail: String(localized: "A click on the name of the item already selected starts renaming it, as in Finder."), icon: "text-cursor-input",
                 control: .toggle(get: { AppSettings.slowClickRename }, set: { AppSettings.slowClickRename = $0 })),
             .card(
+                title: String(localized: "Tap Option to go to the next item"), detail: String(localized: "A tap of Option alone selects the next item, Shift+Option the previous one; while renaming, the rename goes on there (Tab and Shift+Tab always do)."), icon: "keyboard",
+                control: .toggle(get: { AppSettings.optionTapStep }, set: { AppSettings.optionTapStep = $0 })),
+            .card(
                 title: String(localized: "Typing in a folder"), detail: String(localized: "What is typed in the search box filters this folder; Enter searches the subfolders too."), icon: "keyboard",
                 control: .choice(
                     options: [("select", String(localized: "Selects the item whose name starts with those letters")), ("filter", String(localized: "Filters this folder"))],

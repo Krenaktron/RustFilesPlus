@@ -1,4 +1,6 @@
 {
+"Tap Option to go to the next item": "Tik op Option om naar het volgende onderdeel te gaan",
+"A tap of Option alone selects the next item, Shift+Option the previous one; while renaming, the rename goes on there (Tab and Shift+Tab always do).": "Alleen op Option tikken selecteert het volgende onderdeel, Shift+Option het vorige; tijdens hernoemen gaat het hernoemen daar verder (Tab en Shift+Tab doen dat altijd).",
 "Show the number of items in folders": "Toon het aantal onderdelen in mappen",
 "Under each folder in Tiles, and with its details in Cards, how many items it holds (as Finder's item info).": "Onder elke map in Tegels, en bij de details in Kaarten, hoeveel onderdelen erin zitten (zoals de onderdeelinfo van Finder).",
 "Not undone: “%@” has items in it now.": "Niet ongedaan gemaakt: ‘%@’ bevat nu onderdelen.",

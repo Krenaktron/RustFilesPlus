@@ -1,4 +1,6 @@
 {
+"Tap Option to go to the next item": "轻按 Option 转到下一项",
+"A tap of Option alone selects the next item, Shift+Option the previous one; while renaming, the rename goes on there (Tab and Shift+Tab always do).": "只轻按 Option 会选中下一项，Shift+Option 选中上一项；重命名时会在那里继续重命名（Tab 和 Shift+Tab 始终如此）。",
 "Show the number of items in folders": "显示文件夹中的项目数",
 "Under each folder in Tiles, and with its details in Cards, how many items it holds (as Finder's item info).": "在“拼贴”中显示于每个文件夹下方，在“卡片”中与其详细信息一起显示，表示其中有多少项目（如同 Finder 的项目信息）。",
 "Not undone: “%@” has items in it now.": "未撤销：“%@”中现在有项目。",

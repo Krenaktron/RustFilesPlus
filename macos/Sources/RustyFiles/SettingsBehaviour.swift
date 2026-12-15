@@ -74,6 +74,13 @@ extension AppSettings {
 
     /// A click on the name of the item already selected renames it once the double-click time is
     /// over, as in Finder and Explorer.
+    /// Krenaktron fork: a tap of Option goes to the next item, ⇧⌥ to the previous one (in a rename
+    /// and in the list). Off by default.
+    static var optionTapStep: Bool {
+        get { flag("optionTapStep", false) }
+        set { store(newValue, "optionTapStep") }
+    }
+
     static var slowClickRename: Bool {
         get { flag("slowClickRename", true) }
         set { store(newValue, "slowClickRename") }

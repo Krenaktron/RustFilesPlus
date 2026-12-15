@@ -1,4 +1,6 @@
 {
+"Tap Option to go to the next item": "დააჭირეთ Option-ს შემდეგ ელემენტზე გადასასვლელად",
+"A tap of Option alone selects the next item, Shift+Option the previous one; while renaming, the rename goes on there (Tab and Shift+Tab always do).": "მხოლოდ Option-ზე დაჭერა ირჩევს შემდეგ ელემენტს, Shift+Option — წინას; გადარქმევისას გადარქმევა იქ გრძელდება (Tab და Shift+Tab ყოველთვის ასე იქცევიან).",
 "Show the number of items in folders": "საქაღალდეებში ელემენტების რაოდენობის ჩვენება",
 "Under each folder in Tiles, and with its details in Cards, how many items it holds (as Finder's item info).": "ფილებში თითოეული საქაღალდის ქვეშ და ბარათებში მის დეტალებთან — რამდენ ელემენტს შეიცავს (როგორც Finder-ის ელემენტის ინფორმაცია).",
 "Not undone: “%@” has items in it now.": "არ გაუქმდა: „%@“ ახლა ელემენტებს შეიცავს.",

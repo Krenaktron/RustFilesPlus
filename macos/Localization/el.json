@@ -1,4 +1,6 @@
 {
+"Tap Option to go to the next item": "Πατήστε Option για να πάτε στο επόμενο στοιχείο",
+"A tap of Option alone selects the next item, Shift+Option the previous one; while renaming, the rename goes on there (Tab and Shift+Tab always do).": "Ένα πάτημα μόνο του Option επιλέγει το επόμενο στοιχείο, το Shift+Option το προηγούμενο· στη μετονομασία, αυτή συνεχίζει εκεί (το Tab και το Shift+Tab το κάνουν πάντα).",
 "Show the number of items in folders": "Εμφάνιση του αριθμού στοιχείων στους φακέλους",
 "Under each folder in Tiles, and with its details in Cards, how many items it holds (as Finder's item info).": "Κάτω από κάθε φάκελο στα Πλακίδια, και με τις λεπτομέρειές του στις Κάρτες, πόσα στοιχεία περιέχει (όπως οι πληροφορίες στοιχείου του Finder).",
 "Not undone: “%@” has items in it now.": "Δεν αναιρέθηκε: το «%@» έχει πλέον στοιχεία.",

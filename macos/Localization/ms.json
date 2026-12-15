@@ -1,4 +1,6 @@
 {
+"Tap Option to go to the next item": "Ketik Option untuk ke item seterusnya",
+"A tap of Option alone selects the next item, Shift+Option the previous one; while renaming, the rename goes on there (Tab and Shift+Tab always do).": "Satu ketikan Option sahaja memilih item seterusnya, Shift+Option item sebelumnya; semasa menamakan semula, ia diteruskan di situ (Tab dan Shift+Tab sentiasa begitu).",
 "Show the number of items in folders": "Tunjukkan bilangan item dalam folder",
 "Under each folder in Tiles, and with its details in Cards, how many items it holds (as Finder's item info).": "Di bawah setiap folder dalam Jubin, dan bersama butirannya dalam Kad, berapa item di dalamnya (seperti maklumat item Finder).",
 "Not undone: “%@” has items in it now.": "Tidak dibuat asal: “%@” kini mempunyai item.",

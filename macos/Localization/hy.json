@@ -1,4 +1,6 @@
 {
+"Tap Option to go to the next item": "Սեղմեք Option՝ հաջորդ տարրին անցնելու համար",
+"A tap of Option alone selects the next item, Shift+Option the previous one; while renaming, the rename goes on there (Tab and Shift+Tab always do).": "Միայն Option-ի սեղմումը ընտրում է հաջորդ տարրը, Shift+Option-ը՝ նախորդը. վերանվանելիս վերանվանումը շարունակվում է այնտեղ (Tab-ը և Shift+Tab-ը միշտ այդպես են անում)։",
 "Show the number of items in folders": "Ցույց տալ թղթապանակների տարրերի քանակը",
 "Under each folder in Tiles, and with its details in Cards, how many items it holds (as Finder's item info).": "Սալիկներում յուրաքանչյուր թղթապանակի տակ, և Քարտերում նրա մանրամասների հետ՝ քանի տարր կա (ինչպես Finder-ի տարրի տեղեկությունը)։",
 "Not undone: “%@” has items in it now.": "Չհետարկվեց՝ «%@»-ում հիմա տարրեր կան։",

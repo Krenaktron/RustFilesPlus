@@ -1,4 +1,6 @@
 {
+"Tap Option to go to the next item": "הקש Option כדי לעבור לפריט הבא",
+"A tap of Option alone selects the next item, Shift+Option the previous one; while renaming, the rename goes on there (Tab and Shift+Tab always do).": "הקשה על Option לבד בוחרת את הפריט הבא, Shift+Option את הקודם; בזמן שינוי שם, השינוי ממשיך שם (Tab ו־Shift+Tab עושים זאת תמיד).",
 "Show the number of items in folders": "הצג את מספר הפריטים בתיקיות",
 "Under each folder in Tiles, and with its details in Cards, how many items it holds (as Finder's item info).": "מתחת לכל תיקייה באריחים, ועם פרטיה בכרטיסים, כמה פריטים יש בה (כמו מידע הפריט ב־Finder).",
 "Not undone: “%@” has items in it now.": "לא בוטל: ב־“%@” יש עכשיו פריטים.",

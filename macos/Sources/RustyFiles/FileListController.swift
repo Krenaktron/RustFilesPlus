@@ -190,6 +190,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
 
     override init() {
         super.init()
+        startOptionTaps()
         rebuildColumns()
         table.headerView = nil
         table.rowHeight = Metrics.rowHeight
@@ -1840,6 +1841,11 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
     // MARK: rename
 
     private var renaming: (row: Int, original: String)?
+    /// Krenaktron fork: the name of the item whose rename starts once this one is done (Tab or a tap
+    /// of Option goes to the next item, with ⇧ to the previous one, as Tab does in Explorer).
+    private var renameNext: String?
+    private var optionTapMonitor: Any?
+    private var optionDownAt: TimeInterval?
     /// A name is being edited in the list.
     var isRenaming: Bool { renaming != nil }
 
@@ -1957,6 +1963,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         focus()
         guard commit, !newName.isEmpty, newName != original, let url else {
             field.stringValue = display.name(original: original)
+            if commit, let next = renameNext { renameNext = nil; reloadSelecting([next], rename: true) }
             return
         }
         // still being copied here: the copy would go on under the old name
@@ -1965,6 +1972,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
             let a = NSAlert()
             a.messageText = original
             a.informativeText = String(localized: "This item is still being copied. Rename it when the copy is done.")
+            renameNext = nil
             a.runModal()
             return
         }
@@ -1985,6 +1993,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
             alert.addButton(withTitle: newExt.isEmpty ? String(localized: "Remove") : String(localized: "Use .\(newExt)"))
             alert.addButton(withTitle: oldExt.isEmpty ? String(localized: "Cancel") : String(localized: "Keep .\(oldExt)"))
             if alert.runModal() != .alertFirstButtonReturn {
+                if (oldExt.isEmpty || oldExt.lowercased() == newExt.lowercased()) { renameNext = nil }
                 if !oldExt.isEmpty, oldExt.lowercased() != newExt.lowercased() {
                     // keep the old extension: the new name with it
                     let stem = newExt.isEmpty ? newName : (newName as NSString).deletingPathExtension
@@ -1992,7 +2001,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
                     if kept != original {
                         run { try FileOps.rename(from, to: kept) } done: { [weak self] made in
                             FileUndo.shared.record(.moves([(from: made, to: from)]), title: String(localized: "Rename"))
-                            self?.reloadSelecting([made.lastPathComponent])
+                            self?.renamed(made.lastPathComponent)
                         }
                     }
                 }
@@ -2002,21 +2011,95 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         }
         run { try FileOps.rename(from, to: newName) } done: { [weak self] made in
             FileUndo.shared.record(.moves([(from: made, to: from)]), title: String(localized: "Rename"))
-            self?.reloadSelecting([made.lastPathComponent])
+            self?.renamed(made.lastPathComponent)
         }
     }
 
     func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
         switch selector {
         case #selector(NSResponder.insertNewline(_:)):
+            renameNext = nil
             endRename(commit: true)
             return true
         case #selector(NSResponder.cancelOperation(_:)):
+            renameNext = nil
             endRename(commit: false)
+            return true
+        case #selector(NSResponder.insertTab(_:)):
+            renameStep(1)
+            return true
+        case #selector(NSResponder.insertBacktab(_:)):
+            renameStep(-1)
             return true
         default:
             return false
         }
+    }
+
+    /// Krenaktron fork: the rename is done (the new name on disk); the next one starts if Tab or Option
+    /// asked for it, else the renamed item is selected.
+    private func renamed(_ name: String) {
+        if let next = renameNext {
+            renameNext = nil
+            reloadSelecting([next], rename: true)
+        } else {
+            reloadSelecting([name])
+        }
+    }
+
+    /// The item `by` rows away from `row` in the order shown (folded groups skipped), if any.
+    private func neighbour(of row: Int, by step: Int) -> Int? {
+        guard let folder else { return nil }
+        let n = Int(folder.count())
+        var r = row + step
+        while r >= 0 && r < n {
+            if !foldedRows.contains(r) { return r }
+            r += step
+        }
+        return nil
+    }
+
+    /// Rename: keep the name typed and go on with the next (1) or previous (-1) item, as Tab does in
+    /// Explorer. At the first or last item the rename just ends.
+    func renameStep(_ step: Int) {
+        guard let (row, _) = renaming else { return }
+        renameNext = neighbour(of: row, by: step).flatMap { folder?.item(row: UInt32($0))?.name }
+        endRename(commit: true)
+    }
+
+    /// Krenaktron fork: a tap of Option alone (pressed and let go, no other key or click between)
+    /// goes to the next item, ⇧⌥ to the previous one: in a rename, the rename goes on there; in
+    /// the list, the selection moves there. Only for the list that has the keyboard.
+    private func startOptionTaps() {
+        optionTapMonitor = NSEvent.addLocalMonitorForEvents(matching: [.flagsChanged, .keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown, .scrollWheel]) { [weak self] event in
+            MainActor.assumeIsolated { self?.optionTap(event) }
+            return event
+        }
+    }
+
+    private func optionTap(_ event: NSEvent) {
+        guard event.type == .flagsChanged else { optionDownAt = nil; return }
+        let mods = event.modifierFlags.intersection([.option, .shift, .command, .control])
+        if mods.contains(.option) {
+            // ⌥ down (⇧ may be held too); ⌘ or ⌃ makes it something else
+            optionDownAt = mods.isDisjoint(with: [.command, .control]) ? event.timestamp : nil
+            return
+        }
+        guard let down = optionDownAt, event.keyCode == 58 || event.keyCode == 61 else {
+            if !mods.isSubset(of: [.shift]) { optionDownAt = nil }
+            return
+        }
+        optionDownAt = nil
+        guard event.timestamp - down < 0.5, AppSettings.optionTapStep, let window = table.window ?? tiles.window,
+              window.isKeyWindow, event.window === window else { return }
+        let step = mods.contains(.shift) ? -1 : 1
+        if let (row, _) = renaming, let field = nameField(row, make: false), window.firstResponder === field.currentEditor() {
+            renameStep(step)
+            return
+        }
+        guard window.firstResponder === table || window.firstResponder === tiles,
+              let current = selectedRows.max(), let next = neighbour(of: step > 0 ? current : (selectedRows.min() ?? current), by: step) else { return }
+        selectRows(IndexSet(integer: next), scrollToFirst: true)
     }
 
     func controlTextDidEndEditing(_ note: Notification) { endRename(commit: true) }

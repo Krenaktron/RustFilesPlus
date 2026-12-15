@@ -1,4 +1,6 @@
 {
+"Tap Option to go to the next item": "Ťuknutím na Option prejsť na ďalšiu položku",
+"A tap of Option alone selects the next item, Shift+Option the previous one; while renaming, the rename goes on there (Tab and Shift+Tab always do).": "Samotné ťuknutie na Option vyberie ďalšiu položku, Shift+Option predchádzajúcu; pri premenovaní pokračuje premenovanie tam (Tab a Shift+Tab to robia vždy).",
 "Show the number of items in folders": "Zobraziť počet položiek v priečinkoch",
 "Under each folder in Tiles, and with its details in Cards, how many items it holds (as Finder's item info).": "Pod každým priečinkom v Dlaždiciach a pri jeho údajoch v Kartách, koľko položiek obsahuje (ako informácie o položke vo Finderi).",
 "Not undone: “%@” has items in it now.": "Nevrátené: „%@“ teraz obsahuje položky.",
