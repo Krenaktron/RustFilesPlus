@@ -7,7 +7,7 @@ e dois NVMe são indexados em cerca de um minuto. O motor é em **Rust**, por un
 código compila para macOS, Windows e Linux) e desempenho (velocidade de código nativo, com segurança
 de memória).
 
-O RustFilesPlus 1.0.2 é um **fork do [rustyfiles](https://github.com/gelenmedya/rustyfiles) 1.2.1**
+O RustFilesPlus 1.1.0 é um **fork do [rustyfiles](https://github.com/gelenmedya/rustyfiles) 1.2.1**
 (commit `0b490c3`, 13/12/2026), de Özer Güzel (gelenmedya), licença MIT. Tudo do rustyfiles continua;
 a lista completa do que foi acrescentado está em [FEATURES.md](FEATURES.md) (em inglês).
 
@@ -58,6 +58,18 @@ estado em que se encontra, sem garantia de qualquer tipo.
   inteiras, com cabeçalho e fontes, e o texto pode ser selecionado e copiado. Markdown aparece
   formatado, sem as marcas. Vídeos e sons têm player embaixo da imagem com switch de Reprodução
   automática. Mão aberta onde dá para arrastar, mão fechada enquanto arrasta.
+- **Renomear como no Windows e no Finder**: dois cliques lentos no nome renomeiam em todas as vistas
+  (antes só em Detalhes); com vários itens selecionados, abrem o **renomear em lote** com todos. Durante a
+  edição, **Tab** guarda o nome e passa para o item seguinte, **Shift+Tab** para o anterior; com o ajuste
+  "Tocar em Option para ir ao item seguinte" (Arquivos e pastas, desligado por padrão), um toque só no
+  **Option** faz o mesmo (**Shift+Option** volta) e, fora da edição, move a seleção.
+- **Arrastar como no Finder**: o item arrastado fica no lugar, esmaecido; a imagem do arrasto tem o
+  tamanho do quadro (sem salto); soltar no vazio faz a imagem deslizar de volta em 0,2 s e mantém toda a
+  seleção; a pasta que vai receber ganha contorno, e só a pasta de fato sob o cursor recebe (antes, soltar
+  abaixo da lista mandava para a última pasta); soltar sobre o ícone de uma pasta volta a funcionar; a
+  árvore Pastas da barra lateral acompanha as mudanças.
+- **Número de itens embaixo das pastas** (Arquivos e pastas, desligado por padrão), como as informações
+  do item no Finder: "3 itens" em letra bem pequena embaixo do nome.
 - **Fixados com seções**, cores das etiquetas do Finder (em todas as vistas e nas páginas das etiquetas), truncamento de nomes mantendo a extensão,
   contador em letras no renomear em lote, seleção estilo Windows, ⌘+roda passo a passo, backup
   completo dos ajustes, desinstalação pelo menu Extras.
@@ -68,7 +80,7 @@ estado em que se encontra, sem garantia de qualquer tipo.
 
 | Menu | O que o RustFilesPlus acrescenta |
 | --- | --- |
-| **Extras** (novo, depois de Ir) | Truncamento de nomes (no fim, no meio, mantendo a extensão; "Manter pelo menos N caracteres"), Mostrar cores das etiquetas, Manter discos acordados, Acessos do sistema…, Instalar o serviço de leitura NTFS…, Ler os discos NTFS de novo, Remover o serviço de leitura NTFS…, Desinstalar o RustFilesPlus… |
+| **Extras** (novo, depois de Ir) | Truncamento de nomes (no fim, no meio, mantendo a extensão; "Manter pelo menos N caracteres"), Mostrar cores das etiquetas, Manter discos acordados, Acessos do sistema…, Instalar o serviço de leitura NTFS…, Ler os discos NTFS de novo, Remover o serviço de leitura NTFS…, Mostrar registro de operações, Desinstalar o RustFilesPlus… |
 | **Ajuda** | Guia do RustFilesPlus, O que o RustFilesPlus acrescenta, Versões do RustFilesPlus (abre a página de versões; nada é baixado sozinho) |
 | **Clique direito** nos arquivos e no fundo da pasta | Scripts (a árvore da pasta de scripts), Desagrupar pasta, e as cores, seções e espaçadores dos Fixados |
 | **Painel de pré-visualização** | Alça embaixo da imagem: arrastar muda a altura, clique duplo deixa a imagem na largura do painel. Zoom (pinça, ⌘/⌥ + roda, clique duplo), arrastar para mover, botão de encaixar, botões de página, player com switch de Reprodução automática |
@@ -82,7 +94,7 @@ estado em que se encontra, sem garantia de qualquer tipo.
 | --- | --- |
 | **Busca instantânea** (página nova) | Buscar enquanto digita (desligado: Enter ou botão Buscar), espera depois de digitar, buscas recentes, discos pesquisados, arquivos de sistema e ocultos, exclusões, serviço de leitura |
 | **Discos** (página nova) | Manter discos acordados (desligado por padrão), ler a cada 15 s … 10 min (padrão 1 min) e a lista dos discos conectados, cada um com seu switch e a hora da última leitura |
-| **Arquivos e pastas** | Seleção com o mouse (Windows ou Mac), Truncamento de nomes e Manter pelo menos N caracteres, Mostrar o número de itens das pastas (desligado por padrão) |
+| **Arquivos e pastas** | Seleção com o mouse (Windows ou Mac), Truncamento de nomes e Manter pelo menos N caracteres, Mostrar o número de itens das pastas (desligado por padrão), Tocar em Option para ir ao item seguinte (desligado por padrão) |
 | **Layout** | Sensibilidade do ⌘+roda |
 | **Aparência** | Reproduzir vídeos e sons no painel de prévia na hora (reprodução automática). Personalizar a barra de comandos… (Personalizar…, Padrão). Quando a janela fica estreita demais para a barra: rolar de lado ou o resto num menu. Botões da barra de comandos: copiar caminho, etiquetas, nova pasta com a seleção, renomear em lote, compactar, extrair, desagrupar pasta, scripts (a rolagem automática é um botão da barra superior) |
 | **Atalhos de teclado** | Cartão "Atalhos repetidos" no topo |
@@ -101,7 +113,7 @@ lá depois de reiniciar o Mac).
 
 ## Instalar
 
-1. Baixe o `RustFilesPlus-1.0.2.dmg` na [página de versões](https://github.com/Krenaktron/RustFilesPlus/releases/latest)
+1. Baixe o `RustFilesPlus-1.1.0.dmg` na [página de versões](https://github.com/Krenaktron/RustFilesPlus/releases/latest)
    (o SHA-256 de cada versão fica na pasta [releases/](../releases/), com o relatório do VirusTotal quando houver).
 2. Abra o DMG e arraste o RustFilesPlus para Aplicativos.
 3. O app **não é notarizado pela Apple**. Na primeira vez, clique com o botão direito nele em

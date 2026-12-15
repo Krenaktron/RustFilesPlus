@@ -6,6 +6,12 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 
 ## Unreleased
 
+(nothing yet)
+
+## 1.1.0 (2026-12-15)
+
+Based on rustyfiles 1.2.1 (`0b490c3`) by Özer Güzel. Everything below was built in the fork.
+
 ### Added
 - **Rename one item after another, as in Explorer.** While renaming, **Tab** keeps the name typed and
   goes on renaming the next item, **Shift+Tab** the previous one. With Settings › Files › **Tap Option to
@@ -148,7 +154,7 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
     goes away.
   Now a link and an empty folder are left alone, and the button and the right-click item are dimmed
   for them (no message box; the state follows the selection and the folder's contents); an item with the folder's
-  name keeps it (the folder steps aside as "name (ungrouped)" and goes to the Trash so); a folder
+  own name comes out as "name 2" (the folder stays, see above); a folder
   inside another one picked comes out whole with it. File operations and their undo are **all or
   nothing** (`FileOp.perform`): when a step fails, what was done is put back before the error shows.
 - **The Folders tree in the sidebar follows moves.** It was built once and never read the disk again:
@@ -203,9 +209,9 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
   on screen (the test tool could not capture the menu); it uses the same `enabled:` as Put Back.
 - Ungroup, on a test folder, before and after the fix (Tiles, 90 %): a link to a folder elsewhere (now
   a message, the folder it points to untouched), a folder with a locked file (now an error and every
-  item back inside), a folder holding one of its own name (now that one keeps "Mesmo"; ⌘Z put
-  everything back), an empty folder with only `.DS_Store` (now a message, the folder stays) and a
-  plain folder (its items out, the folder in the Trash). About page looked at; the GitHub and
+  item back inside), a folder holding one of its own name, an empty folder with only `.DS_Store` and a
+  plain folder. (These ran before Ungroup stopped sending the folder to the Trash and before its
+  messages were replaced by the dimmed button; both changes were tried again afterwards, above.) About page looked at; the GitHub and
   Patreon buttons were not clicked (they open the browser).
 - Folders tree and grid, test folder on the Desktop open in the tree (Tiles, Windows selection, 90 %):
   "Pasta A" dragged onto "Pasta D": on disk it went into D, and the tree showed D, C, B with A gone
@@ -252,6 +258,8 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
   translated into the 48 languages (the build reports none missing).
 
 ### Not tried
+- Slow-click rename, slow click into Bulk rename, Tab / Option to the next item: tried in Tiles only,
+  not in Details, Columns, Cards and List; the item count in Cards.
 - Keep disks awake: an hour or more without touching the disks (to see a disk that would have
   slept stay awake), a disk without any file of 8 MB, a disk unplugged while it runs, APFS/exFAT
   disks, the texts in other languages on screen.

@@ -1,6 +1,6 @@
 # What RustFilesPlus adds to rustyfiles
 
-RustFilesPlus 1.0.2 is based on **rustyfiles 1.2.1** (commit `0b490c3`, 2026-12-13) by Özer Güzel
+RustFilesPlus 1.1.0 is based on **rustyfiles 1.2.1** (commit `0b490c3`, 2026-12-13) by Özer Güzel
 (gelenmedya), MIT. Everything below is new in RustFilesPlus; everything else is rustyfiles.
 Code written for the fork is marked with the comment `Krenaktron fork`.
 
@@ -180,6 +180,8 @@ section moves with its items), and menus on the "Pinned" title, each section, sp
   pages with their header and fonts, and their text can be selected and copied. Markdown files
   show formatted, without their marks. Videos and sounds have a player under the picture with an
   Autoplay switch. An open hand where the picture can be dragged, a closed one while dragging.
+- **Number of items under folders** (Settings › Files and folders, off by default), as Finder's item
+  info: "3 items" in very small text under the name in Tiles, and with the details in Cards.
 - **Kind column**: a file without a real extension shows "-".
 - **Column view**: a drag handle the full height of each divider; Option drags all; double-click fits
   the longest name (Option: all).
@@ -193,6 +195,26 @@ section moves with its items), and menus on the "Pinned" title, each section, sp
 - **Duplicate shortcuts** card at the top of the Shortcuts page.
 - **Bulk rename with letter counters**: `{a}` (a, b … z, aa, ab) and `{A}`; Start accepts a number or a
   letter ("c" = 3, "aa" = 27).
+- **Slow double click renames in every view** (Details had it; now Tiles, Cards and List too): a click
+  on the name of the item already selected starts its rename a moment later. A drag or a quick
+  second click (open) cancels it. Settings › Files › Rename with a slow second click.
+- **Slow click in a selection of several opens Bulk rename** for all of them (the selection is kept).
+- **Rename one item after another, as in Explorer**: while renaming, **Tab** keeps the name and goes
+  on renaming the next item, **Shift+Tab** the previous one. With Settings › Files › **Tap Option to go
+  to the next item** (off by default), a tap of **Option** alone does the same (**Shift+Option** goes
+  back), and outside a rename the tap moves the selection.
+
+## Drag and drop, as in Finder
+
+- A dragged item **stays in its place, dimmed**, while it is dragged (the grid used to hide it, and
+  sometimes it did not come back). Hidden and cut items keep their own 60 %.
+- The drag picture keeps the **tile's size** (no jump at the start); one item is not drawn as a pile.
+- A drop that moves nothing **slides the picture back in 0.2 s** and the tile fades back in.
+- Items dropped nowhere **stay selected**, all of them.
+- The folder that will take the drop is **outlined**; only the folder really under the pointer takes
+  it (before, a folder let go below the list went into the **last** folder of the list).
+- Dropping on a folder's **icon** works again (the icon took the drop and refused it).
+- The **Folders tree** in the sidebar follows moves, ungroups and undos.
 
 ## Backup, install, uninstall
 
@@ -215,7 +237,7 @@ Where each addition lives, for anyone looking for it.
 
 | Menu | What RustFilesPlus adds |
 | --- | --- |
-| **Extras** (new, after Go) | Name Truncation (at the end, in the middle, keeping the extension; "Keep at least N characters"), Show Tag Colors, Keep Disks Awake, System Access…, Install NTFS Reading Service…, Read NTFS Disks Again, Remove NTFS Reading Service…, Uninstall RustFilesPlus… |
+| **Extras** (new, after Go) | Name Truncation (at the end, in the middle, keeping the extension; "Keep at least N characters"), Show Tag Colors, Keep Disks Awake, System Access…, Install NTFS Reading Service…, Read NTFS Disks Again, Remove NTFS Reading Service…, Show Operations Log, Uninstall RustFilesPlus… |
 | **Help** | RustFilesPlus Guide, What RustFilesPlus Adds, RustFilesPlus Releases (opens the releases page; nothing is downloaded by itself) |
 | **Right-click** on files and on the folder background | Scripts (the tree of the scripts folder), Ungroup folder, and the colours, sections and spacers of Pinned |
 | **Preview pane** | A handle under the picture: drag for its height, double-click to fit the pane's width. Zoom (pinch, ⌘/⌥ + wheel, double click), drag to move (on text and Word pages a drag selects; holding Option shows the hand and the drag moves; the middle button moves too), fit button, page buttons, player with an Autoplay switch |
@@ -229,7 +251,7 @@ Where each addition lives, for anyone looking for it.
 | --- | --- |
 | **Instant search** (new page) | Search as you type (off: Enter or the Search button), wait after typing, recent searches, the disks searched, system and hidden files, exclusions, the reading service |
 | **Disks** (new page) | Keep disks awake (off by default), read every 15 s … 10 min (1 min by default), and the list of connected disks, each with its own switch and the time of its last read |
-| **Files and folders** | Selecting with the mouse (Windows or Mac), Name Truncation and Keep at least N characters, Show the number of items in folders (off by default) |
+| **Files and folders** | Selecting with the mouse (Windows or Mac), Name Truncation and Keep at least N characters, Show the number of items in folders (off by default), Tap Option to go to the next item (off by default) |
 | **Layout** | ⌘+wheel sensitivity |
 | **Appearance** | Play videos and sounds in the preview pane at once (Autoplay). Customize the command bar… (Customize…, Default). When the window is too narrow for the command bar: scroll sideways or the rest in a menu. Command bar buttons: copy path, tags, new folder with the selection, bulk rename, compress, extract, ungroup folder, scripts (auto scroll is a button of the top bar) |
 | **Keyboard shortcuts** | "Duplicate shortcuts" card at the top |
