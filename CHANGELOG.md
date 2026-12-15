@@ -90,6 +90,10 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
   enough); letting go of Option gives the text back. The scroll-wheel button pans too.
 
 ### Fixed
+- **A dragged folder stays in its place, dimmed, as in Finder** (Tiles, Cards, List). The grid hid it
+  while dragging and it sometimes stayed hidden: the folder seemed gone. The end of a drag also set
+  every visible tile to full opacity, which erased the 60 % of hidden and cut (⌘X) files; now only the
+  dragged tiles are touched, and they are configured again (their own look comes back).
 - **Ungroup folder keeps the folder** (the owner: it "killed the container"). What it held comes out;
   the folder stays, empty, where it was, and nothing goes to the Trash. ⌘Z puts everything back in it.
 - **Undo never sends a folder with items in it to the Trash.** Undoing New Folder (and New folder with
@@ -148,6 +152,9 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
   rows already were in Details: the grid showed nothing before.
 
 ### How it was tried
+- Drag in Tiles: A onto C (A went into C, B and C at full opacity) and B dropped on empty space (nothing
+  moved, B back to full opacity). Not seen: the dimmed look during the drag (the test tool cannot take
+  a picture in the middle of a drag).
 - Ungroup on "Caixa" holding "Dentro", "a.txt" and "Caixa": the three came out (the last as "Caixa 2"),
   Caixa stayed, empty; ⌘Z put them back. The log showed the plan, the operation and the undo.
 - ⌘Z after New Folder: the folder goes to the Trash and "Undone: New Folder" shows at the bottom;

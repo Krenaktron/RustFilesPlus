@@ -2851,6 +2851,8 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         }
     }
     private var resortSoon: DispatchWorkItem?
+    /// Krenaktron fork: the tiles being dragged, dimmed until the drag ends.
+    private var draggedTiles: Set<IndexPath> = []
     /// Krenaktron fork: the folders picked, watched for Ungroup folder (`watchPickedFolders`).
     private var pickedWatchers: [URL: DirectoryWatcher] = [:]
 
@@ -3162,25 +3164,41 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
 
     func collectionView(_ collectionView: NSCollectionView, draggingSession session: NSDraggingSession, willBeginAt screenPoint: NSPoint, forItemsAt indexPaths: Set<IndexPath>) {
         dragBegan(rows: indexPaths.map { gridRow($0) }.sorted())
+        // Krenaktron fork: as in Finder, the tiles being dragged stay where they are, dimmed. The grid
+        // hides them when the drag starts (right after this call), so they are shown again just after.
+        let show = { [weak collectionView] in
+            for i in indexPaths {
+                guard let v = collectionView?.item(at: i)?.view else { continue }
+                v.isHidden = false
+                v.alphaValue = 0.4
+            }
+        }
+        draggedTiles = indexPaths
+        DispatchQueue.main.async(execute: show)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05, execute: show)
     }
 
     func collectionView(_ collectionView: NSCollectionView, draggingSession session: NSDraggingSession, endedAt screenPoint: NSPoint, dragOperation operation: NSDragOperation) {
         ArchiveDrag.current = nil
-        // Krenaktron fork: no tile stays outlined as a drop target, and what the grid hid while
-        // dragging is shown again. After a move the list is read again a moment later and the
-        // moved tiles go away then: shown at once, they flashed back where they were first, so
-        // after a move they come back only if they are still there a second later (a move refused).
+        // Krenaktron fork: no tile stays outlined as a drop target, and every tile is visible (the
+        // dragged ones were never hidden: see willBeginAt; a moved one goes when the list is read again).
         for item in collectionView.visibleItems() where item.highlightState == .asDropTarget { item.highlightState = .none }
-        let show = { [weak collectionView] in
-            for item in collectionView?.visibleItems() ?? [] {
-                item.view.isHidden = false
-                item.view.alphaValue = 1
-            }
+        // Only the dragged tiles are touched, and they get their own look back by being configured
+        // again (a hidden or cut file stays at 60 %: setting every tile to 1 erased that). After a
+        // move the list is read again and they go; if they are still there a second later (a move
+        // refused), they come back then.
+        for item in collectionView.visibleItems() { item.view.isHidden = false }
+        let dragged = draggedTiles
+        draggedTiles = []
+        let restore = { [weak collectionView] in
+            guard let cv = collectionView else { return }
+            let still = dragged.filter { $0.section < cv.numberOfSections && $0.item < cv.numberOfItems(inSection: $0.section) }
+            if !still.isEmpty { cv.reloadItems(at: still) }
         }
         if operation.contains(.move) || operation.contains(.delete) {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: show)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: restore)
         } else {
-            show()
+            restore()
         }
     }
 }
