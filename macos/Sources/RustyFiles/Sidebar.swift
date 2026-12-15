@@ -184,7 +184,27 @@ final class SidebarView: FlippedView {
         NotificationCenter.default.addObserver(self, selector: #selector(refreshEjectIndicators), name: Self.ejectStateChanged, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(volumesChanged), name: .rfPinsChanged, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(settingsChanged(_:)), name: .rfSettingsChanged, object: nil)
+        // Krenaktron fork: the folder tree follows moves, copies, renames and deletes made in the app
+        NotificationCenter.default.addObserver(self, selector: #selector(foldersChanged(_:)), name: .rfFoldersChanged, object: nil)
     }
+
+    /// Krenaktron fork: the tree was built once and never looked at the disk again, so a folder
+    /// moved into another stayed where it was in the tree. A folder that changed and is open in
+    /// the tree (its subfolders are listed) lists them again.
+    @objc private func foldersChanged(_ note: Notification) {
+        guard let changed = note.object as? Set<String> else { return }
+        treeChanged(changed)
+    }
+
+    /// Also called by the window when a folder it watches changes (a change made outside the app).
+    func treeChanged(_ paths: Set<String>) {
+        guard AppSettings.showsSection(.tree), !paths.isDisjoint(with: expanded) else { return }
+        treeReload?.cancel()
+        let work = DispatchWorkItem { [weak self] in MainActor.assumeIsolated { self?.reload() } }
+        treeReload = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2, execute: work)
+    }
+    private var treeReload: DispatchWorkItem?
 
     @objc private func settingsChanged(_ note: Notification) {
         if ["addons", "sidebarSectionOrder", "sidebarHidden", "sidebarFolded", "sidebarTree", "tagList", "hiddenPlaces", "sidebarDriveSpace", "compactSidebar", "sidebarTextPercent", "nameTruncation", "pinBoard", "import"].contains(AppSettings.changedKey(note)) { reload() }

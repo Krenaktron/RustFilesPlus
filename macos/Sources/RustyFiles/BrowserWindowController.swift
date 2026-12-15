@@ -1491,7 +1491,10 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
         let shown = Set(panes.map(\.0).filter { !$0.isPage && $0.url.isFileURL && $0.folder != nil }.map(\.url))
         for u in watchers.keys where !shown.contains(u) { watchers[u] = nil }
         for u in shown where watchers[u] == nil {
-            watchers[u] = DirectoryWatcher(url: u) { [weak self] in self?.folderChanged(u) }
+            watchers[u] = DirectoryWatcher(url: u) { [weak self] in
+                self?.folderChanged(u)
+                self?.sidebar.treeChanged([u.standardizedFileURL.path])
+            }
         }
     }
 

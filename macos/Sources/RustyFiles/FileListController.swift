@@ -3101,12 +3101,21 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
 
     func collectionView(_ collectionView: NSCollectionView, draggingSession session: NSDraggingSession, endedAt screenPoint: NSPoint, dragOperation operation: NSDragOperation) {
         ArchiveDrag.current = nil
-        // Krenaktron fork: whatever the grid hid while dragging is shown again, and no tile
-        // stays outlined as a drop target
-        for item in collectionView.visibleItems() {
-            item.view.isHidden = false
-            item.view.alphaValue = 1
-            if item.highlightState == .asDropTarget { item.highlightState = .none }
+        // Krenaktron fork: no tile stays outlined as a drop target, and what the grid hid while
+        // dragging is shown again. After a move the list is read again a moment later and the
+        // moved tiles go away then: shown at once, they flashed back where they were first, so
+        // after a move they come back only if they are still there a second later (a move refused).
+        for item in collectionView.visibleItems() where item.highlightState == .asDropTarget { item.highlightState = .none }
+        let show = { [weak collectionView] in
+            for item in collectionView?.visibleItems() ?? [] {
+                item.view.isHidden = false
+                item.view.alphaValue = 1
+            }
+        }
+        if operation.contains(.move) || operation.contains(.delete) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: show)
+        } else {
+            show()
         }
     }
 }
@@ -3675,4 +3684,3 @@ enum SpotlightProps {
         return out
     }
 }
-

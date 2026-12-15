@@ -77,6 +77,15 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
   enough); letting go of Option gives the text back. The scroll-wheel button pans too.
 
 ### Fixed
+- **The Folders tree in the sidebar follows moves.** It was built once and never read the disk again:
+  a folder moved into another (or ungrouped, renamed, sent to the Trash) stayed where it was in the
+  tree, which then disagreed with the list. A folder that changes and is open in the tree now lists
+  its subfolders again, after the app's own file operations (and their undo) and after a change seen
+  by the window's folder watch (`SidebarView.treeChanged`).
+- **A moved tile no longer flashes back in the grid.** Since the fix for tiles left hidden after a
+  drag, the moved tiles were shown again as soon as the drag ended, a moment before the list was read
+  again without them: they flashed in their old place. After a move they come back only if they are
+  still there one second later (a move refused); after a drag that did nothing they come back at once.
 - **The preview works under an interface scale other than 100 %.** With Settings › Appearance ›
   Interface scale at 90 %, what Quick Look drew in the preview pane came out at 81 % of its box in
   the bottom-left corner, a Word file stuck to the box's top (Quick Look shows only the top of a
@@ -108,6 +117,13 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
   rows already were in Details: the grid showed nothing before.
 
 ### How it was tried
+- Folders tree and grid, test folder on the Desktop open in the tree (Tiles, Windows selection, 90 %):
+  "Pasta A" dragged onto "Pasta D": on disk it went into D, and the tree showed D, C, B with A gone
+  from the top (before the fix it stayed there). Ungroup on D: A and "sub D-1" came out, D went to
+  the Trash, the tree followed; ⌘Z put everything back, the tree too. A tile let go on empty space
+  stayed in its place. A temporary log of each drag and drop (the row dragged, the folder under the
+  pointer, the name drawn on that tile and the one in the list) agreed in every case: the drops went
+  where the pointer was.
 - At 90 % and 100 %, with a Word file of 2 pages, a PDF of 4 pages, a 7.5 KB text file, a PNG, an
   Illustrator file, a video and an AIFF sound: each centred; page buttons, double-click zoom and fit,
   drag, the fit button, play/pause, the Autoplay switch (it changes the setting, and the setting
