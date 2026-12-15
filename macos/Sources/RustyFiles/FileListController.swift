@@ -3165,21 +3165,20 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
     func collectionView(_ collectionView: NSCollectionView, draggingSession session: NSDraggingSession, willBeginAt screenPoint: NSPoint, forItemsAt indexPaths: Set<IndexPath>) {
         dragBegan(rows: indexPaths.map { gridRow($0) }.sorted())
         // Krenaktron fork: as in Finder, the tiles being dragged stay where they are, dimmed. The grid
-        // hides them when the drag starts (right after this call), so they are shown again just after.
-        let show = { [weak collectionView] in
-            for i in indexPaths {
-                guard let v = collectionView?.item(at: i)?.view else { continue }
-                v.isHidden = false
-                v.alphaValue = 0.4
-            }
-        }
+        // hides them as the drag starts; showing them again a moment later made them blink (the owner:
+        // "a jump"), so while a drag lasts a tile does not hide at all (`TileView.keepShown`).
+        TileView.keepShown = true
         draggedTiles = indexPaths
-        DispatchQueue.main.async(execute: show)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05, execute: show)
+        for i in indexPaths {
+            guard let v = collectionView.item(at: i)?.view else { continue }
+            v.isHidden = false
+            v.alphaValue = 0.4
+        }
     }
 
     func collectionView(_ collectionView: NSCollectionView, draggingSession session: NSDraggingSession, endedAt screenPoint: NSPoint, dragOperation operation: NSDragOperation) {
         ArchiveDrag.current = nil
+        TileView.keepShown = false
         // Krenaktron fork: no tile stays outlined as a drop target, and every tile is visible (the
         // dragged ones were never hidden: see willBeginAt; a moved one goes when the list is read again).
         for item in collectionView.visibleItems() where item.highlightState == .asDropTarget { item.highlightState = .none }

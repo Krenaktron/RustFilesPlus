@@ -94,6 +94,10 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
   while dragging and it sometimes stayed hidden: the folder seemed gone. The end of a drag also set
   every visible tile to full opacity, which erased the 60 % of hidden and cut (⌘X) files; now only the
   dragged tiles are touched, and they are configured again (their own look comes back).
+- **No blink when a drag starts.** The grid hid the dragged tile and the app showed it again a moment
+  later, which looked like a jump. Measured: the drag picture starts exactly on the tile (same place
+  and size), so the blink was the only cause left; now a tile never hides while a drag lasts
+  (`TileView.keepShown`).
 - **Ungroup folder keeps the folder** (the owner: it "killed the container"). What it held comes out;
   the folder stays, empty, where it was, and nothing goes to the Trash. ⌘Z puts everything back in it.
 - **Undo never sends a folder with items in it to the Trash.** Undoing New Folder (and New folder with
