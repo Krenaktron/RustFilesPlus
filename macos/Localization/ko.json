@@ -1,4 +1,6 @@
 {
+"Show the number of items in folders": "폴더의 항목 수 표시",
+"Under each folder in Tiles, and with its details in Cards, how many items it holds (as Finder's item info).": "타일에서는 각 폴더 아래에, 카드에서는 세부 정보와 함께 폴더에 든 항목 수를 표시합니다(Finder의 항목 정보처럼).",
 "Not undone: “%@” has items in it now.": "실행 취소 안 됨: 이제 “%@”에 항목이 있습니다.",
 "Show Operations Log": "작업 기록 보기",
 "Undone: %@": "실행 취소됨: %@",

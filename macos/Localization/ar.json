@@ -1,4 +1,6 @@
 {
+"Show the number of items in folders": "إظهار عدد العناصر في المجلدات",
+"Under each folder in Tiles, and with its details in Cards, how many items it holds (as Finder's item info).": "أسفل كل مجلد في المربعات، ومع تفاصيله في البطاقات، عدد العناصر التي يحتويها (مثل معلومات العنصر في Finder).",
 "Not undone: “%@” has items in it now.": "لم يتم التراجع: يحتوي “%@” على عناصر الآن.",
 "Show Operations Log": "إظهار سجل العمليات",
 "Undone: %@": "تم التراجع: %@",

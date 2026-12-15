@@ -1,4 +1,6 @@
 {
+"Show the number of items in folders": "கோப்புறைகளில் உள்ள உருப்படிகளின் எண்ணிக்கையைக் காட்டு",
+"Under each folder in Tiles, and with its details in Cards, how many items it holds (as Finder's item info).": "டைல்ஸில் ஒவ்வொரு கோப்புறையின் கீழும், கார்டுகளில் அதன் விவரங்களுடனும், அதில் எத்தனை உருப்படிகள் உள்ளன (Finder இன் உருப்படி தகவல் போல).",
 "Not undone: “%@” has items in it now.": "செயல்தவிர்க்கப்படவில்லை: “%@” இல் இப்போது உருப்படிகள் உள்ளன.",
 "Show Operations Log": "செயல்பாட்டு பதிவைக் காட்டு",
 "Undone: %@": "செயல்தவிர்க்கப்பட்டது: %@",

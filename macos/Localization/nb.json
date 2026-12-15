@@ -1,4 +1,6 @@
 {
+"Show the number of items in folders": "Vis antall objekter i mapper",
+"Under each folder in Tiles, and with its details in Cards, how many items it holds (as Finder's item info).": "Under hver mappe i Fliser, og med detaljene i Kort, hvor mange objekter den inneholder (som objektinfo i Finder).",
 "Not undone: “%@” has items in it now.": "Ikke angret: «%@» inneholder nå objekter.",
 "Show Operations Log": "Vis operasjonslogg",
 "Undone: %@": "Angret: %@",

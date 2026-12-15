@@ -1,4 +1,6 @@
 {
+"Show the number of items in folders": "Rodyti elementų skaičių aplankuose",
+"Under each folder in Tiles, and with its details in Cards, how many items it holds (as Finder's item info).": "Po kiekvienu aplanku Plytelėse ir prie jo informacijos Kortelėse – kiek elementų jame yra (kaip Finder elemento informacija).",
 "Not undone: “%@” has items in it now.": "Neatšaukta: „%@“ dabar yra elementų.",
 "Show Operations Log": "Rodyti operacijų žurnalą",
 "Undone: %@": "Atšaukta: %@",

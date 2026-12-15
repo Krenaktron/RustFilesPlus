@@ -1,4 +1,6 @@
 {
+"Show the number of items in folders": "Toon het aantal onderdelen in mappen",
+"Under each folder in Tiles, and with its details in Cards, how many items it holds (as Finder's item info).": "Onder elke map in Tegels, en bij de details in Kaarten, hoeveel onderdelen erin zitten (zoals de onderdeelinfo van Finder).",
 "Not undone: “%@” has items in it now.": "Niet ongedaan gemaakt: ‘%@’ bevat nu onderdelen.",
 "Show Operations Log": "Toon bewerkingslogboek",
 "Undone: %@": "Ongedaan gemaakt: %@",

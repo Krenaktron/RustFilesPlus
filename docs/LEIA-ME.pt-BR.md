@@ -82,7 +82,7 @@ estado em que se encontra, sem garantia de qualquer tipo.
 | --- | --- |
 | **Busca instantânea** (página nova) | Buscar enquanto digita (desligado: Enter ou botão Buscar), espera depois de digitar, buscas recentes, discos pesquisados, arquivos de sistema e ocultos, exclusões, serviço de leitura |
 | **Discos** (página nova) | Manter discos acordados (desligado por padrão), ler a cada 15 s … 10 min (padrão 1 min) e a lista dos discos conectados, cada um com seu switch e a hora da última leitura |
-| **Arquivos e pastas** | Seleção com o mouse (Windows ou Mac), Truncamento de nomes e Manter pelo menos N caracteres |
+| **Arquivos e pastas** | Seleção com o mouse (Windows ou Mac), Truncamento de nomes e Manter pelo menos N caracteres, Mostrar o número de itens das pastas (desligado por padrão) |
 | **Layout** | Sensibilidade do ⌘+roda |
 | **Aparência** | Reproduzir vídeos e sons no painel de prévia na hora (reprodução automática). Personalizar a barra de comandos… (Personalizar…, Padrão). Quando a janela fica estreita demais para a barra: rolar de lado ou o resto num menu. Botões da barra de comandos: copiar caminho, etiquetas, nova pasta com a seleção, renomear em lote, compactar, extrair, desagrupar pasta, scripts (a rolagem automática é um botão da barra superior) |
 | **Atalhos de teclado** | Cartão "Atalhos repetidos" no topo |

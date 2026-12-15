@@ -172,6 +172,13 @@ extension AppSettings {
         set { store(newValue, "hoverDetails") }
     }
 
+    /// Krenaktron fork: under each folder in Tiles (and with its facts in Cards), how many items it
+    /// holds, as Finder's "Show item info". Off by default.
+    static var folderItemCount: Bool {
+        get { flag("folderItemCount", false) }
+        set { store(newValue, "folderItemCount") }
+    }
+
     static var selectOnHover: Bool {
         get { flag("selectOnHover", false) }
         set { store(newValue, "selectOnHover") }

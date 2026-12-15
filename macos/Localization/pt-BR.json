@@ -1,4 +1,6 @@
 {
+"Show the number of items in folders": "Mostrar o número de itens das pastas",
+"Under each folder in Tiles, and with its details in Cards, how many items it holds (as Finder's item info).": "Embaixo de cada pasta nas Miniaturas, e junto dos detalhes nos Cartões, quantos itens ela tem (como as informações do item no Finder).",
 "Not undone: “%@” has items in it now.": "Não desfeito: “%@” agora tem itens dentro.",
 "Show Operations Log": "Mostrar registro de operações",
 "Undone: %@": "Desfeito: %@",

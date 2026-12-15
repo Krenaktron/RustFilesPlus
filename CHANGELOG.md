@@ -7,6 +7,11 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 ## Unreleased
 
 ### Added
+- **Number of items under folders** (Settings › Files and folders › Show the number of items in folders,
+  off by default), as Finder's item info: "3 items" in very small text right under the folder's name in
+  Tiles, and with its details in Cards. Counted off the main thread, remembered per folder and
+  modification time; names starting with a dot are not counted, as in Finder. Tried: 1, 3 (a hidden
+  file left out) and 0 items, and a name on three lines.
 - **Operations log**: every file operation the app records for undo, and every undo and redo with its
   result, with time and full paths, in `~/Library/Logs/RustFilesPlus/operations.log`; Extras › Show
   Operations Log opens it live in Console.app. Local only, under 5 MB.

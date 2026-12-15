@@ -189,6 +189,9 @@ enum SettingsContent {
                     title: String(localized: "Show details on hover"), detail: String(localized: "The box with the size, the dates and a picture's dimensions when the pointer rests on an item."), icon: "info",
                     control: .toggle(get: { AppSettings.hoverDetails }, set: { AppSettings.hoverDetails = $0 })),
                 .card(
+                    title: String(localized: "Show the number of items in folders"), detail: String(localized: "Under each folder in Tiles, and with its details in Cards, how many items it holds (as Finder's item info)."), icon: "folder",
+                    control: .toggle(get: { AppSettings.folderItemCount }, set: { AppSettings.folderItemCount = $0 })),
+                .card(
                     title: String(localized: "Show thumbnails"), detail: String(localized: "Pictures of the files themselves in the Tiles layout."), icon: "image",
                     control: .toggle(get: { AppSettings.showThumbnails }, set: { AppSettings.showThumbnails = $0 })),
                 .card(

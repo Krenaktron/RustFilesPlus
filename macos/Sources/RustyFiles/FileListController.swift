@@ -895,7 +895,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         case "hoverDetails", "alternatingRows", "autoFolderSizes", "folderSizesAtDriveTop", "folderSizesOnNetwork":
             if folder != nil { reloadItems() }
             placeListLens(animated: false)
-        case "tileNameLines", "videoBadge":
+        case "tileNameLines", "videoBadge", "folderItemCount":
             tileSizeChanged()
         case "toolbarCommands":
             commandBar.reloadCustom()
@@ -3127,11 +3127,36 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         if viewMode == .cards {
             var facts = [display.kind(entry)]
             if !entry.isDir { facts.append(display.size(entry)) }
+            // Krenaktron fork: a folder's item count, when it is known (asked for below)
+            if entry.isDir, AppSettings.folderItemCount, let n = ItemCounts.cached(path, modifiedMs: entry.modifiedMs) {
+                facts.append(ItemCounts.text(n))
+            }
             facts.append(display.date(entry.modifiedMs))
             tile.facts.stringValue = facts.joined(separator: "\n")
             tile.facts.textColor = Palette.of(collectionView).textSecondary
         }
         tile.label.textColor = Palette.of(collectionView).text
+        // Krenaktron fork: Settings › Files › Show the number of items in folders
+        tile.itemInfoPath = path
+        tile.itemInfo.textColor = Palette.of(collectionView).textSecondary
+        let showCount = AppSettings.folderItemCount && entry.isDir
+        tile.itemInfo.isHidden = !(showCount && viewMode == .tiles)
+        tile.itemInfo.stringValue = ""
+        if showCount {
+            if let n = ItemCounts.cached(path, modifiedMs: entry.modifiedMs) {
+                tile.itemInfo.stringValue = ItemCounts.text(n)
+            } else {
+                ItemCounts.count(path, modifiedMs: entry.modifiedMs) { [weak tile, weak collectionView] n in
+                    guard let tile, tile.itemInfoPath == path else { return }
+                    tile.itemInfo.stringValue = ItemCounts.text(n)
+                    if self.viewMode == .cards, let cv = collectionView, let at = cv.indexPath(for: item) {
+                        let selected = cv.selectionIndexPaths
+                        cv.reloadItems(at: [at])
+                        cv.selectionIndexPaths = selected
+                    }
+                }
+            }
+        }
         tile.isVideo = !entry.isDir && (UTType(filenameExtension: (entry.name as NSString).pathExtension)?.conforms(to: .movie) ?? false)
         tile.alphaValue = entry.hidden || Clipboard.isCut(path) ? 0.6 : 1
         tile.isSelected = item.isSelected

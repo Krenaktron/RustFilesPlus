@@ -19,7 +19,10 @@ enum TileMetrics {
     /// Lines of a name under a tile (2 to 4; Windows' tile_name_lines, issue 452): the row grows
     /// by a line for each one past two.
     static var nameLines: Int { min(max(UserDefaults.standard.object(forKey: "tileNameLines") as? Int ?? 2, 2), 4) }
-    static var rowHeight: CGFloat { sizes[size].1 + CGFloat(nameLines - 2) * lineHeight - (compact ? 4 : 0) }
+    static var rowHeight: CGFloat {
+        sizes[size].1 + CGFloat(nameLines - 2) * lineHeight - (compact ? 4 : 0)
+            + (UserDefaults.standard.bool(forKey: "folderItemCount") ? lineHeight : 0) // Krenaktron fork: item count line
+    }
     /// One line of `text_xs` (12 pt).
     static let lineHeight: CGFloat = 15
     static let gap: CGFloat = 4
@@ -123,6 +126,10 @@ final class TileView: HoverView, NSViewToolTipOwner {
     var tagColors: [Int] = [] { didSet { tagDots.colors = tagColors; needsLayout = true } }
     /// Cards: the type, size and date beside the picture.
     let facts = NSTextField(wrappingLabelWithString: "")
+    /// Krenaktron fork: Tiles: how many items a folder holds, under its name (`folderItemCount`).
+    let itemInfo = NSTextField(labelWithString: "")
+    /// The folder the item count was asked for: a count that arrives late for a reused tile is dropped.
+    var itemInfoPath = ""
     /// Tiles, Cards or List (folder_view.rs `GridStyle`).
     var style: ViewMode = .tiles {
         didSet {
@@ -163,6 +170,11 @@ final class TileView: HoverView, NSViewToolTipOwner {
         addSubview(picture)
         addSubview(label)
         addSubview(facts)
+        itemInfo.font = .systemFont(ofSize: 9) // the owner: very small
+        itemInfo.alignment = .center
+        itemInfo.lineBreakMode = .byTruncatingTail
+        itemInfo.isHidden = true
+        addSubview(itemInfo)
         badge.image = NSImage(systemSymbolName: "play.circle.fill", accessibilityDescription: nil)?
             .withSymbolConfiguration(.init(paletteColors: [.white, NSColor.black.withAlphaComponent(0.55)]))
         badge.imageScaling = .scaleProportionallyUpOrDown
@@ -244,7 +256,12 @@ final class TileView: HoverView, NSViewToolTipOwner {
         let b = max(16, min(28, TileMetrics.visual / 4))
         badge.frame = NSRect(x: picture.frame.minX + 4, y: picture.frame.maxY - b - 4, width: b, height: b)
         let under: CGFloat = TileMetrics.compact ? 1 : 4
-        label.frame = NSRect(x: 4, y: 4 + box + under, width: bounds.width - 8, height: bounds.height - (4 + box + under) - 4)
+        // Krenaktron fork: the item count takes the last line of the tile (the row grew by one line)
+        let infoH: CGFloat = AppSettings.folderItemCount ? TileMetrics.lineHeight : 0
+        label.frame = NSRect(x: 4, y: 4 + box + under, width: bounds.width - 8, height: bounds.height - (4 + box + under) - 4 - infoH)
+        // right under the name's last line, as in Finder (a one-line name leaves no gap)
+        let nameH = min(label.sizeThatFits(NSSize(width: label.frame.width, height: .greatestFiniteMagnitude)).height, label.frame.height)
+        itemInfo.frame = NSRect(x: 4, y: label.frame.minY + nameH + 1, width: bounds.width - 8, height: 12)
         // Krenaktron fork: the tag dots at the picture's lower right corner, as a badge
         if !tagColors.isEmpty {
             tagDots.diameter = 11

@@ -229,7 +229,7 @@ Where each addition lives, for anyone looking for it.
 | --- | --- |
 | **Instant search** (new page) | Search as you type (off: Enter or the Search button), wait after typing, recent searches, the disks searched, system and hidden files, exclusions, the reading service |
 | **Disks** (new page) | Keep disks awake (off by default), read every 15 s … 10 min (1 min by default), and the list of connected disks, each with its own switch and the time of its last read |
-| **Files and folders** | Selecting with the mouse (Windows or Mac), Name Truncation and Keep at least N characters |
+| **Files and folders** | Selecting with the mouse (Windows or Mac), Name Truncation and Keep at least N characters, Show the number of items in folders (off by default) |
 | **Layout** | ⌘+wheel sensitivity |
 | **Appearance** | Play videos and sounds in the preview pane at once (Autoplay). Customize the command bar… (Customize…, Default). When the window is too narrow for the command bar: scroll sideways or the rest in a menu. Command bar buttons: copy path, tags, new folder with the selection, bulk rename, compress, extract, ungroup folder, scripts (auto scroll is a button of the top bar) |
 | **Keyboard shortcuts** | "Duplicate shortcuts" card at the top |

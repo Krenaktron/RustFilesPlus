@@ -1,4 +1,6 @@
 {
+"Show the number of items in folders": "Näytä kansioiden kohteiden määrä",
+"Under each folder in Tiles, and with its details in Cards, how many items it holds (as Finder's item info).": "Jokaisen kansion alla Ruuduissa ja sen tiedoissa Korteissa, montako kohdetta se sisältää (kuten Finderin kohteen tiedot).",
 "Not undone: “%@” has items in it now.": "Ei kumottu: kohteessa ”%@” on nyt kohteita.",
 "Show Operations Log": "Näytä toimintoloki",
 "Undone: %@": "Kumottu: %@",

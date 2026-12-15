@@ -1,4 +1,6 @@
 {
+"Show the number of items in folders": "Ցույց տալ թղթապանակների տարրերի քանակը",
+"Under each folder in Tiles, and with its details in Cards, how many items it holds (as Finder's item info).": "Սալիկներում յուրաքանչյուր թղթապանակի տակ, և Քարտերում նրա մանրամասների հետ՝ քանի տարր կա (ինչպես Finder-ի տարրի տեղեկությունը)։",
 "Not undone: “%@” has items in it now.": "Չհետարկվեց՝ «%@»-ում հիմա տարրեր կան։",
 "Show Operations Log": "Ցույց տալ գործողությունների մատյանը",
 "Undone: %@": "Հետարկվեց՝ %@",

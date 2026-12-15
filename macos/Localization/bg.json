@@ -1,4 +1,6 @@
 {
+"Show the number of items in folders": "Показвай броя елементи в папките",
+"Under each folder in Tiles, and with its details in Cards, how many items it holds (as Finder's item info).": "Под всяка папка в Плочки и с подробностите ѝ в Карти — колко елемента съдържа (като информацията за елемента във Finder).",
 "Not undone: “%@” has items in it now.": "Не е отменено: „%@“ вече съдържа елементи.",
 "Show Operations Log": "Покажи дневника на операциите",
 "Undone: %@": "Отменено: %@",
