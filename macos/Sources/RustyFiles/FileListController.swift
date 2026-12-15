@@ -3167,19 +3167,33 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         // Krenaktron fork: as in Finder, the tiles being dragged stay where they are, dimmed. The grid
         // hides them when the drag starts (right after this call), so they are shown again just after.
         draggedTiles = indexPaths
-        // Krenaktron fork: the drag picture is a snapshot of the tile as it is on screen, in its place
-        // and size. The grid built it from the icon and the name apart and changed their scale as the
-        // drag started (with the interface at 90 %, a visible jump in size).
-        var snaps: [NSRect: NSImage] = [:]
+        // Krenaktron fork: one item got the "pile" formation (measured: formation 2 with n = 1), which
+        // draws the icon at its own size: with the interface at 90 % the picture grew as the drag
+        // started. A single item keeps no formation. (A snapshot of the tile as picture came out blank.)
+        if indexPaths.count == 1 { session.draggingFormation = .none }
+        // The picture is drawn by hand from the tile's icon and name, at the tile's place and size:
+        // an image given as contents is fitted to the dragging frame, so it keeps the size the tile
+        // has on screen. (The grid's own picture is drawn at 100 % and grew with the interface at
+        // 90 %; a snapshot of the tile with cacheDisplay came out blank.) Frames are matched by
+        // distance: they differ in the last decimals.
+        var pictures: [(frame: NSRect, image: NSImage)] = []
         for i in indexPaths {
-            guard let v = collectionView.item(at: i)?.view, let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) else { continue }
-            v.cacheDisplay(in: v.bounds, to: rep)
-            let image = NSImage(size: v.bounds.size)
-            image.addRepresentation(rep)
-            snaps[v.frame] = image
+            guard let tile = collectionView.item(at: i)?.view as? TileView else { continue }
+            let icon = tile.picture.image, iconFrame = tile.picture.frame
+            let name = tile.label.attributedStringValue, nameFrame = tile.label.frame
+            let flipped = tile.isFlipped
+            let image = NSImage(size: tile.bounds.size, flipped: flipped) { _ in
+                icon?.draw(in: iconFrame)
+                name.draw(with: nameFrame, options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
+                return true
+            }
+            pictures.append((tile.frame, image))
         }
         session.enumerateDraggingItems(options: [], for: collectionView, classes: [NSPasteboardItem.self], searchOptions: [:]) { item, _, _ in
-            if let image = snaps[item.draggingFrame] { item.setDraggingFrame(item.draggingFrame, contents: image) }
+            let f = item.draggingFrame
+            if let p = pictures.first(where: { abs($0.frame.minX - f.minX) < 0.5 && abs($0.frame.minY - f.minY) < 0.5 }) {
+                item.setDraggingFrame(p.frame, contents: p.image)
+            }
         }
         let show = { [weak collectionView] in
             for i in indexPaths {

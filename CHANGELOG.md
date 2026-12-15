@@ -99,10 +99,12 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
   screen). From the rustyfiles original, made more frequent by the pointer check above. A drag from the
   grid over its own background is now refused (it would move nothing). A first try that stopped the
   grid hiding tiles during a drag left moved folders on screen as ghosts; it was taken out.
-- **The drag picture keeps the tile's size.** The grid built it from the icon and the name apart and
-  changed their scale as the drag started (with the interface at 90 %, a jump in size). It is now a
-  snapshot of the tile as it is on screen, in its place and size. Not seen by the test tool (it cannot
-  take a picture in the middle of a drag): the owner checks it.
+- **The drag picture keeps the tile's size.** The grid's own picture (icon and name drawn at 100 %)
+  grew as the drag started, with the interface at 90 %. It is now drawn by the app from the tile's icon
+  and name and fitted to the tile's place and size. Two tries that failed first: a snapshot of the tile
+  (never used: the frames differ in the last decimals and were compared exactly; once matched, it came
+  out blank) and no "pile" formation for one item (measured, but the picture still grew). Checked by the
+  owner: better.
 - **Items dragged and dropped nowhere stay selected**, as in Finder. The end of the drag reloaded the
   dragged tiles (to give back their own look) and a reload drops the selection (measured: 1 selected
   before, 0 after); only the clicked one came back. The selection is now put back. Checked by the owner
