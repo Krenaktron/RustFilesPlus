@@ -103,6 +103,10 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
   changed their scale as the drag started (with the interface at 90 %, a jump in size). It is now a
   snapshot of the tile as it is on screen, in its place and size. Not seen by the test tool (it cannot
   take a picture in the middle of a drag): the owner checks it.
+- **Items dragged and dropped nowhere stay selected**, as in Finder. The end of the drag reloaded the
+  dragged tiles (to give back their own look) and a reload drops the selection (measured: 1 selected
+  before, 0 after); only the clicked one came back. The selection is now put back. Checked by the owner
+  with several folders.
 - **Ungroup folder keeps the folder** (the owner: it "killed the container"). What it held comes out;
   the folder stays, empty, where it was, and nothing goes to the Trash. ⌘Z puts everything back in it.
 - **Undo never sends a folder with items in it to the Trash.** Undoing New Folder (and New folder with

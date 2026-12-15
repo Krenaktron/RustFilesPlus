@@ -3206,7 +3206,12 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         let restore = { [weak collectionView] in
             guard let cv = collectionView else { return }
             let still = dragged.filter { $0.section < cv.numberOfSections && $0.item < cv.numberOfItems(inSection: $0.section) }
-            if !still.isEmpty { cv.reloadItems(at: still) }
+            guard !still.isEmpty else { return }
+            // reloading an item drops its selection (measured: 1 selected before, 0 after): the
+            // items dragged and dropped nowhere stay selected, as in Finder
+            let selected = cv.selectionIndexPaths
+            cv.reloadItems(at: still)
+            cv.selectionIndexPaths = selected
         }
         if operation.contains(.move) || operation.contains(.delete) {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: restore)
