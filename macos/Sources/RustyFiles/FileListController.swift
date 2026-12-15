@@ -1862,7 +1862,8 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         cancelClickRename()
         let work = DispatchWorkItem { [weak self] in
             MainActor.assumeIsolated {
-                guard let self, self.renaming == nil, self.selectedRows == [row], self.table.window?.isKeyWindow == true else { return }
+                guard let self, self.renaming == nil, self.selectedRows == [row], (self.table.window ?? self.tiles.window)?.isKeyWindow == true,
+                      NSEvent.pressedMouseButtons == 0 else { return }
                 self.beginRename()
             }
         }
@@ -3196,6 +3197,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         // Krenaktron fork: as in Finder, the tiles being dragged stay where they are, dimmed. The grid
         // hides them when the drag starts (right after this call), so they are shown again just after.
         draggedTiles = indexPaths
+        cancelClickRename()
         // Krenaktron fork: one item got the "pile" formation (measured: formation 2 with n = 1), which
         // draws the icon at its own size: with the interface at 90 % the picture grew as the drag
         // started. A single item keeps no formation. (A snapshot of the tile as picture came out blank.)

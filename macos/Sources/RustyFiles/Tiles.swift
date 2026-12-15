@@ -410,7 +410,25 @@ final class TileCollectionView: NSCollectionView, NSServicesMenuRequestor {
             window?.makeFirstResponder(self)
             return
         }
+        // Krenaktron fork: a click on the name of the item already selected, alone: a moment later,
+        // its rename (a slow double click, as in Finder and Explorer), as the Details list does
+        // (FileList.swift); the grids never had it. Not when the click opens the item.
+        list?.cancelClickRename()
+        let renameClick: Int? = {
+            guard AppSettings.slowClickRename, event.clickCount == 1, let at = downItem, let list,
+                  selectionIndexPaths == [at], window?.isKeyWindow == true, window?.firstResponder === self,
+                  event.modifierFlags.intersection([.command, .shift, .control, .option]).isEmpty,
+                  let label = (item(at: at) as? TileItem)?.tile.label,
+                  label.bounds.contains(label.convert(event.locationInWindow, from: nil)) else { return nil }
+            let row = list.gridRow(at)
+            return list.opensOnSingleClick(row: row) ? nil : row
+        }()
         super.mouseDown(with: event)
+        // the grid returns from mouseDown before the button is up (measured): the rename is set
+        // here; a drag cancels it (willBeginAt) and it only starts once the button is up
+        if let row = renameClick, let at = downItem, selectionIndexPaths == [at] {
+            list?.scheduleClickRename(row: row)
+        }
         if let at = downItem, let list, !event.modifierFlags.contains(.shift) { list.clickAnchor = list.gridRow(at) }
         if event.clickCount == 2 {
             if indexPathForItem(at: convert(event.locationInWindow, from: nil)) != nil {

@@ -7,6 +7,11 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 ## Unreleased
 
 ### Added
+- **Slow double click renames in Tiles, Cards and List** (Settings › Files › slow click rename, on by
+  default, as in Details already): a click on the name of the item that is already selected, alone,
+  starts its rename a moment later; a drag or a second quick click (open) cancels it. Measured: the
+  grid returns from the click before the button is up, so the rename is set on the click and only
+  starts once the button is released. Tried in Tiles with a test folder.
 - **Number of items under folders** (Settings › Files and folders › Show the number of items in folders,
   off by default), as Finder's item info: "3 items" in very small text right under the folder's name in
   Tiles, and with its details in Cards. Counted off the main thread, remembered per folder and
