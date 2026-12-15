@@ -10,6 +10,8 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 - **About shows who makes RustFilesPlus**: a Krenaktron section with GitHub and Patreon buttons, and
   Report a bug and Release notes now open RustFilesPlus' repository (they opened the original's). The
   original keeps its own section, "rustyfiles, the original" (star it, buy its developer a coffee).
+  The "Download updates by themselves" and "Beta versions" switches are gone: the fork never updates
+  itself (Check for updates opens RustFilesPlus' Releases page), so they did nothing.
 - **Keep disks awake** (`KeepAwake.swift`): Settings › **Disks** (new page) and Extras › Keep Disks
   Awake. External hard disks no longer go to sleep: the app reads 4 KB of a file on each disk turned
   on in the list, every 15 s, 30 s, 1, 2, 5 or 10 min (1 min by default; off by default). On an NTFS

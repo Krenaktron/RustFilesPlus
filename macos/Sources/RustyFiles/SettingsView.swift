@@ -262,12 +262,8 @@ enum SettingsContent {
                     control: .buttons(Updater.ready != nil
                         ? [(String(localized: "Restart to update"), { Updater.restart() })]
                         : [(String(localized: "Check for updates"), { Updater.check(manual: true) })])),
-                .card(
-                    title: String(localized: "Download updates by themselves"), detail: String(localized: "Looks soon after start and every two hours; a new version installs when rustyfiles restarts."), icon: "download",
-                    control: .toggle(get: { AppSettings.autoUpdate }, set: { AppSettings.autoUpdate = $0 })),
-                .card(
-                    title: String(localized: "Beta versions"), detail: String(localized: "Pre-releases arrive as updates too. A beta installed by hand takes the next betas anyway."), icon: "flask-conical",
-                    control: .toggle(get: { AppSettings.betaUpdates }, set: { AppSettings.betaUpdates = $0 })),
+                // Krenaktron fork: no "download updates by themselves" nor "beta versions": the fork never
+                // updates itself (Updater.check only opens RustFilesPlus' Releases page), so they did nothing
                 .section(String(localized: "rustyfiles, the original")),
                 .card(
                     title: String(localized: "Star it on GitHub"), detail: String(localized: "If rustyfiles is useful to you, it helps others find it too."), icon: "star",
