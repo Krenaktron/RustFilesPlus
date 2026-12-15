@@ -1,4 +1,6 @@
 {
+"Not undone: “%@” has items in it now.": "Tidak dibuat asal: “%@” kini mempunyai item.",
+"Show Operations Log": "Tunjukkan Log Operasi",
 "Undone: %@": "Dibuat asal: %@",
 "Redone: %@": "Dibuat semula: %@",
 "Undone": "Dibuat asal",

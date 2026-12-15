@@ -37,10 +37,14 @@ estado em que se encontra, sem garantia de qualquer tipo.
   linha criam ou tiram linhas; tirar a única linha esconde a barra (com aviso) e guarda tudo. Na edição, a borda
   de baixo muda a altura e os botões crescem junto. O que não cabe desce para outra linha, com uma
   divisória sutil; só numa janela muito estreita aparecem as setas (ou um menu », à escolha nos Ajustes).
-- **Desagrupar pasta**: o conteúdo sai para a pasta aberta, subpastas inteiras, nada é substituído;
+- **Desagrupar pasta**: o conteúdo sai para a pasta aberta e **a pasta fica**, vazia, no lugar (nada vai
+  para o Lixo); subpastas inteiras, nada é substituído;
   tudo ou nada (se um item não puder sair, tudo volta); ⌘Z desfaz. O botão (e o item do clique direito)
   fica **esmaecido** quando não há o que tirar (pasta vazia, link para pasta), sem janela de aviso; acende
   ou apaga ao mudar a seleção e quando algo entra ou sai da pasta.
+- **Registro das operações** (Extras › Mostrar registro de operações, abre no Console): cada operação,
+  desfazer e refazer, com horário e caminhos, em `~/Library/Logs/RustFilesPlus/operations.log`. Só no Mac.
+  **Desfazer nunca manda para o Lixo uma pasta com conteúdo**: se algo entrou nela, nada é desfeito e um aviso diz.
 - **O que o ⌘Z fez**: depois de desfazer ou refazer, um aviso curto embaixo da janela diz o quê (por exemplo
   "Desfeito: Nova pasta") e some em 2 s. Desfazer "Nova pasta" manda a pasta para o Lixo (como no Finder e
   no rustyfiles original); sem o aviso, parecia que as pastas sumiam sozinhas.

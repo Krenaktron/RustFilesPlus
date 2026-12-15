@@ -80,16 +80,26 @@ a » menu, as chosen in Settings › Appearance.
 
 ## Ungroup folder
 
-Takes what one or more folders hold out into the folder shown, and sends the emptied folders to the
-Trash. **Subfolders come out whole**: their insides keep the same structure, nothing is flattened.
-Nothing is replaced: a name already there becomes "name 2"; an item with the folder's own name keeps
-it, since the folder goes away. `.DS_Store` and Finder's other files of the folder are left behind.
+Takes what one or more folders hold out into the folder shown. **The folder itself stays**, empty,
+where it was: nothing goes to the Trash. **Subfolders come out whole**: their insides keep the same
+structure, nothing is flattened. Nothing is replaced: a name already there (the folder's own
+included) becomes "name 2". `.DS_Store` and Finder's other files of the folder are left behind.
 **All or nothing**: if one item cannot move (locked, no permission), everything is put back and the
 error is shown. **⌘Z puts everything back** exactly as it was. The button (and the right-click item)
 is **dimmed** when there is nothing to take out: an empty folder, or a link (alias) to a folder, whose
 items live elsewhere. No message box: the dimmed icon says it. It lights up or dims as the selection
 changes and as things go into the folder or leave it, from this app or another. Also in the
 right-click menu.
+
+## Operations log
+
+Every file operation the app can undo, and every undo and redo with its result, is written with the
+time and the full paths to `~/Library/Logs/RustFilesPlus/operations.log` (Extras › Show Operations Log
+opens it live in Console.app). Local only, never sent anywhere, kept under 5 MB.
+
+**Undo never sends a folder with items in it to the Trash.** Undoing New Folder or New folder with
+selection trashes the folder only while it is empty; if something was put in it since, nothing is
+undone and a notice says so.
 
 ## What ⌘Z did
 

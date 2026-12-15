@@ -101,6 +101,7 @@ final class ExtrasMenu: NSObject, NSMenuItemValidation {
             (String(localized: "System Access…"), #selector(openAccessSetup(_:))),
             (String(localized: "Install NTFS Reading Service…"), #selector(installNtfsService(_:))),
             (String(localized: "Read NTFS Disks Again"), #selector(rescanNtfs(_:))),
+            (String(localized: "Show Operations Log"), #selector(showOpLog(_:))),
             (String(localized: "Remove NTFS Reading Service…"), #selector(removeNtfsService(_:))),
             (String(localized: "Uninstall RustFilesPlus…"), #selector(uninstallApp(_:))),
         ] {
@@ -129,6 +130,9 @@ final class ExtrasMenu: NSObject, NSMenuItemValidation {
     }
 
     /// Turns the reads on and off; with no disk chosen yet, Settings › General opens on them.
+    /// Krenaktron fork: the file operations log, in Console.app (OpLog.swift).
+    @objc func showOpLog(_ sender: Any?) { OpLog.show() }
+
     @objc func toggleKeepAwake(_ sender: NSMenuItem) {
         DiskKeepAwake.isOn.toggle()
         if DiskKeepAwake.isOn && DiskKeepAwake.chosen.isEmpty { DiskKeepAwake.openSettings() }

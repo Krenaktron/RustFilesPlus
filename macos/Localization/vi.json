@@ -1,4 +1,6 @@
 {
+"Not undone: “%@” has items in it now.": "Không hoàn tác: “%@” hiện có mục bên trong.",
+"Show Operations Log": "Hiển thị nhật ký thao tác",
 "Undone: %@": "Đã hoàn tác: %@",
 "Redone: %@": "Đã làm lại: %@",
 "Undone": "Đã hoàn tác",

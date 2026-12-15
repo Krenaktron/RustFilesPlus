@@ -1,4 +1,6 @@
 {
+"Not undone: “%@” has items in it now.": "Ikke angret: «%@» inneholder nå objekter.",
+"Show Operations Log": "Vis operasjonslogg",
 "Undone: %@": "Angret: %@",
 "Redone: %@": "Gjort om: %@",
 "Undone": "Angret",

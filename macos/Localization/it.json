@@ -1,4 +1,6 @@
 {
+"Not undone: “%@” has items in it now.": "Non annullato: “%@” ora contiene elementi.",
+"Show Operations Log": "Mostra registro operazioni",
 "Undone: %@": "Annullato: %@",
 "Redone: %@": "Ripristinato: %@",
 "Undone": "Annullato",

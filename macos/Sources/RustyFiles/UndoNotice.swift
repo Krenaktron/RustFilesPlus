@@ -28,7 +28,7 @@ final class UndoNotice: NSView {
 
     private let label = NSTextField(labelWithString: "")
 
-    private static func show(_ text: String) {
+    static func show(_ text: String) {
         guard let content = (NSApp.keyWindow ?? NSApp.mainWindow)?.contentView else { return }
         current?.removeFromSuperview()
         let notice = UndoNotice(text: text, in: content)

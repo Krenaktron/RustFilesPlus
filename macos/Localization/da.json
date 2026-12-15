@@ -1,4 +1,6 @@
 {
+"Not undone: “%@” has items in it now.": "Ikke fortrudt: “%@” indeholder nu emner.",
+"Show Operations Log": "Vis handlingslog",
 "Undone: %@": "Fortrudt: %@",
 "Redone: %@": "Gentaget: %@",
 "Undone": "Fortrudt",

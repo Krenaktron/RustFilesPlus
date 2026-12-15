@@ -1,4 +1,6 @@
 {
+"Not undone: “%@” has items in it now.": "Não desfeito: “%@” agora tem itens dentro.",
+"Show Operations Log": "Mostrar registro de operações",
 "Undone: %@": "Desfeito: %@",
 "Redone: %@": "Refeito: %@",
 "Undone": "Desfeito",

@@ -7,6 +7,9 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 ## Unreleased
 
 ### Added
+- **Operations log**: every file operation the app records for undo, and every undo and redo with its
+  result, with time and full paths, in `~/Library/Logs/RustFilesPlus/operations.log`; Extras › Show
+  Operations Log opens it live in Console.app. Local only, under 5 MB.
 - **About shows who makes RustFilesPlus**: a Krenaktron section with GitHub and Patreon buttons, and
   Report a bug and Release notes now open RustFilesPlus' repository (they opened the original's). The
   original keeps its own section, "rustyfiles, the original" (star it, buy its developer a coffee).
@@ -87,6 +90,12 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
   enough); letting go of Option gives the text back. The scroll-wheel button pans too.
 
 ### Fixed
+- **Ungroup folder keeps the folder** (the owner: it "killed the container"). What it held comes out;
+  the folder stays, empty, where it was, and nothing goes to the Trash. ⌘Z puts everything back in it.
+- **Undo never sends a folder with items in it to the Trash.** Undoing New Folder (and New folder with
+  selection) used `.trash`, which took the folder with whatever had been put in it since: a folder was
+  found in the Trash with another folder inside. Now `FileOp.discard` trashes it only while it holds
+  nothing but Finder's files; otherwise nothing is undone and a notice says why.
 - **Ungroup folder is safe in every case.** Measured on a test folder, the old one:
   - on a **link to a folder**, took the items out of the real folder elsewhere and brought them here;
   - on a folder with a **locked file**, stopped halfway (the first items out, the rest inside) with
@@ -139,6 +148,8 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
   rows already were in Details: the grid showed nothing before.
 
 ### How it was tried
+- Ungroup on "Caixa" holding "Dentro", "a.txt" and "Caixa": the three came out (the last as "Caixa 2"),
+  Caixa stayed, empty; ⌘Z put them back. The log showed the plan, the operation and the undo.
 - ⌘Z after New Folder: the folder goes to the Trash and "Undone: New Folder" shows at the bottom;
   ⇧⌘Z brings it back with "Redone: New Folder" (Tiles, 90 %). Ungroup button: dimmed on an empty
   folder and on a link, lit on a folder with a file; with the empty folder selected, a file put into it

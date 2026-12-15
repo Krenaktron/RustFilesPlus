@@ -1489,7 +1489,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
     func newFolder() {
         guard let url else { return }
         run { try FileOps.newFolder(in: url) } done: { [weak self] made in
-            FileUndo.shared.record(.trash([made]), title: String(localized: "New Folder"))
+            FileUndo.shared.record(.discard([made]), title: String(localized: "New Folder"))
             self?.reloadSelecting([made.lastPathComponent], rename: true)
         }
     }
@@ -1654,7 +1654,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         let dir = isGathered ? first.deletingLastPathComponent() : (url ?? first.deletingLastPathComponent())
         run { try FileOps.newFolder(with: urls, in: dir) } done: { [weak self] made in
             let back = urls.map { (from: made.appendingPathComponent($0.lastPathComponent), to: $0) }
-            FileUndo.shared.record(.group([.moves(back), .trash([made])]), title: String(localized: "New Folder with Selection"))
+            FileUndo.shared.record(.group([.moves(back), .discard([made])]), title: String(localized: "New Folder with Selection"))
             if self?.isGathered == true {
                 self?.onReveal?(made)
             } else {
@@ -1665,9 +1665,9 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
 
     /// Krenaktron fork: Ungroup folder. What each selected folder holds comes out into the folder
     /// it is in, as it is: its subfolders move whole, nothing is flattened. A name already there gets
-    /// " 2" (nothing is replaced); an item with the folder's own name keeps it, since the folder goes
-    /// away. The folder, then empty, goes to the Trash. All or nothing: if one item cannot move,
-    /// everything is put back. ⌘Z brings the folder back and puts everything in it again.
+    /// " 2" (nothing is replaced). The folder itself stays, empty, where it was (the owner: sending
+    /// it to the Trash "killed the container"). All or nothing: if one item cannot move, everything
+    /// is put back. ⌘Z puts everything back in it.
     /// Left alone: an empty folder (nothing to ungroup: it used to go to the Trash, so it seemed to
     /// vanish), and a link to a folder (its items live in the folder it points to, elsewhere: they
     /// were taken out of that one). The button and the menu item are dimmed for them (`ungroupable`).
@@ -1697,28 +1697,20 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
                     empty.append(f)
                     continue
                 }
+                // the folder stays (empty) where it is: only what it held comes out. A name already
+                // there, the folder's own included, gets " 2": nothing is replaced.
                 var used = taken[dest.path] ?? Set((try? fm.contentsOfDirectory(atPath: dest.path)) ?? [])
-                // an item with the folder's own name: the folder steps aside first, under a name of
-                // its own, and goes to the Trash under it, so the item keeps its name
-                var from = f
-                if kids.contains(f.lastPathComponent) {
-                    let aside = Self.freeName(f.lastPathComponent + " (ungrouped)", isDir: true, taken: used)
-                    used.insert(aside)
-                    used.remove(f.lastPathComponent)
-                    from = dest.appendingPathComponent(aside)
-                    ops.append(.moves([(from: f, to: from)]))
-                }
                 var pairs: [(from: URL, to: URL)] = []
                 for child in kids {
                     let name = Self.freeName(child, isDir: Self.isDir(f.appendingPathComponent(child)), taken: used)
                     used.insert(name)
-                    pairs.append((from: from.appendingPathComponent(child), to: dest.appendingPathComponent(name)))
+                    pairs.append((from: f.appendingPathComponent(child), to: dest.appendingPathComponent(name)))
                     names.append(name)
                 }
                 taken[dest.path] = used
                 ops.append(.moves(pairs))
-                ops.append(.trash([from]))
             }
+            OpLog.write("UNGROUP picked=\(folders.map(\.path)) empty=\(empty.map(\.path)) plan=\(ops.map(OpLog.describe))")
             guard !ops.isEmpty else { return (nil, [], empty) }
             return (try FileOp.group(ops).perform(), names, empty)
         } done: { [weak self] (result: (FileOp?, [String], [URL])) in
@@ -1730,7 +1722,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
     }
 
     /// What Finder keeps in a folder for itself: it stays in the folder (and goes to the Trash with it).
-    nonisolated private static let folderMeta: Set<String> = [".DS_Store", "Icon\r", ".localized"]
+    nonisolated private static let folderMeta = FileOp.folderMeta
 
     /// Krenaktron fork: whether Ungroup folder has something to do: every item picked is a real
     /// folder (not a link, not a package) and at least one holds something besides Finder's files.
@@ -2371,7 +2363,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
             b.add(String(localized: "New folder with selection"), "folder-input") { [weak self] in
                 self?.run { try FileOps.newFolder(with: urls, in: dir) } done: { made in
                     let back = urls.map { (from: made.appendingPathComponent($0.lastPathComponent), to: $0) }
-                    FileUndo.shared.record(.group([.moves(back), .trash([made])]), title: String(localized: "New Folder with Selection"))
+                    FileUndo.shared.record(.group([.moves(back), .discard([made])]), title: String(localized: "New Folder with Selection"))
                     self?.reloadSelecting([made.lastPathComponent], rename: true)
                 }
             }

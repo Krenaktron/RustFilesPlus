@@ -9,7 +9,14 @@ import Darwin
 enum FileOp: Sendable {
     case moves([(from: URL, to: URL)])
     case trash([URL])
+    /// Krenaktron fork: the Trash for a folder the app made (New Folder, New folder with selection,
+    /// Ungroup), only while it holds nothing but Finder's own files. Undo used `.trash` and sent the
+    /// folder away with whatever had been put in it since.
+    case discard([URL])
     indirect case group([FileOp])
+
+    /// What Finder keeps in a folder for itself.
+    nonisolated static let folderMeta: Set<String> = [".DS_Store", "Icon\r", ".localized"]
 
     /// Does it, and returns what undoes it.
     func perform() throws -> FileOp {
@@ -45,6 +52,12 @@ enum FileOp: Sendable {
             }
             TrashBin.remember(back)
             return .moves(back)
+        case .discard(let urls):
+            for u in urls where fm.fileExists(atPath: u.path) {
+                let kids = ((try? fm.contentsOfDirectory(atPath: u.path)) ?? []).filter { !FileOp.folderMeta.contains($0) }
+                if !kids.isEmpty { throw DiscardRefused(name: u.lastPathComponent) }
+            }
+            return try FileOp.trash(urls).perform()
         case .group(let ops):
             var inverses: [FileOp] = []
             do {
@@ -62,7 +75,7 @@ enum FileOp: Sendable {
         switch self {
         case .moves(let pairs):
             pairs.flatMap { [$0.from.deletingLastPathComponent(), $0.to.deletingLastPathComponent()] }
-        case .trash(let urls):
+        case .trash(let urls), .discard(let urls):
             urls.map { $0.deletingLastPathComponent() }
         case .group(let ops):
             ops.flatMap(\.affectedFolders)
@@ -84,6 +97,7 @@ final class FileUndo: NSObject {
 
     /// Records an operation that `undo` takes back; `title` names it ("Rename", "Copy"…).
     func record(_ undo: FileOp, title: String) {
+        OpLog.write("DONE \(title) | undo = \(OpLog.describe(undo))")
         manager.beginUndoGrouping()
         manager.registerUndo(withTarget: self) { me in me.run(undo, title: title) }
         manager.setActionName(title)
@@ -91,13 +105,20 @@ final class FileUndo: NSObject {
     }
 
     private func run(_ op: FileOp, title: String) {
+        let kind = manager.isUndoing ? "UNDO" : "REDO"
+        OpLog.write("\(kind) \(title) | \(OpLog.describe(op))")
         do {
             let inverse = try op.perform()
+            OpLog.write("  ok | inverse = \(OpLog.describe(inverse))")
             // registered while undoing, this becomes the redo (and the other way round)
             manager.registerUndo(withTarget: self) { me in me.run(inverse, title: title) }
             manager.setActionName(title)
             FileOps.notifyChanged(op.affectedFolders + inverse.affectedFolders)
+        } catch let refused as DiscardRefused {
+            OpLog.write("  REFUSED | \(refused.localizedDescription)")
+            UndoNotice.show(refused.localizedDescription)
         } catch {
+            OpLog.write("  FAILED | \(error.localizedDescription)")
             NSAlert(error: error).runModal()
         }
     }

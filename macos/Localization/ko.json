@@ -1,4 +1,6 @@
 {
+"Not undone: “%@” has items in it now.": "실행 취소 안 됨: 이제 “%@”에 항목이 있습니다.",
+"Show Operations Log": "작업 기록 보기",
 "Undone: %@": "실행 취소됨: %@",
 "Redone: %@": "다시 실행됨: %@",
 "Undone": "실행 취소됨",
