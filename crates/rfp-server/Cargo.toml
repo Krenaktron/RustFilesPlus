@@ -17,6 +17,13 @@ description = "RustFilesPlus Server: reads the MFT of the NTFS disks of this com
 [dependencies]
 rf-core = { path = "../rf-core" }
 rayon = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# the network side: TLS with a certificate of the server's own, pinned by the Mac at pairing (owner's decision 2026-12-17);
+# ring is the crypto of both (no aws-lc: it needs CMake to build on Windows)
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+ring = "0.17"
+rcgen = { version = "0.14", default-features = false, features = ["crypto", "ring"] }
 
 # Windows: the drives, their file system, the shares (the same windows-rs as rustyfiles' Windows app)
 [target.'cfg(windows)'.dependencies]

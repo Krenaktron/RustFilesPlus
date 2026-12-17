@@ -14,6 +14,15 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
   reads raw volumes on Windows too (`\\.\D:`). Tried on the Mac with the real MFT of a 6 TB disk: about 1.9 million files and
   about 230,000 folders (the same as the app and `mft_dump`), index in 0.35 s, a search for ".psd" in 8 ms; it also checks
   (compiles) for Windows. Not tried: on Windows itself.
+- **RustFilesPlus Server, steps 2 and 3.** Step 2, Windows: the NTFS volumes (fixed and USB), the disk shares on them
+  (`NetShareEnum`: share name → folder), and reading a volume's MFT (`\\.\D:`, read only, into sector-aligned memory as
+  rustyfiles' own Windows reader does). Step 3, the network: TLS (rustls with ring) on port 47800, local addresses only, a
+  certificate of the server's own pinned by the client at pairing (`rfp1:<token>:<certificate SHA-256>`) and a token checked in
+  constant time; requests `HELLO`, `VOLUMES`, `SEARCH` (JSON, pages). Only names, sizes and dates leave the server. Commands:
+  `volumes`, `test-volume D:`, `serve` (Windows), `serve-file`, `pairing`, `client` (tests). Tried on the Mac with the 6 TB
+  disk's MFT served over TLS: connected in 3 ms, ".psd" about 11,600 hits received in 17–21 ms, "*" all about 2 million in 0.6 s; a wrong
+  token and a wrong certificate are refused. Not tried: anything on Windows (built there: ring needs the Visual Studio C++
+  Build Tools, the Mac has no Windows C compiler).
 
 ## 1.1.0 (2026-12-15)
 

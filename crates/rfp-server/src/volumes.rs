@@ -4,6 +4,9 @@
 //! which volume each share is, and the Mac turns a hit inside the volume ("/Projects/logo.psd" on D:) into a path under the
 //! share it has mounted. The share's name is never taken to mean a drive letter.
 
+// the types are only made on Windows; on the Mac only the tests use them
+#![cfg_attr(not(windows), allow(dead_code))]
+
 /// A volume formatted NTFS, by its drive letter.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Volume {

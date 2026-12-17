@@ -11,6 +11,7 @@ mod mft;
 mod namequery;
 
 mod index;
+mod net;
 mod volumes;
 
 use std::time::Instant;
@@ -22,6 +23,11 @@ fn usage() -> ! {
     eprintln!("usage: rfp-server test-file <$MFT file> [search words]");
     eprintln!("       rfp-server volumes            (Windows: the NTFS volumes and the shares on them)");
     eprintln!("       rfp-server test-volume D: [search words]   (Windows, as administrator: reads D:'s MFT)");
+    eprintln!("       rfp-server serve              (Windows, as administrator: every NTFS volume, port {})", net::PORT);
+    eprintln!("       rfp-server serve-file <$MFT file> <letter>   (a test server for one MFT file)");
+    eprintln!("       rfp-server pairing            (the code to give RustFilesPlus once)");
+    eprintln!("       rfp-server client <host:port> <pairing code> [search words]   (a test client)");
+    eprintln!("The data folder (certificate, key, token) is {}; RFP_SERVER_DATA changes it.", data_dir().display());
     std::process::exit(2)
 }
 
@@ -33,7 +39,109 @@ fn main() {
         Some("volumes") => list_volumes(),
         #[cfg(windows)]
         Some("test-volume") if args.len() >= 2 => test_volume(&args[1], &args[2..].join(" ")),
+        Some("serve-file") if args.len() == 3 => serve_file(&args[1], &args[2]),
+        #[cfg(windows)]
+        Some("serve") => serve_volumes(),
+        Some("pairing") => println!("{}", identity().pairing_code()),
+        Some("client") if args.len() >= 3 => client(&args[1], &args[2], &args[3..].join(" ")),
         _ => usage(),
+    }
+}
+
+fn data_dir() -> std::path::PathBuf {
+    std::env::var_os("RFP_SERVER_DATA").map(Into::into).unwrap_or_else(net::data_dir)
+}
+
+fn identity() -> net::Identity {
+    net::Identity::load_or_make(&data_dir()).unwrap_or_else(|e| {
+        eprintln!("{}: {e}", data_dir().display());
+        std::process::exit(1)
+    })
+}
+
+fn run(state: std::sync::Arc<net::State>) -> ! {
+    let id = identity();
+    if let Err(e) = net::serve(&id, state, net::PORT) {
+        eprintln!("rfp-server: {e}");
+        std::process::exit(1)
+    }
+    std::process::exit(0)
+}
+
+/// A test server: one `$MFT` file served as the volume `letter`, shared as "TEST".
+fn serve_file(path: &str, letter: &str) {
+    let ix = VolumeIndex::from_mft_file(path).unwrap_or_else(|e| {
+        eprintln!("{path}: {e}");
+        std::process::exit(1)
+    });
+    let served = net::Served { letter: letter.to_string(), label: "test".into(), serial: 0, index: Some(ix), state: "ready".into() };
+    let share = net::ShareInfo { name: "TEST".into(), letter: letter.to_string(), inside: String::new() };
+    run(std::sync::Arc::new(net::State { volumes: std::sync::RwLock::new(vec![served]), shares: std::sync::RwLock::new(vec![share]) }))
+}
+
+/// Every NTFS volume of this computer, each read in the background (searchable as soon as it is read), and its shares.
+#[cfg(windows)]
+fn serve_volumes() {
+    let vols = volumes::ntfs_volumes();
+    let shares = volumes::shares()
+        .iter()
+        .filter_map(|s| s.place().map(|(letter, inside)| net::ShareInfo { name: s.name.clone(), letter, inside }))
+        .collect();
+    let served = vols
+        .iter()
+        .map(|v| net::Served { letter: v.letter.clone(), label: v.label.clone(), serial: v.serial, index: None, state: "reading".into() })
+        .collect();
+    let state = std::sync::Arc::new(net::State { volumes: std::sync::RwLock::new(served), shares: std::sync::RwLock::new(shares) });
+    for (i, v) in vols.into_iter().enumerate() {
+        let state = state.clone();
+        std::thread::spawn(move || {
+            let t = Instant::now();
+            let read = volumes::read_volume(&v.letter);
+            let mut all = state.volumes.write().unwrap_or_else(|e| e.into_inner());
+            match read {
+                Ok(ix) => {
+                    eprintln!("rfp-server: {} read: {} files, {} folders, {:.1} s", v.letter, ix.files, ix.folders, t.elapsed().as_secs_f64());
+                    all[i].index = Some(ix);
+                    all[i].state = "ready".into();
+                }
+                Err(e) => {
+                    eprintln!("rfp-server: {}: {e}", v.letter);
+                    all[i].state = e.to_string();
+                }
+            }
+        });
+    }
+    run(state)
+}
+
+/// A test client: the server's volumes and shares, then a search.
+fn client(addr: &str, pairing: &str, words: &str) {
+    let t = Instant::now();
+    let mut c = net::Client::connect(addr, pairing).unwrap_or_else(|e| {
+        eprintln!("{addr}: {e}");
+        std::process::exit(1)
+    });
+    println!("connected in {:.0} ms", t.elapsed().as_secs_f64() * 1000.0);
+    match c.volumes() {
+        Ok(l) => {
+            for v in &l.volumes {
+                println!("{} \"{}\" {} files, {} folders, {}", v.letter, v.label, v.files, v.folders, v.state);
+            }
+            for s in &l.shares {
+                println!("  share {} -> {}{}", s.name, s.letter, s.inside);
+            }
+        }
+        Err(e) => eprintln!("volumes: {e}"),
+    }
+    if words.trim().is_empty() {
+        return;
+    }
+    let t = Instant::now();
+    match c.search(&net::SearchAsk { q: words.to_string(), hidden: false, offset: 0, limit: 0 }) {
+        Ok((total, hits)) => {
+            println!("search \"{words}\": {total} hits, {} received, {:.0} ms", hits.len(), t.elapsed().as_secs_f64() * 1000.0)
+        }
+        Err(e) => eprintln!("search: {e}"),
     }
 }
 
