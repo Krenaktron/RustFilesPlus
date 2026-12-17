@@ -532,20 +532,42 @@ pub struct StreamHead {
     pub total: u64,
 }
 
+/// Krenaktron fork: reads `buf` whole at `pos` of a raw device: on the Mac a `/dev/rdisk…` (the reading service), on Windows a
+/// volume such as `\\.\D:` (`rfp-server`, the network search). Both read whole sectors at sector offsets.
+fn read_exact_at(dev: &std::fs::File, buf: &mut [u8], pos: u64) -> std::io::Result<()> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::FileExt;
+        dev.read_exact_at(buf, pos)
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::FileExt;
+        let mut done = 0;
+        while done < buf.len() {
+            let n = dev.seek_read(&mut buf[done..], pos + done as u64)?;
+            if n == 0 {
+                return Err(std::io::Error::new(std::io::ErrorKind::UnexpectedEof, "the volume ended early"));
+            }
+            done += n;
+        }
+        Ok(())
+    }
+}
+
 /// The MFT's records of the NTFS volume on `dev` (a raw device opened for reading), as they are on the disk, written to `out`:
 /// first the [`StreamHead`] line ("OK sector record total"), then the bytes. A sparse piece is written as zeros, so a record's place
 /// in the stream stays its number. Used by the reading service; nothing is written to the disk.
 pub fn stream_mft(dev: &std::fs::File, out: &mut impl std::io::Write, cancel: &std::sync::atomic::AtomicBool) -> std::io::Result<StreamHead> {
     use std::io::{Error, ErrorKind};
-    use std::os::unix::fs::FileExt;
     // a raw device reads whole sectors at sector offsets; 4096 suits every sector size
     let mut boot = vec![0u8; 4096];
-    dev.read_exact_at(&mut boot, 0)?;
+    read_exact_at(dev, &mut boot, 0)?;
     let b = Boot::parse(&boot).ok_or_else(|| Error::new(ErrorKind::InvalidData, "not an NTFS volume"))?;
     let rs = b.record_size as usize;
     let first_len = rs.div_ceil(4096) * 4096;
     let mut first = vec![0u8; first_len];
-    dev.read_exact_at(&mut first, b.mft_lcn * b.bytes_per_cluster as u64)?;
+    read_exact_at(dev, &mut first, b.mft_lcn * b.bytes_per_cluster as u64)?;
     let mut rec0 = first[..rs].to_vec();
     if !fixup(&mut rec0, b.bytes_per_sector as usize) {
         return Err(Error::new(ErrorKind::InvalidData, "the MFT's first record is damaged"));
@@ -571,7 +593,7 @@ pub fn stream_mft(dev: &std::fs::File, out: &mut impl std::io::Write, cancel: &s
             let whole = len.div_ceil(4096) * 4096;
             match at {
                 Some(pos) => {
-                    dev.read_exact_at(&mut buf[..whole], pos)?;
+                    read_exact_at(dev, &mut buf[..whole], pos)?;
                     at = Some(pos + len as u64);
                 }
                 None => buf[..len].fill(0),
@@ -601,19 +623,18 @@ pub fn stream_mft(dev: &std::fs::File, out: &mut impl std::io::Write, cancel: &s
 /// cache from answering. Nothing is written, and nothing read leaves the service.
 pub fn touch_mft(dev: &std::fs::File, pick: u64) -> std::io::Result<()> {
     use std::io::{Error, ErrorKind};
-    use std::os::unix::fs::FileExt;
     let mut boot = vec![0u8; 4096];
-    dev.read_exact_at(&mut boot, 0)?;
+    read_exact_at(dev, &mut boot, 0)?;
     let b = Boot::parse(&boot).ok_or_else(|| Error::new(ErrorKind::InvalidData, "not an NTFS volume"))?;
     let rs = b.record_size as usize;
     let mut first = vec![0u8; rs.div_ceil(4096) * 4096];
     let start = b.mft_lcn * b.bytes_per_cluster as u64;
-    dev.read_exact_at(&mut first, start)?;
+    read_exact_at(dev, &mut first, start)?;
     let mut rec0 = first[..rs].to_vec();
     let pieces = if fixup(&mut rec0, b.bytes_per_sector as usize) { data_runs(&rec0).unwrap_or_default() } else { Vec::new() };
     let at = touch_place(&pieces, b.bytes_per_cluster as u64, pick).unwrap_or(start);
     let mut block = vec![0u8; 4096];
-    dev.read_exact_at(&mut block, at)?;
+    read_exact_at(dev, &mut block, at)?;
     Ok(())
 }
 
