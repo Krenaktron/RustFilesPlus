@@ -18,6 +18,10 @@ description = "RustFilesPlus Server: reads the MFT of the NTFS disks of this com
 rf-core = { path = "../rf-core" }
 rayon = "1"
 
+# Windows: the drives, their file system, the shares (the same windows-rs as rustyfiles' Windows app)
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_NetworkManagement_NetManagement"] }
+
 [profile.release]
 lto = "thin"
 codegen-units = 4

@@ -542,16 +542,39 @@ fn read_exact_at(dev: &std::fs::File, buf: &mut [u8], pos: u64) -> std::io::Resu
     }
     #[cfg(windows)]
     {
+        // a volume is read into memory aligned to its sectors, as rustyfiles' own Windows reader does (rf-win mft.rs
+        // `Aligned`): read into an aligned block, then copied
         use std::os::windows::fs::FileExt;
-        let mut done = 0;
-        while done < buf.len() {
-            let n = dev.seek_read(&mut buf[done..], pos + done as u64)?;
-            if n == 0 {
-                return Err(std::io::Error::new(std::io::ErrorKind::UnexpectedEof, "the volume ended early"));
-            }
-            done += n;
+        let layout = std::alloc::Layout::from_size_align(buf.len().max(4096), 4096)
+            .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidInput, e.to_string()))?;
+        // SAFETY: the layout's size is not zero; the block is freed below on every path
+        let block = unsafe { std::alloc::alloc(layout) };
+        if block.is_null() {
+            return Err(std::io::Error::new(std::io::ErrorKind::OutOfMemory, "no memory for a volume read"));
         }
-        Ok(())
+        // SAFETY: `block` holds `layout.size()` bytes, at least `buf.len()`
+        let aligned = unsafe { std::slice::from_raw_parts_mut(block, buf.len()) };
+        let mut done = 0;
+        let mut result = Ok(());
+        while done < buf.len() {
+            match dev.seek_read(&mut aligned[done..], pos + done as u64) {
+                Ok(0) => {
+                    result = Err(std::io::Error::new(std::io::ErrorKind::UnexpectedEof, "the volume ended early"));
+                    break;
+                }
+                Ok(n) => done += n,
+                Err(e) => {
+                    result = Err(e);
+                    break;
+                }
+            }
+        }
+        if result.is_ok() {
+            buf.copy_from_slice(aligned);
+        }
+        // SAFETY: allocated above with the same layout
+        unsafe { std::alloc::dealloc(block, layout) };
+        result
     }
 }
 
