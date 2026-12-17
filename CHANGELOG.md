@@ -6,7 +6,14 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 
 ## Unreleased
 
-(nothing yet)
+### Added
+- **RustFilesPlus Server, step 1** (`crates/rfp-server`, not in the app yet): the start of the network search. It will run on
+  the computer the disks are plugged into (Windows first) and answer RustFilesPlus' instant search over the local network,
+  because a network share gives files, never the raw disk, so the MFT can only be read where the disk is. This step is the
+  index and the search, sharing the Mac app's own MFT reader and search words (the same source files). The MFT reader now
+  reads raw volumes on Windows too (`\\.\D:`). Tried on the Mac with the real MFT of a 6 TB disk: about 1.9 million files and
+  about 230,000 folders (the same as the app and `mft_dump`), index in 0.35 s, a search for ".psd" in 8 ms; it also checks
+  (compiles) for Windows. Not tried: on Windows itself.
 
 ## 1.1.0 (2026-12-15)
 

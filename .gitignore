@@ -9,6 +9,7 @@
 /macos/Sources/RustyFiles/Generated/
 /macos/Sources/rf_macFFI/include/
 /crates/rf-mac/target/
+/crates/rfp-server/target/
 /.agent-screenshots/
 
 # macOS Finder

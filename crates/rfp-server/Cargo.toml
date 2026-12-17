@@ -1,0 +1,23 @@
+# Krenaktron fork: RustFilesPlus Server. Runs on the computer the disks are plugged into (Windows first) and answers the
+# instant search of RustFilesPlus over the local network: it reads each NTFS volume's MFT there, where the disk is, because a
+# network share (SMB) gives files, never the raw disk. The plan: docs/LINUX-WINDOWS.md.
+#
+# A workspace of its own, like crates/rf-mac: the Windows workspace at the repository root leaves it out. The MFT reader and
+# the search words are the same source files as the Mac app's (crates/rf-mac/src/mft.rs and namequery.rs), not copies.
+[workspace]
+
+[package]
+name = "rfp-server"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "RustFilesPlus Server: reads the MFT of the NTFS disks of this computer and answers searches over the local network"
+
+[dependencies]
+rf-core = { path = "../rf-core" }
+rayon = "1"
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
