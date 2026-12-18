@@ -1,4 +1,6 @@
 {
+"Search box always open": "Pole hledání stále otevřené",
+"Beside the address. ⚡ and the magnifier choose what it searches: every NTFS disk, or this folder and its subfolders. Off: it opens with them.": "Vedle adresy. ⚡ a lupa volí, co prohledává: všechny disky NTFS, nebo tuto složku a její podsložky. Vypnuto: otevře se jimi.",
 "This Mac": "Tento Mac",
 "No NTFS disk connected": "Žádný disk NTFS není připojen",
 "Network": "Síť",

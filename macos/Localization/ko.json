@@ -1,4 +1,6 @@
 {
+"Search box always open": "검색 상자 항상 열기",
+"Beside the address. ⚡ and the magnifier choose what it searches: every NTFS disk, or this folder and its subfolders. Off: it opens with them.": "주소 옆에 있습니다. ⚡와 돋보기로 검색 대상을 고릅니다: 모든 NTFS 디스크, 또는 이 폴더와 하위 폴더. 끄면: 그 버튼으로 엽니다.",
 "This Mac": "이 Mac",
 "No NTFS disk connected": "연결된 NTFS 디스크 없음",
 "Network": "네트워크",

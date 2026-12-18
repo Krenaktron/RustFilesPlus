@@ -180,6 +180,9 @@ final class IconButton: HoverView {
     private let fixedSize: NSSize
     /// The glass under the button while the pointer is on it (in place of the hover fill).
     private var lens: LensView?
+    /// Krenaktron fork: a round button (the search box's ⚡, magnifier and own buttons, in a pill).
+    var round = false { didSet { needsDisplay = true } }
+    private var corner: CGFloat { round ? min(bounds.width, bounds.height) / 2 : Metrics.radiusSmall }
 
     init(icon: String, size: NSSize, iconSize: CGFloat = 16, tooltip: String? = nil, action: ((IconButton) -> Void)? = nil) {
         self.icon = icon
@@ -215,7 +218,7 @@ final class IconButton: HoverView {
             return
         }
         if lens == nil {
-            let l = LensView(cornerRadius: Metrics.radiusSmall)
+            let l = LensView(cornerRadius: corner)
             superview.addSubview(l, positioned: .below, relativeTo: self)
             lens = l
         }
@@ -236,11 +239,11 @@ final class IconButton: HoverView {
         let box = bounds
         if isEnabled {
             if pressed || isOpen {
-                Draw.roundedRect(box, radius: Metrics.radiusSmall, fill: p.pressed)
+                Draw.roundedRect(box, radius: corner, fill: p.pressed)
             } else if isOn {
-                Draw.roundedRect(box, radius: Metrics.radiusSmall, fill: p.selection)
+                Draw.roundedRect(box, radius: corner, fill: p.selection)
             } else if hovered && !quiet && !AppSettings.isGlass {
-                Draw.roundedRect(box, radius: Metrics.radiusSmall, fill: p.hover)
+                Draw.roundedRect(box, radius: corner, fill: p.hover)
             }
             // on glass, hover is the lens under the button (`updateLens`)
         }

@@ -1,4 +1,6 @@
 {
+"Search box always open": "საძიებო ველი ყოველთვის ღიაა",
+"Beside the address. ⚡ and the magnifier choose what it searches: every NTFS disk, or this folder and its subfolders. Off: it opens with them.": "მისამართის გვერდით. ⚡ და გამადიდებელი ირჩევენ, სად მოიძებნოს: ყველა NTFS დისკზე, ან ამ საქაღალდესა და მის ქვესაქაღალდეებში. გამორთული: იხსნება მათით.",
 "This Mac": "ეს Mac",
 "No NTFS disk connected": "NTFS დისკი არ არის მიერთებული",
 "Network": "ქსელი",

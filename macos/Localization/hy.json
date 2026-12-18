@@ -1,4 +1,6 @@
 {
+"Search box always open": "Որոնման դաշտը միշտ բաց է",
+"Beside the address. ⚡ and the magnifier choose what it searches: every NTFS disk, or this folder and its subfolders. Off: it opens with them.": "Հասցեի կողքին։ ⚡-ն ու խոշորացույցը ընտրում են, թե որտեղ որոնել՝ բոլոր NTFS սկավառակներում, թե այս թղթապանակում և դրա ենթաթղթապանակներում։ Անջատված՝ բացվում է դրանցով։",
 "This Mac": "Այս Mac-ը",
 "No NTFS disk connected": "Միացված NTFS սկավառակ չկա",
 "Network": "Ցանց",

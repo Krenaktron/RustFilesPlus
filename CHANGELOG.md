@@ -7,6 +7,15 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 ## Unreleased
 
 ### Added
+- **The address and the search are two boxes** (owner's design, 2026-12-18). The address box at the left takes the width
+  left over and always shows the breadcrumb, so a result's full path stays in view (a path typed has a field of its own in it);
+  the search box at the right is about 35 characters wide. ⚡ (instant search of the NTFS disks) and the magnifier (this folder
+  and its subfolders) sit inside the search box, at its left, and choose what it searches. Each box is a pill with a pill
+  inside, as high as it, where the text is written (the tone the box had); its buttons sit in the rest, a step towards the text
+  colour; every button is round, the Search button a pill, all at the same gap from the edge. The hint in the box is half the
+  text's size and faint. The search box keeps all it did: ×, recent searches (their list now opens under it), disks, Search,
+  Enter, Esc, ↑↓, the filter of ⌘F and of typing in a folder. New setting, Settings › Instant search › **Search box always
+  open**, on by default (the owner's choice): off, the box shows only while a search is typed. Seen and approved by the owner.
 - **Each tab keeps its own layout, and each folder remembers its own, as in Finder** (owner's decision, 2026-12-18). Layout ›
   Same layout and sort in every folder is now off by default (rustyfiles had it on: changing to Columns in one tab changed
   every tab). A folder without a layout of its own opens in the tab's; the tab remembers the layout it shows (the folder's,

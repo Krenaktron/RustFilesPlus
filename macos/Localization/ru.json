@@ -1,4 +1,6 @@
 {
+"Search box always open": "Поле поиска всегда открыто",
+"Beside the address. ⚡ and the magnifier choose what it searches: every NTFS disk, or this folder and its subfolders. Off: it opens with them.": "Рядом с адресом. ⚡ и лупа выбирают, где искать: на всех дисках NTFS или в этой папке и её подпапках. Выключено: открывается ими.",
 "This Mac": "Этот Mac",
 "No NTFS disk connected": "Нет подключённых дисков NTFS",
 "Network": "Сеть",

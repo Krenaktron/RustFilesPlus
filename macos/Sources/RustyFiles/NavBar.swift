@@ -194,8 +194,16 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
     // Krenaktron fork: `instant` is the instant search of NTFS disks (NtfsDisks.swift)
     enum Mode { case breadcrumb, path, filter, instant }
 
+    // Krenaktron fork (owner's decision, 2026-12-18): two boxes in the same style. The address at the left takes the
+    // width that is left (the breadcrumb; a path typed has a field of its own there), so the full address of a result
+    // stays in view; the search box at the right is about 35 characters wide. ⚡ (instant search of NTFS disks) and the
+    // magnifier (this folder and its subfolders) sit between them, outside the address: they open the search box and
+    // choose what it searches. Settings › Instant search › Search box always open (on by default) keeps the box shown.
     let breadcrumb = BreadcrumbView()
+    /// The search box's field.
     let field = NSTextField()
+    /// Krenaktron fork: Go to a path, typed in the address box.
+    let pathField = NSTextField()
     let commandButton = IconButton(icon: "square-chevron-right", size: NSSize(width: 28, height: 28), iconSize: 15, tooltip: String(localized: "Go to a path"))
     let searchButton = IconButton(icon: "search", size: NSSize(width: 28, height: 28), iconSize: 15, tooltip: String(localized: "Filter this folder"))
     /// Krenaktron fork: the instant search of every NTFS disk, from their MFT.
@@ -210,9 +218,14 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
     private let suggestions = SuggestionList()
     /// The text Enter last searched (search as you type off): Enter again on it goes to the results.
     private var submitted: String?
-    private let divider = Divider()
+    /// Krenaktron fork: the search box's place (the recent searches open under it).
+    private let searchArea = FlippedView()
+    private var addressRect = NSRect.zero
+    private var searchRect = NSRect.zero
 
     private(set) var mode: Mode = .breadcrumb
+    /// Krenaktron fork: what the search box searches when it is not being typed in (the ⚡ or the magnifier chosen last).
+    private(set) var searchKind: Mode = AppSettings.searchBoxKind
     var currentPath = ""
     var onSubmitPath: ((String) -> Void)?
     var onFilter: ((String) -> Void)?
@@ -225,17 +238,25 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
     /// Krenaktron fork: the instant search's box text (what it searches, or why it cannot yet).
     var instantHint: (() -> String)?
 
+    /// The search box is shown: always (the setting), or while a search is being typed.
+    private var searchOpen: Bool { AppSettings.searchBoxAlwaysOpen || mode == .instant || mode == .filter }
+    private var searching: Bool { mode == .instant || mode == .filter }
+    /// What the search box does now: the search being typed, else the kind chosen last.
+    private var boxKind: Mode { searching ? mode : searchKind }
+
     override init(frame: NSRect) {
         super.init(frame: frame)
         wantsLayer = true
-        field.isBordered = false
-        field.drawsBackground = false
-        field.focusRingType = .none
-        field.font = Metrics.textSm
-        field.delegate = self
-        field.isHidden = true
-        field.cell?.isScrollable = true
-        field.cell?.wraps = false
+        for f in [field, pathField] {
+            f.isBordered = false
+            f.drawsBackground = false
+            f.focusRingType = .none
+            f.font = Metrics.textSm
+            f.delegate = self
+            f.cell?.isScrollable = true
+            f.cell?.wraps = false
+        }
+        pathField.isHidden = true
         commandButton.tint = { $0.textSecondary }
         searchButton.tint = { $0.textSecondary }
         instantButton.tint = { $0.textSecondary }
@@ -253,6 +274,8 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
             b.tint = { $0.textSecondary }
             b.isHidden = true
         }
+        // round, as the boxes are pills
+        for b in [commandButton, searchButton, instantButton, clearButton, recentButton, disksButton] { b.round = true }
         clearButton.action = { [weak self] _ in self?.clearText() }
         recentButton.action = { [weak self] b in self?.showRecentMenu(from: b) }
         disksButton.action = { b in InstantDisksFlyout.show(from: b) }
@@ -263,7 +286,19 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
             RecentSearches.remove(q)
             self?.updateSuggestions()
         }
-        [breadcrumb, field, divider, commandButton, searchButton, instantButton, clearButton, recentButton, disksButton, goButton].forEach(addSubview)
+        [searchArea, breadcrumb, pathField, field, commandButton, searchButton, instantButton, clearButton, recentButton, disksButton, goButton]
+            .forEach(addSubview)
+        NotificationCenter.default.addObserver(forName: .rfSettingsChanged, object: nil, queue: .main) { [weak self] note in
+            let key = AppSettings.changedKey(note)
+            MainActor.assumeIsolated {
+                guard let self, ["searchBoxAlwaysOpen", "instantLive", "import"].contains(key) else { return }
+                self.showIdleBox()
+                self.updateFieldButtons()
+                self.needsDisplay = true
+            }
+        }
+        showIdleBox()
+        updateFieldButtons()
     }
 
     @available(*, unavailable)
@@ -271,38 +306,71 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
 
     override var mouseDownCanMoveWindow: Bool { false }
 
+    /// The gap between a box's edge and what is inside it, the same on every side.
+    private let inset: CGFloat = 4
+    /// Where the text is written in each box: a pill inside the box, as high as it, between its buttons.
+    private var addressTextRect = NSRect.zero
+    private var searchTextRect = NSRect.zero
+
+    /// About 35 characters of text, and the box's own buttons.
+    private var searchBoxWidth: CGFloat {
+        let b = bounds.height - 2 * inset
+        return Draw.textWidth(String(repeating: "n", count: 35), font: Metrics.textSm) + 24
+            + 2 * b + 2 * inset + goButton.intrinsicContentSize.width + 3 * b + 3 * inset
+    }
+
     override func layout() {
         super.layout()
         let h = bounds.height
-        // pl_2 … gap_1 · divider (mx_1) · 28 · 28 · pr_1
-        var right = bounds.width - 4
-        searchButton.frame = NSRect(x: right - 28, y: (h - 28) / 2, width: 28, height: 28)
-        right -= 28
-        instantButton.frame = NSRect(x: right - 28, y: (h - 28) / 2, width: 28, height: 28)
-        right -= 28
-        commandButton.frame = NSRect(x: right - 28, y: (h - 28) / 2, width: 28, height: 28)
-        right -= 28 + 4
-        divider.frame = NSRect(x: right - 1, y: (h - 18) / 2, width: 1, height: 18)
-        right -= 1 + 4 + 4
-        let content = NSRect(x: 8, y: 0, width: max(right - 8, 0), height: h)
-        breadcrumb.frame = content
-        // the box's own buttons, right to left, at the end of the text
-        var fieldRight = content.maxX
-        if !goButton.isHidden {
-            let w = goButton.intrinsicContentSize.width
-            goButton.frame = NSRect(x: fieldRight - w, y: (h - 22) / 2, width: w, height: 22)
-            fieldRight -= w + 4
-        }
-        for b in [disksButton, recentButton, clearButton] where !b.isHidden {
-            b.frame = NSRect(x: fieldRight - 24, y: (h - 24) / 2, width: 24, height: 24)
-            fieldRight -= 24
-        }
+        // every button is round, as high as the box less the same gap above and below
+        let b = h - 2 * inset
         let fh: CGFloat = 20
-        field.frame = NSRect(x: content.minX + 4, y: (h - fh) / 2, width: max(fieldRight - content.minX - 8, 0), height: fh)
+        func at(_ x: CGFloat) -> NSRect { NSRect(x: x, y: inset, width: b, height: b) }
+        // the search box at the right (never more than 45% of the row: a narrow window keeps room for the address);
+        // with it closed, ⚡ and the magnifier stay at the end of the row, round, to open it
+        var right = bounds.width
+        if searchOpen {
+            let w = min(searchBoxWidth, bounds.width * 0.45)
+            searchRect = NSRect(x: right - w, y: 0, width: w, height: h)
+            right -= w + 8
+            // left: ⚡ and the magnifier, inside the box
+            instantButton.frame = at(searchRect.minX + inset)
+            searchButton.frame = at(searchRect.minX + inset + b)
+            let textLeft = searchButton.frame.maxX + inset
+            // right: Search (a pill), the disks, the recent searches, ×
+            var x = searchRect.maxX - inset
+            if !goButton.isHidden {
+                let w = goButton.intrinsicContentSize.width
+                goButton.frame = NSRect(x: x - w, y: inset, width: w, height: b)
+                x -= w
+            }
+            for button in [disksButton, recentButton, clearButton] where !button.isHidden {
+                button.frame = at(x - b)
+                x -= b
+            }
+            searchTextRect = NSRect(x: textLeft, y: 0, width: max(x - inset - textLeft, 0), height: h)
+        } else {
+            searchRect = .zero
+            searchTextRect = .zero
+            searchButton.frame = at(right - b)
+            instantButton.frame = at(right - 2 * b)
+            right -= 2 * b + 8
+        }
+        searchArea.frame = searchRect
+        field.frame = NSRect(x: searchTextRect.minX + 12, y: (h - fh) / 2, width: max(searchTextRect.width - 24, 0), height: fh)
+        // the address box: the rest; Go to a path at its end, round
+        addressRect = NSRect(x: 0, y: 0, width: max(right, 0), height: h)
+        commandButton.frame = at(addressRect.maxX - inset - b)
+        addressTextRect = NSRect(x: 0, y: 0, width: max(commandButton.frame.minX - inset, 0), height: h)
+        let content = NSRect(x: 10, y: 0, width: max(addressTextRect.width - 16, 0), height: h)
+        breadcrumb.frame = content
+        pathField.frame = NSRect(x: content.minX + 2, y: (h - fh) / 2, width: max(content.width - 4, 0), height: fh)
     }
 
     /// Krenaktron fork: Enter in a search box, or its Search button.
     private func submitSearch(fromButton: Bool) {
+        // the box shown but not being typed in: its Search button searches what it holds
+        if !searching { begin(searchKind, keepText: true) }
         if mode == .instant {
             // a recent search highlighted in the list under the box is taken
             if !fromButton, let q = suggestions.highlighted {
@@ -335,17 +403,44 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
         }
     }
 
-    /// Krenaktron fork: which of the box's own buttons show (× only with text in the box).
+    /// Krenaktron fork: what the search box shows and which of its buttons (× only with text in the box).
     private func updateFieldButtons() {
-        let searching = mode == .instant || mode == .filter
-        clearButton.isHidden = !searching || field.stringValue.isEmpty
-        recentButton.isHidden = mode != .instant
-        disksButton.isHidden = mode != .instant
-        goButton.isHidden = !searching
+        let open = searchOpen
+        let instant = boxKind == .instant
+        field.isHidden = !open
+        searchArea.isHidden = !open
+        clearButton.isHidden = !open || field.stringValue.isEmpty
+        recentButton.isHidden = !open || !instant
+        disksButton.isHidden = !open || !instant
+        goButton.isHidden = !open
+        // the kind of the box shown is lit; with the box closed, none
+        instantButton.isOn = open && instant
+        searchButton.isOn = open && boxKind == .filter
+        commandButton.isOn = mode == .path
         needsLayout = true
+        needsDisplay = true
+    }
+
+    /// The search box while nobody types in it: the instant search shown in the tab, or empty for the filter.
+    private func showIdleBox() {
+        guard !searching else { return }
+        if searchKind == .instant {
+            setHint(instantHint?())
+            field.stringValue = instantQuery
+        } else {
+            setHint(filterPlaceholder)
+            field.stringValue = ""
+        }
+    }
+
+    private var filterPlaceholder: String {
+        AppSettings.instantLive
+            ? String(localized: "Filter by name · Enter searches subfolders")
+            : String(localized: "Name · Enter or Search looks in this folder and its subfolders")
     }
 
     private func clearText() {
+        if !searching { begin(searchKind, keepText: true) }
         field.stringValue = ""
         submitted = nil
         suggestions.hide()
@@ -384,24 +479,64 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
         menu.popUp(positioning: nil, at: NSPoint(x: 0, y: b.bounds.height + 4), in: b)
     }
 
-    /// The recent searches holding the typed text, under the box (only while typing in it).
+    /// The recent searches holding the typed text, under the search box (only while typing in it).
     private func updateSuggestions() {
         let t = field.stringValue
         guard mode == .instant, !t.trimmingCharacters(in: .whitespaces).isEmpty, window?.firstResponder === field.currentEditor() else {
             return suggestions.hide()
         }
-        suggestions.show(RecentSearches.matching(t), under: self)
+        suggestions.show(RecentSearches.matching(t), under: searchArea)
     }
 
     override func draw(_ dirtyRect: NSRect) {
         let p = Palette.of(self)
-        let r = bounds.insetBy(dx: 0.5, dy: 0.5)
-        let path = NSBezierPath(roundedRect: r, xRadius: r.height / 2, yRadius: r.height / 2)
-        p.contentBg.setFill()
-        path.fill()
-        (mode == .breadcrumb ? p.border : p.accent).setStroke()
-        path.lineWidth = 1
-        path.stroke()
+        // the two boxes in the same style: the one being typed in has the accent's edge
+        func box(_ rect: NSRect, active: Bool) {
+            guard rect.width > 0 else { return }
+            let r = rect.insetBy(dx: 0.5, dy: 0.5)
+            let path = NSBezierPath(roundedRect: r, xRadius: r.height / 2, yRadius: r.height / 2)
+            p.contentBg.setFill()
+            path.fill()
+            (active ? p.accent : p.border).setStroke()
+            path.lineWidth = 1
+            path.stroke()
+        }
+        box(addressRect, active: mode == .path)
+        box(searchRect, active: searching)
+        // where the text is written: a pill inside each box, as high as it, in the tone the boxes had; the rest of the box
+        // (its buttons) a step towards the text colour, lighter on dark, darker on light
+        func inner(_ outer: NSRect, _ rect: NSRect, active: Bool) {
+            guard outer.width > 0, rect.width > 0 else { return }
+            let o = outer.insetBy(dx: 0.5, dy: 0.5)
+            let outerPath = NSBezierPath(roundedRect: o, xRadius: o.height / 2, yRadius: o.height / 2)
+            NSGraphicsContext.saveGraphicsState()
+            outerPath.addClip()
+            (p.contentBg.blended(withFraction: 0.07, of: p.text) ?? p.contentBg).setFill()
+            outerPath.fill()
+            let r = rect.insetBy(dx: 0.5, dy: 0.5)
+            let textPath = NSBezierPath(roundedRect: r, xRadius: r.height / 2, yRadius: r.height / 2)
+            p.contentBg.setFill()
+            textPath.fill()
+            NSGraphicsContext.restoreGraphicsState()
+            (active ? p.accent : p.border).setStroke()
+            outerPath.lineWidth = 1
+            outerPath.stroke()
+        }
+        inner(addressRect, addressTextRect, active: mode == .path)
+        inner(searchRect, searchTextRect, active: searching)
+    }
+
+    /// Krenaktron fork: the hint in the search box, half the text's size and faint (owner's choice), in the middle.
+    private func setHint(_ text: String?) {
+        guard let text else { return field.placeholderAttributedString = nil }
+        let big = Metrics.textSm
+        let small = NSFont(descriptor: big.fontDescriptor, size: big.pointSize * 0.5) ?? big
+        let drop = ((big.ascender - big.descender) - (small.ascender - small.descender)) / 2
+        field.placeholderAttributedString = NSAttributedString(string: text, attributes: [
+            .font: small,
+            .foregroundColor: Palette.of(self).textTertiary,
+            .baselineOffset: -drop,
+        ])
     }
 
     override func viewDidChangeEffectiveAppearance() {
@@ -409,31 +544,39 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
         needsDisplay = true
     }
 
-    func begin(_ m: Mode) {
+    func begin(_ m: Mode) { begin(m, keepText: false) }
+
+    /// `keepText`: the box was shown already (always open) and is being typed into: what it holds stays.
+    private func begin(_ m: Mode, keepText: Bool) {
+        // one thing at a time, as before: a path typed ends a search (a filter is cleared), a search ends a path
+        if m == .path, searching { end() }
+        if m != .path, mode == .path { endPath() }
         mode = m
-        breadcrumb.isHidden = true
-        field.isHidden = false
-        searchButton.isOn = m == .filter
-        commandButton.isOn = m == .path
-        instantButton.isOn = m == .instant
         submitted = nil
         defer { updateFieldButtons() }
         if m == .path {
-            field.placeholderString = nil
-            field.stringValue = currentPath
-        } else if m == .instant {
-            // the box says what the instant search covers; a search already shown keeps its text
-            field.placeholderString = instantHint?()
-            field.stringValue = instantQuery
-        } else {
-            field.placeholderString = AppSettings.instantLive
-                ? String(localized: "Filter by name · Enter searches subfolders")
-                : String(localized: "Name · Enter or Search looks in this folder and its subfolders")
-            field.stringValue = ""
+            breadcrumb.isHidden = true
+            pathField.isHidden = false
+            pathField.stringValue = currentPath
+            window?.makeFirstResponder(pathField)
+            pathField.currentEditor()?.selectAll(nil)
+            return
         }
-        window?.makeFirstResponder(field)
-        field.currentEditor()?.selectAll(nil)
-        needsDisplay = true
+        searchKind = m
+        AppSettings.searchBoxKind = m
+        if m == .instant {
+            // the box says what the instant search covers; a search already shown keeps its text
+            setHint(instantHint?())
+            if !keepText { field.stringValue = instantQuery }
+        } else {
+            setHint(filterPlaceholder)
+            if !keepText { field.stringValue = "" }
+        }
+        needsLayout = true
+        layoutSubtreeIfNeeded()
+        if window?.firstResponder !== field.currentEditor() { window?.makeFirstResponder(field) }
+        if !keepText { field.currentEditor()?.selectAll(nil) }
+        if keepText, m == .filter, !field.stringValue.isEmpty { onFilter?(field.stringValue) }
     }
 
     /// The filter box opened with `text` already typed (Settings › Typing in a folder filters it).
@@ -442,33 +585,48 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
         field.stringValue += text
         field.currentEditor()?.selectedRange = NSRange(location: (field.stringValue as NSString).length, length: 0)
         onFilter?(field.stringValue)
+        updateFieldButtons()
     }
 
-    /// Back to the breadcrumb (a filter is cleared).
+    /// The address box back to the breadcrumb.
+    private func endPath() {
+        pathField.isHidden = true
+        breadcrumb.isHidden = false
+        if mode == .path { mode = .breadcrumb }
+    }
+
+    /// Back to the breadcrumb (a filter is cleared); the search box stays shown when it is always open.
     func end() {
         if mode == .filter { onFilter?("") }
         // Krenaktron fork: a search left is kept among the recent ones
         if mode == .instant { RecentSearches.add(field.stringValue) }
         suggestions.hide()
         defer { updateFieldButtons() }
+        let typing = window?.firstResponder === field.currentEditor() || window?.firstResponder === pathField.currentEditor()
         mode = .breadcrumb
-        field.isHidden = true
-        breadcrumb.isHidden = false
-        searchButton.isOn = false
-        commandButton.isOn = false
-        instantButton.isOn = false
-        needsDisplay = true
+        endPath()
+        showIdleBox()
+        // the keyboard leaves the box (Esc, a tab changed): the list takes it back
+        if typing { window?.makeFirstResponder(nil) }
     }
 
     /// Krenaktron fork: the text of the instant search shown in the tab (the box opens with it).
-    var instantQuery = ""
+    var instantQuery = "" {
+        didSet { if !searching, searchKind == .instant, oldValue != instantQuery { field.stringValue = instantQuery; updateFieldButtons() } }
+    }
 
     /// Krenaktron fork: a disk was read or removed: the instant box says so at once.
     func refreshInstantHint() {
-        if mode == .instant { field.placeholderString = instantHint?() }
+        if boxKind == .instant { setHint(instantHint?()) }
+    }
+
+    /// Krenaktron fork: a click in the search box shown (always open) starts typing in it, as the ⚡ or the magnifier would.
+    func controlTextDidBeginEditing(_ note: Notification) {
+        if (note.object as? NSTextField) === field, !searching { begin(searchKind, keepText: true) }
     }
 
     func controlTextDidChange(_ note: Notification) {
+        guard (note.object as? NSTextField) === field else { return }
         // Krenaktron fork: the filter follows the typing only with Search as you type, after its wait
         if mode == .filter, AppSettings.instantLive {
             filterTimer?.cancel()
@@ -489,15 +647,23 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
     }
 
     func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
-        switch selector {
-        case #selector(NSResponder.insertNewline(_:)):
-            if mode == .path {
-                let text = field.stringValue
+        if control === pathField {
+            switch selector {
+            case #selector(NSResponder.insertNewline(_:)):
+                let text = pathField.stringValue
                 end()
                 onSubmitPath?(text)
-            } else {
-                submitSearch(fromButton: false)
+                return true
+            case #selector(NSResponder.cancelOperation(_:)):
+                end()
+                return true
+            default:
+                return false
             }
+        }
+        switch selector {
+        case #selector(NSResponder.insertNewline(_:)):
+            submitSearch(fromButton: false)
             return true
         case #selector(NSResponder.cancelOperation(_:)):
             // Krenaktron fork: Esc closes the list of recent searches first
@@ -519,7 +685,10 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
     }
 
     func controlTextDidEndEditing(_ note: Notification) {
-        if mode == .path { end() }
+        if (note.object as? NSTextField) === pathField {
+            if mode == .path { end() }
+            return
+        }
         // Krenaktron fork: the list under the box goes with the typing; the search is kept among the recent ones
         if mode == .instant {
             suggestions.hide()
@@ -592,11 +761,12 @@ final class SearchGoButton: HoverView {
     required init?(coder: NSCoder) { fatalError() }
 
     override var mouseDownCanMoveWindow: Bool { false }
-    override var intrinsicContentSize: NSSize { NSSize(width: Draw.textWidth(title, font: Metrics.textXsSemibold) + 20, height: 22) }
+    override var intrinsicContentSize: NSSize { NSSize(width: Draw.textWidth(title, font: Metrics.textXsSemibold) + 28, height: 22) }
 
     override func draw(_ dirtyRect: NSRect) {
         let p = Palette.of(self)
-        let path = NSBezierPath(roundedRect: bounds, xRadius: 3, yRadius: 3)
+        // Krenaktron fork: a pill, as the box it sits in
+        let path = NSBezierPath(roundedRect: bounds, xRadius: bounds.height / 2, yRadius: bounds.height / 2)
         p.accent.withAlphaComponent(pressed ? 0.75 : hovered ? 0.9 : 1).setFill()
         path.fill()
         Draw.text(title, in: bounds, font: Metrics.textXsSemibold, color: p.accentText, align: .center)

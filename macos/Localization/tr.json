@@ -1,4 +1,6 @@
 {
+"Search box always open": "Arama kutusu hep açık",
+"Beside the address. ⚡ and the magnifier choose what it searches: every NTFS disk, or this folder and its subfolders. Off: it opens with them.": "Adresin yanında. ⚡ ve büyüteç neyi arayacağını seçer: tüm NTFS diskleri ya da bu klasör ve alt klasörleri. Kapalı: bunlarla açılır.",
 "This Mac": "Bu Mac",
 "No NTFS disk connected": "Bağlı NTFS diski yok",
 "Network": "Ağ",

@@ -1,4 +1,6 @@
 {
+"Search box always open": "Hakukenttä aina auki",
+"Beside the address. ⚡ and the magnifier choose what it searches: every NTFS disk, or this folder and its subfolders. Off: it opens with them.": "Osoitteen vieressä. ⚡ ja suurennuslasi valitsevat, mistä se hakee: kaikilta NTFS-levyiltä tai tästä kansiosta alikansioineen. Pois: se avautuu niistä.",
 "This Mac": "Tämä Mac",
 "No NTFS disk connected": "Ei liitettyä NTFS-levyä",
 "Network": "Verkko",

@@ -1,4 +1,6 @@
 {
+"Search box always open": "検索ボックスを常に表示",
+"Beside the address. ⚡ and the magnifier choose what it searches: every NTFS disk, or this folder and its subfolders. Off: it opens with them.": "アドレスの横に表示。⚡と虫めがねで検索対象を選びます：すべてのNTFSディスク、またはこのフォルダとサブフォルダ。オフ：それらのボタンで開きます。",
 "This Mac": "このMac",
 "No NTFS disk connected": "接続されているNTFSディスクはありません",
 "Network": "ネットワーク",

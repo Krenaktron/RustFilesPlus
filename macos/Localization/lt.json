@@ -1,4 +1,6 @@
 {
+"Search box always open": "Paieškos laukas visada atidarytas",
+"Beside the address. ⚡ and the magnifier choose what it searches: every NTFS disk, or this folder and its subfolders. Off: it opens with them.": "Šalia adreso. ⚡ ir didinamasis stiklas parenka, kur ieškoti: visuose NTFS diskuose arba šiame aplanke ir jo poaplankiuose. Išjungta: atsidaro jais.",
 "This Mac": "Šis Mac",
 "No NTFS disk connected": "Neprijungtas joks NTFS diskas",
 "Network": "Tinklas",

@@ -1,4 +1,6 @@
 {
+"Search box always open": "Meklēšanas lauks vienmēr atvērts",
+"Beside the address. ⚡ and the magnifier choose what it searches: every NTFS disk, or this folder and its subfolders. Off: it opens with them.": "Blakus adresei. ⚡ un lupa izvēlas, kur meklēt: visos NTFS diskos vai šajā mapē un tās apakšmapēs. Izslēgts: tas atveras ar tiem.",
 "This Mac": "Šis Mac",
 "No NTFS disk connected": "Nav pievienota neviena NTFS diska",
 "Network": "Tīkls",

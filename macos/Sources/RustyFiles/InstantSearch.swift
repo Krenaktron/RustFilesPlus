@@ -50,6 +50,19 @@ extension AppSettings {
         set { put(newValue, "instantKnownDisks") }
     }
 
+    /// Krenaktron fork: the search box beside the address stays shown (owner's decision, 2026-12-18: on by default); the ⚡
+    /// and the magnifier only choose what it searches. Off: it shows while a search is typed.
+    static var searchBoxAlwaysOpen: Bool {
+        get { d.object(forKey: "searchBoxAlwaysOpen") == nil ? true : d.bool(forKey: "searchBoxAlwaysOpen") }
+        set { put(newValue, "searchBoxAlwaysOpen") }
+    }
+
+    /// What the search box searches when it is not being typed in: the ⚡ or the magnifier chosen last.
+    static var searchBoxKind: OmnibarView.Mode {
+        get { d.string(forKey: "searchBoxKind") == "filter" ? .filter : .instant }
+        set { d.set(newValue == .filter ? "filter" : "instant", forKey: "searchBoxKind") }
+    }
+
     /// The last searches, newest first.
     static var instantRecent: [String] {
         get { d.stringArray(forKey: "instantRecent") ?? [] }
@@ -318,6 +331,11 @@ extension SettingsContent {
     static func instantSearchRows() -> [SettingsRow] {
         let delays = [0, 300, 500, 1000, 2000, 3000, 4000, 5000]
         var rows: [SettingsRow] = [
+            .card(
+                title: String(localized: "Search box always open"),
+                detail: String(localized: "Beside the address. ⚡ and the magnifier choose what it searches: every NTFS disk, or this folder and its subfolders. Off: it opens with them."),
+                icon: "search",
+                control: .toggle(get: { AppSettings.searchBoxAlwaysOpen }, set: { AppSettings.searchBoxAlwaysOpen = $0 })),
             .card(
                 title: String(localized: "Search as you type"),
                 detail: String(localized: "Off: the results come with Enter or the Search button. Also for the folder filter."), icon: "zap",
