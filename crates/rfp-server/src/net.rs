@@ -58,6 +58,65 @@ pub struct State {
     pub shares: RwLock<Vec<ShareInfo>>,
     /// The data folder, where the keep-awake choice is kept.
     pub data: PathBuf,
+    /// A Mac's "bring every disk up to date now" (`SYNC`), answered once each disk has read its journal.
+    pub sync: Sync,
+}
+
+/// Krenaktron fork: `SYNC` before a search, so a file renamed a moment ago (through the share, from the Mac's own results)
+/// is found under its new name: without it the search could come before the next look at the journal (every 3 s) and give
+/// the old name, which no longer exists. Each disk's thread waits on this instead of sleeping; a SYNC wakes them all.
+pub struct Sync {
+    /// How many syncs were asked for, and up to which one each disk has caught up (`u64::MAX`: a disk not followed).
+    turn: std::sync::Mutex<(u64, Vec<u64>)>,
+    wake: std::sync::Condvar,
+}
+
+impl Sync {
+    pub fn new(volumes: usize) -> Sync {
+        Sync { turn: std::sync::Mutex::new((0, vec![0; volumes])), wake: std::sync::Condvar::new() }
+    }
+
+    /// For disk `i`'s thread: says it caught up with `done`, then waits until a sync is asked or `wait` passes. The answer
+    /// is the sync number to catch up with next.
+    #[cfg_attr(not(windows), allow(dead_code))] // the disks are followed on Windows
+    pub fn rest(&self, i: usize, done: u64, wait: std::time::Duration) -> u64 {
+        let mut g = self.turn.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(d) = g.1.get_mut(i) {
+            *d = done;
+        }
+        self.wake.notify_all();
+        let (g, _) = self.wake.wait_timeout_while(g, wait, |g| g.0 == done).unwrap_or_else(|e| e.into_inner());
+        g.0
+    }
+
+    /// The sync number now (a disk's thread takes it before its first look at the journal).
+    #[cfg_attr(not(windows), allow(dead_code))]
+    pub fn now(&self) -> u64 {
+        self.turn.lock().unwrap_or_else(|e| e.into_inner()).0
+    }
+
+    /// Disk `i` is not followed (no journal): a sync never waits for it.
+    pub fn leave(&self, i: usize) {
+        let mut g = self.turn.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(d) = g.1.get_mut(i) {
+            *d = u64::MAX;
+        }
+        self.wake.notify_all();
+    }
+
+    /// Asks every disk to look at its journal now and waits until the disks `of` have (all when empty; 3 s at most: a disk
+    /// being read whole does not hold the answer up). A disk the Mac does not search (the system disk, changing all the
+    /// time) is brought up to date too, but not waited for.
+    pub fn now_all(&self, of: &[usize]) {
+        let mut g = self.turn.lock().unwrap_or_else(|e| e.into_inner());
+        g.0 += 1;
+        let want = g.0;
+        self.wake.notify_all();
+        let waits = |i: usize| of.is_empty() || of.contains(&i);
+        let _ = self.wake.wait_timeout_while(g, std::time::Duration::from_secs(3), |g| {
+            g.1.iter().enumerate().any(|(i, d)| waits(i) && *d < want)
+        });
+    }
 }
 
 /// Private and link-local addresses only: the server is for the local network, never the internet.
@@ -137,6 +196,17 @@ fn client(tcp: TcpStream, config: Arc<rustls::ServerConfig>, state: &State, toke
                 Ok(a) => search(state, &a, &mut out)?,
                 Err(e) => writeln!(out, "ERR {e}")?,
             }
+        } else if ask == "SYNC" || ask.starts_with("SYNC ") {
+            // "SYNC D: F:": the disks the Mac searches; "SYNC": all
+            let wanted: Vec<String> = ask.split_whitespace().skip(1).map(str::to_ascii_uppercase).collect();
+            let of: Vec<usize> = {
+                let v = state.volumes.read().unwrap_or_else(|e| e.into_inner());
+                v.iter().enumerate().filter(|(_, s)| wanted.contains(&s.letter.to_ascii_uppercase())).map(|(i, _)| i).collect()
+            };
+            if wanted.is_empty() || !of.is_empty() {
+                state.sync.now_all(&of);
+            }
+            writeln!(out, "OK")?;
         } else if ask == "KEEPAWAKE" {
             serde_json::to_writer(&mut out, &crate::keepawake::load(&state.data))?;
             writeln!(out)?;

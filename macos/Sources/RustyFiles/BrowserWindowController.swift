@@ -34,6 +34,8 @@ final class BrowserTab {
     var loadID = 0
     /// The listing on its way was asked for by the folder's watch (a change in it).
     var fromWatch = false
+    /// Krenaktron fork: an operation of this app happened while the tab was not shown: it is listed again when shown.
+    var stale = false
     var loadingDelay: Task<Void, Never>?
 
     func cancelLoadingDelay() {
@@ -530,6 +532,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
         }
         omni.instantHint = { NtfsDisks.shared.hint }
         NotificationCenter.default.addObserver(self, selector: #selector(ntfsIndexChanged), name: .rfNtfsIndexChanged, object: nil)
+        // Krenaktron fork: a network computer's counts: the box's hint only, nothing reloads
+        NotificationCenter.default.addObserver(self, selector: #selector(netServersChanged), name: .rfNetServersChanged, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(instantSettingsChanged(_:)), name: .rfSettingsChanged, object: nil)
         omni.onFilter = { [weak self] text in
             self?.list.filter = text
@@ -726,7 +730,14 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
     private func showTab() {
         if !dual { rightActive = false }
         root.needsLayout = true
-        for (t, l) in panes { show(t, in: l) }
+        for (t, l) in panes {
+            show(t, in: l)
+            // Krenaktron fork: something changed while it was hidden: listed again, in place
+            if t.stale {
+                t.stale = false
+                load(t, keepScroll: true)
+            }
+        }
         watch()
         updateChrome()
         list.focus()
@@ -1292,6 +1303,10 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
         for t in tabs.flatMap({ [$0] + ($0.right.map { [$0] } ?? []) }) where t.instantQuery != nil { load(t) }
     }
 
+    @objc private func netServersChanged() {
+        navBar.omnibar.refreshInstantHint()
+    }
+
     /// A disk was read or removed: the box says so, and results shown are searched again.
     @objc private func ntfsIndexChanged() {
         navBar.omnibar.refreshInstantHint()
@@ -1474,6 +1489,13 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
         // that will start one is on its way (a new folder), would close the field or drop the
         // rename: the rename's end lists the folder again anyway
         if names?.isEmpty ?? true, !rename, list.isRenaming || pendingRename { return }
+        // Krenaktron fork: results were already fixed in place by the operation (foldersChanged): selecting what it made
+        // needs no new search
+        if let names, !names.isEmpty, !rename, Self.isResults(tab), tab.folder != nil {
+            tab.selection = names
+            show(tab, in: list)
+            return
+        }
         if let names, !names.isEmpty {
             tab.selection = names
             tab.scrollY = nil
@@ -1514,14 +1536,38 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
     /// for example).
     @objc private func foldersChanged(_ note: Notification) {
         guard let changed = note.object as? Set<String>, !changed.isEmpty else { return }
+        // Krenaktron fork (owner's decisions, 2026-12-18): after any operation of this app every tab is up to date, each in
+        // the cheapest way. A folder tab the operation touched is listed again (the panes shown at once, through the folder
+        // watch's path, which waits for a name being edited; hidden tabs when shown again); the others are left alone.
+        // Results (a search, the instant search, a tag) are never searched again for it: the items the operation moved,
+        // renamed or deleted are fixed in place.
+        let touched = { (u: URL) in
+            changed.contains(u.standardizedFileURL.path) || changed.contains(u.resolvingSymlinksInPath().standardizedFileURL.path)
+        }
         var shown: [URL] = []
-        for (t, _) in panes where t.url.isFileURL && !t.isPage && !shown.contains(t.url) {
-            if changed.contains(t.url.standardizedFileURL.path)
-                || changed.contains(t.url.resolvingSymlinksInPath().standardizedFileURL.path) {
-                shown.append(t.url)
+        for (t, _) in panes where t.url.isFileURL && !t.isPage && !shown.contains(t.url) && touched(t.url) { shown.append(t.url) }
+        for u in shown { folderChanged(u) }
+        let all = tabs.flatMap { [$0] + ($0.right.map { [$0] } ?? []) }
+        for t in all where t.url.isFileURL && !t.isPage && t.loadID != 0 && touched(t.url) && !panes.contains(where: { $0.0 === t }) {
+            t.stale = true
+        }
+        let from = note.userInfo?["from"] as? [String] ?? [], to = note.userInfo?["to"] as? [String] ?? []
+        for t in all where Self.isResults(t) {
+            guard let f = t.folder else { continue }
+            let pl = listFor(t) ?? list
+            let hidden = t.instantQuery != nil ? AppSettings.instantShowSystem : pl.showHidden
+            t.folder = f.patched(from: from, to: to, changed: Array(changed), column: pl.sortKey.sort, ascending: pl.ascending,
+                                 foldersFirst: pl.foldersFirst, showHidden: hidden)
+            if let (_, l) = panes.first(where: { $0.0 === t }) {
+                if l.url == t.url { t.selection = l.selectedNames }
+                show(t, in: l)
             }
         }
-        for u in shown { folderChanged(u) }
+    }
+
+    /// A tab showing results gathered from many folders: a search, the instant search, a tag.
+    private static func isResults(_ t: BrowserTab) -> Bool {
+        t.instantQuery != nil || t.searchSpec != nil || t.tagName != nil
     }
 
     /// A watched folder changed: every pane showing it lists it again in place.

@@ -7,6 +7,23 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 ## Unreleased
 
 ### Added
+- **Every tab follows an edit, each in the cheapest way** (owner's decisions, 2026-12-18). Every operation that can be undone
+  (rename, move, new, delete, compress, ungroup…) now tells all windows what it touched and what moved where; before, a rename
+  in the list told only its own pane. A folder tab the operation touched is listed again (the hidden ones when shown again);
+  the others are left alone. Results (a search, the instant search, a tag) are never searched again for an edit: the items
+  renamed or moved take their new name and place, the ones deleted or sent to the Trash leave, and a folder moved carries its
+  results with it (`Folder.patched`, with a test). Seen working by the owner on the PC's share.
+- **RustFilesPlus Server answers `SYNC [D: F: …]`**: those disks read their change journal at once (3 s at most) and the
+  answer comes after. The Mac sends it before each network search, for the disks it searches only (the system disk, changing
+  all the time, is not waited for): a search right after a rename through the share finds the new name (measured: right
+  every time; about 0.9 s on a 3.5-million-item disk when something changed, 0.37 s when nothing did).
+
+### Fixed
+
+- **A name being edited is never cut by a reload.** The list reloaded at every update of a network computer's counts (they
+  change with every file saved on the PC, so every 20 s): an unknown setting key made the file lists reload. Those updates now
+  have their own notice (`rfNetServersChanged`: the search box's hint and Settings only). And as a fallback, while a name is
+  being typed (its field has the keyboard) any reload waits and runs once the edit ends, read again from the disk.
 - **An NTFS disk connected again to the Mac is brought up to date from its change journal.** The reading service learned two
   requests: `JOURNAL` (where `$Extend\$UsnJrnl` stands: its id from `$Max`, the end of `$J`) and `CHANGES` (the MFT records of
   the files changed since a position, as they are on the disk; `LOST` when the journal cannot say). It reads the journal like

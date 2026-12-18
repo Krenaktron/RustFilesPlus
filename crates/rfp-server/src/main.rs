@@ -98,10 +98,13 @@ fn serve_file(path: &str, letter: &str) {
     });
     let served = net::Served { letter: letter.to_string(), label: "test".into(), serial: 0, index: Some(ix), state: "ready".into() };
     let share = net::ShareInfo { name: "TEST".into(), letter: letter.to_string(), inside: String::new() };
+    let sync = net::Sync::new(1);
+    sync.leave(0);
     run(std::sync::Arc::new(net::State {
         volumes: std::sync::RwLock::new(vec![served]),
         shares: std::sync::RwLock::new(vec![share]),
         data: data_dir(),
+        sync,
     }))
 }
 
@@ -117,10 +120,12 @@ fn serve_volumes() {
         .iter()
         .map(|v| net::Served { letter: v.letter.clone(), label: v.label.clone(), serial: v.serial, index: None, state: "reading".into() })
         .collect();
+    let count = vols.len();
     let state = std::sync::Arc::new(net::State {
         volumes: std::sync::RwLock::new(served),
         shares: std::sync::RwLock::new(shares),
         data: data_dir(),
+        sync: net::Sync::new(count),
     });
     let data = data_dir();
     std::thread::spawn(move || keepawake::run(data));
@@ -284,6 +289,7 @@ fn follow(state: std::sync::Arc<net::State>, i: usize, letter: String, serial: u
     let mut told = 0usize;
     let mut last_full: Option<Instant> = None;
     let mut first = true;
+    let mut turn = state.sync.now();
     loop {
         // caught up from the journal, or read whole
         let caught = pos.and_then(|at| {
@@ -358,9 +364,11 @@ fn follow(state: std::sync::Arc<net::State>, i: usize, letter: String, serial: u
         }
         // without a journal (it could not be opened) the index stays as read
         if vol.is_none() || boot.is_none() {
+            state.sync.leave(i);
             return;
         }
-        std::thread::sleep(Duration::from_secs(3));
+        // 3 s, or at once when a Mac asks for a sync (it waits for this turn to be done)
+        turn = state.sync.rest(i, turn, Duration::from_secs(3));
     }
 }
 
@@ -387,6 +395,8 @@ fn client(addr: &str, pairing: &str, words: &str) {
         return;
     }
     let t = Instant::now();
+    // as the Mac app does: the server reads its journals first (an old server answers ERR: then just the search)
+    let _ = c.sync(&std::env::var("RFP_SYNC").map(|v| v.split_whitespace().map(String::from).collect::<Vec<_>>()).unwrap_or_default());
     match c.search(&net::SearchAsk { q: words.to_string(), hidden: false, offset: 0, limit: 0 }) {
         Ok((total, hits)) => {
             println!("search \"{words}\": {total} hits, {} received, {:.0} ms", hits.len(), t.elapsed().as_secs_f64() * 1000.0)

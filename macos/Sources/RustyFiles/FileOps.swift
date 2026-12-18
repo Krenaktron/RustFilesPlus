@@ -129,14 +129,16 @@ enum FileOps {
     /// Tells open windows that these folders' contents changed, so inactive panes,
     /// other windows and volumes without kqueue events refresh at once.
     @MainActor
-    static func notifyChanged(_ folders: [URL]) {
+    static func notifyChanged(_ folders: [URL], moves: [(from: URL, to: URL)] = []) {
         var paths: Set<String> = []
         for u in folders where u.isFileURL {
             paths.insert(u.standardizedFileURL.path)
             paths.insert(u.resolvingSymlinksInPath().standardizedFileURL.path)
         }
         guard !paths.isEmpty else { return }
-        NotificationCenter.default.post(name: .rfFoldersChanged, object: paths)
+        // Krenaktron fork: what moved where (renames included), for results fixed in place
+        let info: [String: [String]] = ["from": moves.map(\.from.standardizedFileURL.path), "to": moves.map(\.to.standardizedFileURL.path)]
+        NotificationCenter.default.post(name: .rfFoldersChanged, object: paths, userInfo: info)
     }
 }
 

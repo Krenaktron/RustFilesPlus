@@ -723,6 +723,11 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
     }
 
     private func reloadItems() {
+        // Krenaktron fork: a name being edited is never cut by a reload: it waits for the edit to end
+        if editingName {
+            reloadAfterRename = true
+            return
+        }
         Self.volumeUsedCache.removeAll()
         computeGroups()
         listWidths = nil
@@ -771,6 +776,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         setLoadingHold(false)
         selectFirstIn = nil
         renaming = nil
+        reloadAfterRename = false
         displayedFolder = nil
         url = nil
         homeView?.isHidden = true
@@ -952,10 +958,19 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
     // MARK: showing a folder
 
     func show(_ folder: Folder, at url: URL, selecting names: [String], scrollTo y: CGFloat? = nil, archive: ArchiveView? = nil) {
+        // Krenaktron fork: the same folder shown again (a refresh, a change seen on the disk) while a name is being edited
+        // waits for the edit to end, then the folder is read again (fresh, not this older copy)
+        if self.url == url, editingName {
+            reloadAfterRename = true
+            return
+        }
         setLoadingHold(false)
         let same = self.url == url
         // another folder: a rename left open here is over (its cell is reset when reused)
-        if !same { renaming = nil }
+        if !same {
+            renaming = nil
+            reloadAfterRename = false
+        }
         displayedFolder = folder
         self.url = url
         self.archive = archive
@@ -1037,6 +1052,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         setLoadingHold(false)
         // Preserve selectFirstIn for the requested folder once its contents arrive.
         renaming = nil
+        reloadAfterRename = false
         displayedFolder = nil
         archive = nil
         self.url = nil
@@ -1841,6 +1857,14 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
     // MARK: rename
 
     private var renaming: (row: Int, original: String)?
+    /// Krenaktron fork: a reload asked for while a name was being edited (see `reloadItems`, `show`), done when the edit ends.
+    private var reloadAfterRename = false
+    /// A name is being typed now: its field has the keyboard. Only then is a reload held (a rename that ended some other way
+    /// never holds the list back).
+    private var editingName: Bool {
+        guard let r = renaming, let field = nameField(r.row, make: false) else { return false }
+        return field.currentEditor() != nil
+    }
     /// Krenaktron fork: the name of the item whose rename starts once this one is done (Tab or a tap
     /// of Option goes to the next item, with ⇧ to the previous one, as Tab does in Explorer).
     private var renameNext: String?
@@ -1957,6 +1981,14 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
     private func endRename(commit: Bool) {
         guard let (row, original) = renaming else { return }
         renaming = nil
+        // what changed meanwhile is shown now, read again from the disk (after this edit has done its own work)
+        if reloadAfterRename {
+            reloadAfterRename = false
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                if self.renaming == nil { self.onRefresh?() } else { self.reloadAfterRename = true }
+            }
+        }
         guard let field = nameField(row, make: false) else { return }
         let newName = field.stringValue.trimmingCharacters(in: .whitespaces)
         Self.plainLabel(field)

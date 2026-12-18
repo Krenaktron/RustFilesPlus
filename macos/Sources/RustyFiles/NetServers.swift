@@ -7,6 +7,12 @@ import Security
 // Network computers), their pairing codes (Keychain) and where their shares are mounted. A computer is added with a
 // right click on one of its shares (Include in Instant Search): the pairing is done through that share, nothing to type.
 
+extension Notification.Name {
+    /// A network computer's counts or state changed: the search box's hint and Settings follow. Never a settings change: an
+    /// unknown setting makes the file lists reload, which closed a rename in progress every time the PC's disks changed.
+    static let rfNetServersChanged = Notification.Name("rfNetServersChanged")
+}
+
 extension AppSettings {
     /// The computers searched over the network, by address ("192.168.1.20"). Their pairing codes are in the Keychain.
     static var netServers: [String] {
@@ -146,14 +152,25 @@ final class NetServers {
                     NetServers.shared.changed()
                 }
                 NetServers.shared.updateMounts() // the shares are known now
-                if before.0 != c.status || before.1 != c.error { NetServers.shared.changed() }
+                // the search shown is run again only when what can be searched changed (a computer came or went, a disk, a
+                // share or its state); counts that move with every file saved on the PC only update the hint
+                if before.1 != c.error || Self.shape(before.0) != Self.shape(c.status) {
+                    NetServers.shared.changed()
+                } else if before.0 != c.status {
+                    NotificationCenter.default.post(name: .rfNetServersChanged, object: nil)
+                }
             }
         }
     }
 
     private func changed() {
         NotificationCenter.default.post(name: .rfNtfsIndexChanged, object: nil)
-        NotificationCenter.default.post(name: .rfSettingsChanged, object: nil, userInfo: ["key": "netServersStatus"])
+        NotificationCenter.default.post(name: .rfNetServersChanged, object: nil)
+    }
+
+    /// What can be searched on a computer: its disks, their states and shares, without the counts.
+    nonisolated static func shape(_ s: NetStatus?) -> [String] {
+        (s?.volumes ?? []).map { "\($0.letter)|\($0.state)|\($0.shares.joined(separator: ","))" }
     }
 
     /// Where this Mac has each computer's shares mounted. A share mounted from the same address wins; otherwise one with

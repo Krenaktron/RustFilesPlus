@@ -71,6 +71,15 @@ enum FileOp: Sendable {
     }
 
     /// Folders whose listings change when this operation runs.
+    /// Krenaktron fork: the moves in it (renames included), so the results shown can follow them without searching again.
+    var moveList: [(from: URL, to: URL)] {
+        switch self {
+        case .moves(let pairs): pairs
+        case .trash, .discard: []
+        case .group(let ops): ops.flatMap(\.moveList)
+        }
+    }
+
     var affectedFolders: [URL] {
         switch self {
         case .moves(let pairs):
@@ -102,6 +111,10 @@ final class FileUndo: NSObject {
         manager.registerUndo(withTarget: self) { me in me.run(undo, title: title) }
         manager.setActionName(title)
         manager.endUndoGrouping()
+        // Krenaktron fork: every operation tells the windows what it touched (before, a rename in the list told only its
+        // own pane): the folders it changed are listed again, the results shown follow its moves in place. The undo's
+        // moves go back, so the operation's own are the other way round.
+        FileOps.notifyChanged(undo.affectedFolders, moves: undo.moveList.map { (from: $0.to, to: $0.from) })
     }
 
     private func run(_ op: FileOp, title: String) {
@@ -113,7 +126,7 @@ final class FileUndo: NSObject {
             // registered while undoing, this becomes the redo (and the other way round)
             manager.registerUndo(withTarget: self) { me in me.run(inverse, title: title) }
             manager.setActionName(title)
-            FileOps.notifyChanged(op.affectedFolders + inverse.affectedFolders)
+            FileOps.notifyChanged(op.affectedFolders + inverse.affectedFolders, moves: op.moveList)
         } catch let refused as DiscardRefused {
             OpLog.write("  REFUSED | \(refused.localizedDescription)")
             UndoNotice.show(refused.localizedDescription)

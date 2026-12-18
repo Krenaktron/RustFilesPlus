@@ -177,6 +177,69 @@ impl Folder {
         self.path.display().to_string()
     }
 
+    /// Krenaktron fork: results (a search, the instant search, a tag) with what an operation of the app just did, without
+    /// searching again: an item renamed or moved (`from[i]` → `to[i]`, folders carrying what is in them) takes its new name
+    /// and place, one moved to a Trash leaves, and one in a folder of `changed` that is no longer there leaves (deleted).
+    /// The owner's decision (2026-12-18): an edit in a search shown fixes the search in place, it does not run it again.
+    /// A new listing, arranged as given; a folder listing (not gathered) comes back as it is.
+    #[allow(clippy::too_many_arguments)]
+    pub fn patched(
+        &self, from: Vec<String>, to: Vec<String>, changed: Vec<String>, column: SortColumn, ascending: bool, folders_first: bool,
+        show_hidden: bool,
+    ) -> Arc<Folder> {
+        let moves: Vec<(&str, &str)> = from.iter().map(|f| f.trim_end_matches('/')).zip(to.iter().map(|t| t.trim_end_matches('/'))).collect();
+        let changed: std::collections::HashSet<&str> = changed.iter().map(|c| c.trim_end_matches('/')).collect();
+        let in_trash = |p: &str| p.contains("/.Trash/") || p.contains("/.Trashes/") || p.contains("/$RECYCLE.BIN/");
+        let mut homes = Vec::with_capacity(self.entries.len());
+        let mut entries = Vec::with_capacity(self.entries.len());
+        for (i, e) in self.entries.iter().enumerate() {
+            let home = self.homes.get(i).unwrap_or(&self.path);
+            let path = home.join(&*e.name).display().to_string();
+            // the item itself moved, or a folder above it did
+            let moved = moves.iter().find_map(|(f, t)| {
+                if path == *f {
+                    Some(t.to_string())
+                } else {
+                    path.strip_prefix(f).filter(|rest| rest.starts_with('/')).map(|rest| format!("{t}{rest}"))
+                }
+            });
+            match moved {
+                Some(now) if in_trash(&now) => continue,
+                Some(now) => {
+                    let now = std::path::PathBuf::from(now);
+                    let (Some(dir), Some(name)) = (now.parent(), now.file_name()) else { continue };
+                    let mut e = e.clone();
+                    let name = name.to_string_lossy();
+                    if *e.name != *name {
+                        e.ext = if e.kind == rf_core::entry::EntryKind::Dir {
+                            Arc::from("")
+                        } else {
+                            Arc::from(std::path::Path::new(&*name).extension().map(|x| x.to_string_lossy().to_lowercase()).unwrap_or_default())
+                        };
+                        e.name = Arc::from(&*name);
+                    }
+                    homes.push(dir.to_path_buf());
+                    entries.push(e);
+                }
+                None => {
+                    if changed.contains(home.display().to_string().trim_end_matches('/')) && !std::path::Path::new(&path).exists() {
+                        continue;
+                    }
+                    homes.push(home.clone());
+                    entries.push(e.clone());
+                }
+            }
+        }
+        let f = if self.homes.is_empty() {
+            // a folder's own listing: it is listed again instead
+            Folder::gathered_from(self.path.clone(), Vec::new(), self.entries.clone())
+        } else {
+            Folder::gathered_from(self.path.clone(), homes, entries)
+        };
+        f.arrange(column, ascending, folders_first, show_hidden, String::new(), None, true);
+        Arc::new(f)
+    }
+
     /// Rows shown (after the hidden filter).
     pub fn count(&self) -> u32 {
         self.order.read().unwrap().len() as u32
@@ -595,6 +658,27 @@ fn flags(_: &fs::Metadata) -> u32 {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn search_results_follow_an_operation_without_searching_again() {
+        use rf_core::entry::{Entry, EntryKind};
+        let e = |name: &str, dir: bool| Entry::new(name, if dir { EntryKind::Dir } else { EntryKind::File }, 1, 0, 0, 0);
+        let homes = vec![PathBuf::from("/V/a"), PathBuf::from("/V/a"), PathBuf::from("/V/a/Pasta"), PathBuf::from("/V/b")];
+        let f = Folder::gathered_from(PathBuf::from("x"), homes, vec![e("logo.psd", false), e("Pasta", true), e("dentro.ai", false), e("velho.txt", false)]);
+        let p = f.patched(
+            vec!["/V/a/logo.psd".into(), "/V/a/Pasta".into(), "/V/b/velho.txt".into()],
+            vec!["/V/a/logo final.PSD".into(), "/V/c/Pasta 2".into(), "/Users/u/.Trash/velho.txt".into()],
+            vec![],
+            SortColumn::Name,
+            true,
+            false,
+            true,
+        );
+        let mut got: Vec<String> = (0..p.count()).filter_map(|r| p.child_path(r)).collect();
+        got.sort();
+        assert_eq!(got, vec!["/V/a/logo final.PSD", "/V/c/Pasta 2", "/V/c/Pasta 2/dentro.ai"]);
+    }
+
     #[test]
     fn shared_crates_speak_the_interface_language() {
         let t = "Klasör oluşturulamadı: {path}";

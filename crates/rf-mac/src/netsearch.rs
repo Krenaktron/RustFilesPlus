@@ -114,7 +114,26 @@ impl NetServer {
     /// could not open them), and so is what `x` excludes.
     pub(crate) fn hits(&self, q: &str, under: Option<&str>, show_hidden: bool, x: &Exclusions) -> Vec<(PathBuf, Entry)> {
         let ask = SearchAsk { q: q.to_string(), hidden: show_hidden, offset: 0, limit: 0 };
-        let Ok((_, found)) = self.with_client(|c| c.search(&ask)) else { return Vec::new() };
+        // the server reads the journals of the disks searched first: a file renamed or deleted a moment ago shows as it is now
+        let letters: Vec<String> = {
+            let listing = self.listing.lock().unwrap_or_else(|e| e.into_inner());
+            let off = self.off.lock().unwrap_or_else(|e| e.into_inner());
+            let mut l: Vec<String> = listing
+                .shares
+                .iter()
+                .filter(|s| !off.iter().any(|o| o.eq_ignore_ascii_case(&s.name)))
+                .map(|s| s.letter.to_ascii_uppercase())
+                .collect();
+            l.sort();
+            l.dedup();
+            l
+        };
+        let Ok((_, found)) = self.with_client(|c| {
+            c.sync(&letters)?;
+            c.search(&ask)
+        }) else {
+            return Vec::new();
+        };
         let listing = self.listing.lock().unwrap_or_else(|e| e.into_inner()).clone();
         let mounts = self.mounts.lock().unwrap_or_else(|e| e.into_inner()).clone();
         let off = self.off.lock().unwrap_or_else(|e| e.into_inner()).clone();

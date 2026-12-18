@@ -18,6 +18,8 @@
 //! - `VOLUMES` → one JSON line: the volumes (letter, label, serial, files, folders, state) and the shares;
 //! - `SEARCH <json>` (`{"q":"psd","hidden":false,"offset":0,"limit":5000}`) → `OK <total> <sent>`, one JSON line per hit
 //!   (`{"v":"D:","d":"/Projects","n":"logo.psd","f":false,"s":123,"m":1700000000000,"h":false}`), then `END`;
+//! - `SYNC [D: F: …]` → `OK` once those disks (every disk without a list) have read their change journal (up to 3 s): sent
+//!   before a search, so what was just renamed or deleted through a share shows as it is now;
 //! - `KEEPAWAKE` → the disks the server keeps awake (`{"letters":["D:"],"seconds":60}`); `KEEPAWAKE <json>` changes them.
 
 use std::io::{BufRead, BufReader, Write};
@@ -316,6 +318,13 @@ impl Client {
     pub fn volumes(&mut self) -> std::io::Result<Listing> {
         let l = self.ask("VOLUMES")?;
         serde_json::from_str(&l).map_err(std::io::Error::other)
+    }
+
+    /// Asks the server to bring every disk up to date with its change journal now, and waits for it. A server from before
+    /// `SYNC` answers `ERR`: then the search simply goes on.
+    pub fn sync(&mut self, letters: &[String]) -> std::io::Result<()> {
+        let line = if letters.is_empty() { "SYNC".to_string() } else { format!("SYNC {}", letters.join(" ")) };
+        self.ask(&line).map(|_| ())
     }
 
     /// The server's keep-awake choice; with `set`, changes it first. The answer is what the server saved.

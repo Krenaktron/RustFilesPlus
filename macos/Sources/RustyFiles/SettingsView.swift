@@ -1046,6 +1046,8 @@ final class SettingsView: FlippedView, NSTextFieldDelegate {
         [nav, scroll].forEach(addSubview)
         NotificationCenter.default.addObserver(self, selector: #selector(settingsChanged(_:)), name: .rfSettingsChanged, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(ferryChanged), name: .rfFerryChanged, object: nil)
+        // Krenaktron fork: the network computers' cards (Instant search) follow their state
+        NotificationCenter.default.addObserver(self, selector: #selector(netServersChanged), name: .rfNetServersChanged, object: nil)
         rebuild()
     }
 
@@ -1075,6 +1077,14 @@ final class SettingsView: FlippedView, NSTextFieldDelegate {
             v.subviews.forEach(redraw)
         }
         redraw(self)
+    }
+
+    @objc private func netServersChanged() {
+        guard !query.isEmpty || page == .instant else { return }
+        let y = scroll.contentView.bounds.origin.y
+        rebuild()
+        layoutSubtreeIfNeeded()
+        scroll.contentView.scroll(to: NSPoint(x: 0, y: y))
     }
 
     private var refreshers: [() -> Void] = []
