@@ -392,6 +392,47 @@ impl Table {
         }
     }
 
+    /// Krenaktron fork: records changed since the table was made (the change journal names them), each with what its record
+    /// says now: `None` when it is no longer in use (deleted). Their old names go and the new ones come, so a file created,
+    /// renamed, moved or deleted shows as it is without reading the whole MFT again. Only base records are given; a size that
+    /// lives in an extension record (a very fragmented file) is kept from before when the base record does not carry one.
+    pub fn refresh(&mut self, changes: Vec<(u32, Option<Record>)>) {
+        if changes.is_empty() {
+            return;
+        }
+        let changed: std::collections::HashSet<u32> = changes.iter().map(|c| c.0).collect();
+        self.links.retain(|l| !changed.contains(&l.record));
+        self.dir_security.retain(|d| !changed.contains(&d.0));
+        for (number, record) in changes {
+            let n = number as usize;
+            let before = self.entries.get(n).copied().unwrap_or_default();
+            if let Some(e) = self.entries.get_mut(n) {
+                *e = Entry::default();
+            }
+            let Some(mut r) = record else { continue };
+            if r.number != number as u64 || r.base.is_some() {
+                continue;
+            }
+            // the same file (same sequence) whose size is kept elsewhere: the size it had
+            if !r.has_size && !r.dir && before.used() && before.seq == r.seq {
+                r.size = before.size;
+                r.has_size = before.flags & Entry::SIZED != 0;
+            }
+            self.add(r);
+        }
+        // names of deleted or renamed files stay in the pool, unused: when they are most of it, it is packed again
+        let used: usize = self.links.iter().map(|l| l.len as usize).sum();
+        if self.pool.len() > 1 << 20 && used < self.pool.len() / 2 {
+            let mut pool = String::with_capacity(used);
+            for l in &mut self.links {
+                let off = pool.len() as u32;
+                pool.push_str(&self.pool[l.off as usize..(l.off + l.len) as usize]);
+                l.off = off;
+            }
+            self.pool = pool;
+        }
+    }
+
     pub fn name(&self, l: &Link) -> &str {
         &self.pool[l.off as usize..(l.off + l.len) as usize]
     }
@@ -759,6 +800,51 @@ pub fn parse_stream(mut input: impl std::io::Read + Send, head: StreamHead, canc
 
 #[cfg(test)]
 pub(crate) mod tests {
+
+    fn rec(number: u64, seq: u16, dir: bool, parent: u64, name: &str, size: u64) -> Record {
+        Record {
+            number,
+            seq,
+            dir,
+            names: vec![Name { parent, name: name.into() }],
+            size,
+            has_size: !dir,
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn a_table_follows_changes_without_reading_again() {
+        let mut t = Table::default();
+        t.add(rec(5, 5, true, 5, ".", 0));
+        t.add(rec(40, 1, true, 5, "Projetos", 0));
+        t.add(rec(41, 1, false, 40, "logo.psd", 100));
+        t.add(rec(42, 1, false, 40, "velho.txt", 7));
+        let names = |t: &Table| {
+            let mut v: Vec<(u32, u32, String)> = t.links.iter().map(|l| (l.record, l.parent, t.name(l).to_string())).collect();
+            v.sort();
+            v
+        };
+        // logo.psd renamed and moved to the root, velho.txt deleted, novo.ai created in record 43
+        t.refresh(vec![
+            (41, Some(rec(41, 1, false, 5, "logo final.psd", 120))),
+            (42, None),
+            (43, Some(rec(43, 1, false, 40, "novo.ai", 9))),
+        ]);
+        assert_eq!(
+            names(&t),
+            vec![(5, 5, ".".into()), (40, 5, "Projetos".into()), (41, 5, "logo final.psd".into()), (43, 40, "novo.ai".into())]
+        );
+        assert!(!t.entries[42].used());
+        assert_eq!(t.entries[41].size, 120);
+        assert_eq!(t.entries[43].size, 9);
+        // a record that now carries no size (it went to an extension record): the size it had stays
+        let mut r = rec(41, 1, false, 5, "logo final.psd", 0);
+        r.has_size = false;
+        t.refresh(vec![(41, Some(r))]);
+        assert_eq!(t.entries[41].size, 120);
+    }
+
     use super::*;
 
     /// The first records' numbers on every NTFS volume: the root folder is record 5.
