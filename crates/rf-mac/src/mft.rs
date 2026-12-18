@@ -341,7 +341,7 @@ pub struct Link {
 
 /// The whole table: entries by record number, their names, extension records already merged into their base records (an entry with
 /// many names or a fragmented file keeps attributes in further records).
-#[derive(Default)]
+#[derive(Default, Clone)]
 pub struct Table {
     pub entries: Vec<Entry>,
     pub links: Vec<Link>,
@@ -575,7 +575,7 @@ pub struct StreamHead {
 
 /// Krenaktron fork: reads `buf` whole at `pos` of a raw device: on the Mac a `/dev/rdisk…` (the reading service), on Windows a
 /// volume such as `\\.\D:` (`rfp-server`, the network search). Both read whole sectors at sector offsets.
-fn read_exact_at(dev: &std::fs::File, buf: &mut [u8], pos: u64) -> std::io::Result<()> {
+pub fn read_exact_at(dev: &std::fs::File, buf: &mut [u8], pos: u64) -> std::io::Result<()> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::FileExt;

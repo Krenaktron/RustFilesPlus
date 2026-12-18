@@ -103,6 +103,16 @@ impl VolumeIndex {
         Ok(())
     }
 
+    /// Krenaktron fork: this index with the records changed since it was made (the change journal), each as it is now
+    /// (`None`: deleted), the folders' paths worked out again (a renamed folder renames all that is in it). Made beside this
+    /// one, so searches go on meanwhile and the new index takes its place at once.
+    #[cfg_attr(not(windows), allow(dead_code))] // the change journal is Windows'
+    pub fn refreshed(&self, changes: Vec<(u32, Option<mft::Record>)>) -> VolumeIndex {
+        let mut table = self.table.clone();
+        table.refresh(changes);
+        VolumeIndex::build(table)
+    }
+
     fn build(table: Table) -> VolumeIndex {
         let n = table.entries.len();
         // a folder's name: its first link (folders have no hard links)

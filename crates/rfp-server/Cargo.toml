@@ -27,7 +27,7 @@ rcgen = { version = "0.14", default-features = false, features = ["crypto", "rin
 
 # Windows: the drives, their file system, the shares (the same windows-rs as rustyfiles' Windows app)
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_NetworkManagement_NetManagement", "Win32_System_Services", "Win32_System_Console"] }
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_NetworkManagement_NetManagement", "Win32_System_Services", "Win32_System_Console", "Win32_System_Ioctl", "Win32_System_IO"] }
 
 [profile.release]
 lto = "thin"

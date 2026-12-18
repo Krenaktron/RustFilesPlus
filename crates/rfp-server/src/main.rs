@@ -17,6 +17,7 @@ mod index;
 mod keepawake;
 mod net;
 mod service;
+mod usn;
 mod volumes;
 
 use std::time::Instant;
@@ -123,39 +124,7 @@ fn serve_volumes() {
     std::thread::spawn(move || keepawake::run(data));
     for (i, v) in vols.into_iter().enumerate() {
         let state = state.clone();
-        // the index kept from the last time: the disk is searchable at once (Windows just started, the service restarted)
-        // while its MFT is read again; the new index then replaces it and is kept in its turn
-        let kept = data_dir().join("index").join(format!("{}-{:08X}.idx", v.letter.trim_end_matches(':'), v.serial));
-        std::thread::spawn(move || {
-            let t = Instant::now();
-            if let Ok(ix) = VolumeIndex::saved(&kept) {
-                eprintln!("rfp-server: {} from its kept index in {:.1} s", v.letter, t.elapsed().as_secs_f64());
-                let mut all = state.volumes.write().unwrap_or_else(|e| e.into_inner());
-                all[i].index = Some(ix);
-                all[i].state = "ready".into();
-            }
-            let t = Instant::now();
-            let read = volumes::read_volume(&v.letter);
-            match read {
-                Ok(ix) => {
-                    eprintln!("rfp-server: {} read: {} files, {} folders, {:.1} s", v.letter, ix.files, ix.folders, t.elapsed().as_secs_f64());
-                    if let Err(e) = ix.save(&kept) {
-                        eprintln!("rfp-server: {} not kept: {e}", v.letter);
-                    }
-                    let mut all = state.volumes.write().unwrap_or_else(|e| e.into_inner());
-                    all[i].index = Some(ix);
-                    all[i].state = "ready".into();
-                }
-                Err(e) => {
-                    eprintln!("rfp-server: {}: {e}", v.letter);
-                    let mut all = state.volumes.write().unwrap_or_else(|e| e.into_inner());
-                    // a kept index stays searchable when the disk cannot be read again now
-                    if all[i].index.is_none() {
-                        all[i].state = e.to_string();
-                    }
-                }
-            }
-        });
+        std::thread::spawn(move || follow(state, i, v.letter, v.serial));
     }
     run(state)
 }
@@ -238,6 +207,158 @@ fn client_pair(addr: &str, share: &str, mount: &str) {
             eprintln!("{addr}: {e}");
             std::process::exit(1)
         }
+    }
+}
+
+/// Keeps one volume's index: from the index kept last time (searchable at once), brought up to date through the change
+/// journal; the whole MFT is read only when there is no kept index or the journal cannot say what changed (it was reset, or
+/// wrapped while the server was off). Then the journal is followed every 3 s for the life of the server: a file created,
+/// renamed, moved or deleted is found in seconds. The index and the journal position are kept again every 5 minutes of
+/// changes and after each whole read.
+#[cfg(windows)]
+fn follow(state: std::sync::Arc<net::State>, i: usize, letter: String, serial: u32) {
+    use std::time::Duration;
+    let base = data_dir().join("index").join(format!("{}-{:08X}", letter.trim_end_matches(':'), serial));
+    let (kept, mark) = (base.with_extension("idx"), base.with_extension("usn"));
+    let put = |ix: VolumeIndex| {
+        let mut all = state.volumes.write().unwrap_or_else(|e| e.into_inner());
+        all[i].index = Some(ix);
+        all[i].state = "ready".into();
+    };
+    let keep = |pos: Option<usn::Journal>| {
+        let all = state.volumes.read().unwrap_or_else(|e| e.into_inner());
+        if let Some(ix) = &all[i].index {
+            match ix.save(&kept) {
+                Ok(()) => {
+                    let _ = match pos {
+                        Some(j) => std::fs::write(&mark, format!("{} {}", j.id, j.next)),
+                        None => std::fs::remove_file(&mark),
+                    };
+                }
+                Err(e) => eprintln!("rfp-server: {letter} not kept: {e}"),
+            }
+        }
+    };
+    // a volume whose journal is turned off (or cannot be opened) is read once, as before: never read again in a loop
+    let vol = usn::Volume::open(&letter)
+        .and_then(|v| v.journal().map(|_| v))
+        .map_err(|e| eprintln!("rfp-server: {letter}: no change journal ({e}): read once"))
+        .ok();
+    let boot = vol.as_ref().and_then(|v| v.boot().ok());
+    // where the kept index stopped in the journal
+    let mut pos: Option<usn::Journal> = std::fs::read_to_string(&mark).ok().and_then(|t| {
+        let mut p = t.split_whitespace();
+        Some(usn::Journal { id: p.next()?.parse().ok()?, first: 0, next: p.next()?.parse().ok()? })
+    });
+    let t = Instant::now();
+    match VolumeIndex::saved(&kept) {
+        Ok(ix) => {
+            eprintln!("rfp-server: {letter} from its kept index in {:.1} s", t.elapsed().as_secs_f64());
+            put(ix);
+        }
+        Err(_) => pos = None,
+    }
+    // the records that changed, as they are now; `None` when the journal cannot say (read the whole MFT)
+    let changes = |at: usn::Journal| -> Option<(Vec<(u32, Option<mft::Record>)>, usn::Journal)> {
+        let (vol, boot) = (vol.as_ref()?, boot.as_ref()?);
+        let (numbers, next) = vol.changed(at.id, at.next).ok()?;
+        // a change too large to follow record by record (a whole disk copied): read again
+        if numbers.len() > 1_000_000 {
+            return None;
+        }
+        let list = numbers
+            .into_iter()
+            .filter_map(|n| match vol.record(n, boot.record_size as usize, boot.bytes_per_sector as usize) {
+                Ok(Some(rec)) => Some((n, mft::parse_record(&rec, n as u64))),
+                Ok(None) => Some((n, None)),
+                Err(_) => None,
+            })
+            .collect();
+        Some((list, usn::Journal { next, ..at }))
+    };
+    let mut changed_since_kept = 0usize;
+    let mut kept_at = Instant::now();
+    let mut told_at = Instant::now();
+    let mut told = 0usize;
+    let mut last_full: Option<Instant> = None;
+    let mut first = true;
+    loop {
+        // caught up from the journal, or read whole
+        let caught = pos.and_then(|at| {
+            let t = Instant::now();
+            let (list, now) = changes(at)?;
+            let n = list.len();
+            // nothing changed: the index stays as it is (no work every 3 s on an idle disk)
+            if n == 0 {
+                return Some((0, now, t));
+            }
+            let fresh = {
+                let all = state.volumes.read().unwrap_or_else(|e| e.into_inner());
+                all[i].index.as_ref().map(|ix| ix.refreshed(list))
+            }?;
+            put(fresh);
+            Some((n, now, t))
+        });
+        match caught {
+            Some((n, now, t)) => {
+                // the first catch-up after the start: what changed while the server was off
+                if first {
+                    eprintln!("rfp-server: {letter} brought up to date: {n} changes in {:.1} s", t.elapsed().as_secs_f64());
+                    first = false;
+                }
+                changed_since_kept += n;
+                told += n;
+                pos = Some(now);
+            }
+            None => {
+                // the journal failed right after a whole read: wait instead of reading 2 GB again and again
+                if last_full.is_some_and(|t| t.elapsed() < Duration::from_secs(600)) {
+                    std::thread::sleep(Duration::from_secs(60));
+                    continue;
+                }
+                last_full = Some(Instant::now());
+                let t = Instant::now();
+                let start = vol.as_ref().and_then(|v| v.journal().ok());
+                match volumes::read_volume(&letter) {
+                    Ok(ix) => {
+                        eprintln!("rfp-server: {letter} read: {} files, {} folders, {:.1} s", ix.files, ix.folders, t.elapsed().as_secs_f64());
+                        put(ix);
+                        // what changed while it was read comes at the next turn
+                        pos = start;
+                        first = false;
+                        keep(pos);
+                        kept_at = Instant::now();
+                        changed_since_kept = 0;
+                    }
+                    Err(e) => {
+                        eprintln!("rfp-server: {letter}: {e}");
+                        let mut all = state.volumes.write().unwrap_or_else(|e| e.into_inner());
+                        // a kept index stays searchable when the disk cannot be read again now
+                        if all[i].index.is_none() {
+                            all[i].state = e.to_string();
+                        }
+                        drop(all);
+                        std::thread::sleep(Duration::from_secs(60));
+                        continue;
+                    }
+                }
+            }
+        }
+        if changed_since_kept > 0 && kept_at.elapsed() > Duration::from_secs(300) {
+            keep(pos);
+            kept_at = Instant::now();
+            changed_since_kept = 0;
+        }
+        if told > 0 && told_at.elapsed() > Duration::from_secs(60) {
+            eprintln!("rfp-server: {letter} followed {told} changes");
+            told = 0;
+            told_at = Instant::now();
+        }
+        // without a journal (it could not be opened) the index stays as read
+        if vol.is_none() || boot.is_none() {
+            return;
+        }
+        std::thread::sleep(Duration::from_secs(3));
     }
 }
 

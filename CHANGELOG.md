@@ -7,6 +7,16 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 ## Unreleased
 
 ### Added
+- **RustFilesPlus Server follows each disk's change journal** (USN journal; based on rustyfiles' `rf-win/src/usn.rs`). Every
+  3 s it reads what Windows wrote in the journal and asks the file system for those records as they are now
+  (`FSCTL_GET_NTFS_FILE_RECORD`); the table takes them (`Table::refresh` in the shared `mft.rs`) and a new index is made beside
+  the one being searched, which it then replaces. With the kept index the server also keeps where it stopped in the journal:
+  at start it applies only what changed while it was off, and the whole MFT is read only when there is no kept index, the
+  journal was reset or wrapped, or more than a million files changed (at most once in 10 minutes; a volume without a journal
+  is read once). Tried on the PC, only in the server's own folder on C:: a file created was found 4 s later, renamed it was
+  found under its new name only, deleted it was gone; after a restart the four disks were up to date in under 2 s (96 changes
+  on C:) without reading any MFT. Cost measured over a minute: 3.8 s of CPU (6% of one CPU core), about 1 GB of
+  memory. Not tried: a folder renamed with files in it (covered by the table's test), a journal that wrapped.
 - **RustFilesPlus Server keeps each disk's index** (`index\<letter>-<serial>.idx` in its data folder, written whole or not
   at all): after Windows starts or the service restarts, each disk is searchable from its kept index at once while its MFT is
   read again in the background, and the new index replaces it and is kept. Measured on the PC: the four disks loaded in
