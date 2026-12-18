@@ -7,6 +7,12 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 ## Unreleased
 
 ### Added
+- **The pinned sections' titles in a pill** (owner's request, 2026-12-18), as the address and search boxes: a faint fill and
+  a finer edge in the section's colour (neutral without one), so the sections stand apart. The search box's hint is its own
+  label: about two thirds of the text's size, the text colour at 32%, in the middle of the box (the field's placeholder sat at
+  its top and took no transparency). Seen and approved by the owner. Known, not fixed: right after start the pills can be cut
+  at the right until the sidebar is scrolled or resized (macOS gives the scroller room of its own when a mouse is connected,
+  after the first layout); three fixes were tried and taken back, each changed the drag of the sidebar's edge.
 - **The address and the search are two boxes** (owner's design, 2026-12-18). The address box at the left takes the width
   left over and always shows the breadcrumb, so a result's full path stays in view (a path typed has a field of its own in it);
   the search box at the right is about 35 characters wide. ⚡ (instant search of the NTFS disks) and the magnifier (this folder

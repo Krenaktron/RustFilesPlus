@@ -614,7 +614,17 @@ final class SidebarListView: HoverView {
                     NSRect(x: r.minX + 4, y: (from < to ? r.maxY : r.minY) - 1, width: r.width - 8, height: 2).fill()
                 }
                 let y = r.minY + (AppSettings.compactSidebar ? 4 : 8)
-                var x = r.minX + 8
+                // Krenaktron fork (owner's request, 2026-12-18): the title in a pill, as the address and search boxes, in
+                // its section's colour (a faint fill, a finer edge) so the sections stand apart; neutral without a colour
+                let pill = NSRect(x: r.minX + 2, y: y - 4, width: r.width - 4, height: 24).insetBy(dx: 0.5, dy: 0.5)
+                let pillPath = NSBezierPath(roundedRect: pill, xRadius: pill.height / 2, yRadius: pill.height / 2)
+                let tone = item.tint ?? p.textTertiary
+                tone.withAlphaComponent(p.dark ? 0.16 : 0.12).setFill()
+                pillPath.fill()
+                tone.withAlphaComponent(p.dark ? 0.45 : 0.35).setStroke()
+                pillPath.lineWidth = 1
+                pillPath.stroke()
+                var x = r.minX + 10
                 if let c = item.tint {
                     c.setFill()
                     NSBezierPath(roundedRect: NSRect(x: x, y: y + 4, width: 8, height: 8), xRadius: 2, yRadius: 2).fill()

@@ -220,6 +220,12 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
     private var submitted: String?
     /// Krenaktron fork: the search box's place (the recent searches open under it).
     private let searchArea = FlippedView()
+    /// Krenaktron fork: the box's hint, drawn here (the field's own placeholder sits at the top of the field and takes no
+    /// transparency): smaller than the text, faint, in the middle of the box; clicks go through it to the field.
+    private let hintLabel = PassThroughLabel(labelWithString: "")
+    private var hintFont: NSFont {
+        NSFont(descriptor: Metrics.textSm.fontDescriptor, size: (Metrics.textSm.pointSize * 0.65).rounded()) ?? Metrics.textXs
+    }
     private var addressRect = NSRect.zero
     private var searchRect = NSRect.zero
 
@@ -286,7 +292,10 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
             RecentSearches.remove(q)
             self?.updateSuggestions()
         }
-        [searchArea, breadcrumb, pathField, field, commandButton, searchButton, instantButton, clearButton, recentButton, disksButton, goButton]
+        hintLabel.lineBreakMode = .byTruncatingTail
+        hintLabel.isSelectable = false
+        hintLabel.drawsBackground = false
+        [searchArea, breadcrumb, pathField, field, hintLabel, commandButton, searchButton, instantButton, clearButton, recentButton, disksButton, goButton]
             .forEach(addSubview)
         NotificationCenter.default.addObserver(forName: .rfSettingsChanged, object: nil, queue: .main) { [weak self] note in
             let key = AppSettings.changedKey(note)
@@ -358,6 +367,8 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
         }
         searchArea.frame = searchRect
         field.frame = NSRect(x: searchTextRect.minX + 12, y: (h - fh) / 2, width: max(searchTextRect.width - 24, 0), height: fh)
+        let lh = ceil(hintFont.ascender - hintFont.descender + hintFont.leading) + 2
+        hintLabel.frame = NSRect(x: field.frame.minX, y: ((h - lh) / 2).rounded(), width: field.frame.width, height: lh)
         // the address box: the rest; Go to a path at its end, round
         addressRect = NSRect(x: 0, y: 0, width: max(right, 0), height: h)
         commandButton.frame = at(addressRect.maxX - inset - b)
@@ -417,6 +428,7 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
         instantButton.isOn = open && instant
         searchButton.isOn = open && boxKind == .filter
         commandButton.isOn = mode == .path
+        updateHint()
         needsLayout = true
         needsDisplay = true
     }
@@ -526,21 +538,24 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
         inner(searchRect, searchTextRect, active: searching)
     }
 
-    /// Krenaktron fork: the hint in the search box, half the text's size and faint (owner's choice), in the middle.
+    /// Krenaktron fork: the hint in the search box, about two thirds of the text's size and faint (owner's choice), in the
+    /// middle of the box.
     private func setHint(_ text: String?) {
-        guard let text else { return field.placeholderAttributedString = nil }
-        let big = Metrics.textSm
-        let small = NSFont(descriptor: big.fontDescriptor, size: big.pointSize * 0.5) ?? big
-        let drop = ((big.ascender - big.descender) - (small.ascender - small.descender)) / 2
-        field.placeholderAttributedString = NSAttributedString(string: text, attributes: [
-            .font: small,
-            .foregroundColor: Palette.of(self).textTertiary,
-            .baselineOffset: -drop,
-        ])
+        field.placeholderString = nil
+        hintLabel.stringValue = text ?? ""
+        hintLabel.font = hintFont
+        hintLabel.textColor = Palette.of(self).text.withAlphaComponent(0.32)
+        updateHint()
+    }
+
+    /// The hint shows while the box is shown and empty, as a placeholder does.
+    private func updateHint() {
+        hintLabel.isHidden = field.isHidden || !field.stringValue.isEmpty || hintLabel.stringValue.isEmpty
     }
 
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
+        hintLabel.textColor = Palette.of(self).text.withAlphaComponent(0.32)
         needsDisplay = true
     }
 
@@ -777,4 +792,9 @@ final class SearchGoButton: HoverView {
         pressed = false
         if bounds.contains(convert(event.locationInWindow, from: nil)) { action?() }
     }
+}
+
+/// Krenaktron fork: a label that lets clicks through to what is under it (the search box's hint over its field).
+final class PassThroughLabel: NSTextField {
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }
