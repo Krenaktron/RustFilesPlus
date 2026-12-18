@@ -227,8 +227,11 @@ fn same_file(a: &Path, b: &Path) -> bool {
 
 /// Uninstalls: the service, the Firewall rule and the data folder (every paired Mac loses access). The program's folder
 /// stays (a running program cannot delete itself); it can be deleted by hand.
-pub fn uninstall_all(data: &Path) {
-    service::uninstall(data);
+/// Uninstalls: the service, the Firewall rule, the Installed apps entry, the Start menu shortcut and (when this program
+/// closes) its folder. The data folder stays unless `erase_data`: a later install finds the disks kept awake, the Macs
+/// paired and the indexes as they were.
+pub fn uninstall_all(data: &Path, erase_data: bool) {
+    service::uninstall(data, erase_data);
     for name in std::iter::once(RULE).chain(OLD_RULES) {
         quiet("netsh", &["advfirewall", "firewall", "delete", "rule", &format!("name={name}")]);
     }
@@ -310,7 +313,7 @@ fn run_basic(data: &Path) {
         match ask(&t, &say(&t, "installed_choice", &[]), MB_YESNOCANCEL | MB_ICONINFORMATION) {
             r if r == IDYES => {}
             r if r == IDNO => {
-                uninstall_all(data);
+                uninstall_all(data, false);
                 let folder = installed_exe().parent().map(|p| p.display().to_string()).unwrap_or_default();
                 ask(&t, &say(&t, "uninstalled", &[("folder", &folder)]), MB_OK | MB_ICONINFORMATION);
                 return;
@@ -541,7 +544,7 @@ impl Wizard {
                 true
             }
             B_CONFIRM_UNINSTALL => {
-                uninstall_all(&self.data);
+                uninstall_all(&self.data, false);
                 self.go(hwnd, Page::Uninstalled);
                 true
             }

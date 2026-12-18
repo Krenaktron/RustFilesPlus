@@ -233,6 +233,8 @@ struct Window {
     after_confirm: Option<bool>,
     /// Every Mac was disconnected at this moment: the Mac page says so.
     disconnected: Option<Instant>,
+    /// Uninstalling also erases the settings, pairings and indexes (off: they stay for a later install).
+    erase_data: bool,
     /// The disks are asked again every few seconds while the window is open (a server still starting answers late).
     asked: Instant,
     asking: Arc<std::sync::atomic::AtomicBool>,
@@ -913,6 +915,26 @@ impl Window {
                         ui.add(egui::Label::new(RichText::new(self.t.get(b)).size(14.0).color(l.text)).wrap());
                     });
                 });
+                if self.page == Page::ConfirmUninstall {
+                    // the settings stay unless the user asks: a switch, off by default
+                    ui.add_space(10.0);
+                    let mut erase = self.erase_data;
+                    self.card(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            ui.spacing_mut().item_spacing.x = 12.0;
+                            ui.label(glyph(icon::DELETE, 22.0, if erase { l.danger } else { l.text3 }));
+                            ui.vertical(|ui| {
+                                ui.spacing_mut().item_spacing.y = 2.0;
+                                ui.label(strong(&self.t.get("erase_title"), 14.5, l.text));
+                                ui.add(egui::Label::new(RichText::new(self.t.get("erase_sub")).size(13.0).color(l.text2)).wrap());
+                            });
+                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                self.toggle(ui, &mut erase);
+                            });
+                        });
+                    });
+                    self.erase_data = erase;
+                }
                 if lock(&self.shared).busy {
                     ui.add_space(12.0);
                     ui.horizontal(|ui| {
@@ -996,10 +1018,10 @@ impl Window {
                     let b = if uninstall { "btn_uninstall" } else { "btn_disconnect" };
                     if self.button(ui, Some(if uninstall { icon::DELETE } else { icon::LINK_OFF }), &self.t.get(b), 2, !busy) {
                         lock(&self.shared).busy = true;
-                        let (data, shared, ctx) = (self.data.clone(), self.shared.clone(), ui.ctx().clone());
+                        let (data, shared, ctx, erase) = (self.data.clone(), self.shared.clone(), ui.ctx().clone(), self.erase_data);
                         std::thread::spawn(move || {
                             if uninstall {
-                                setup::uninstall_all(&data);
+                                setup::uninstall_all(&data, erase);
                             } else {
                                 let _ = setup::new_pairing(&data);
                                 let _ = crate::macs::clear(&data);
@@ -1127,6 +1149,7 @@ pub fn run(data: &Path, uninstall: bool) -> bool {
                 started_install: false,
                 after_confirm: None,
                 disconnected: None,
+                erase_data: false,
                 asked: Instant::now(),
                 asking: Default::default(),
             };

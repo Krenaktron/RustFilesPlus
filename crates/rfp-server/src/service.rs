@@ -76,11 +76,17 @@ pub fn remove_service() -> bool {
     removed
 }
 
-pub fn uninstall(data: &std::path::Path) -> bool {
+/// Removes the service. `erase_data`: the data folder goes too (settings, pairings, kept indexes); otherwise it stays,
+/// so installing again finds everything as it was (owner, 2026-12-18: the user's settings are not ephemeral).
+pub fn uninstall(data: &std::path::Path, erase_data: bool) -> bool {
     sc(&["stop", NAME]);
     let removed = sc(&["delete", NAME]);
     // the service is gone or going: a moment for it to let go of its log
     std::thread::sleep(std::time::Duration::from_secs(2));
+    if !erase_data {
+        eprintln!("{} kept (settings, pairings, indexes)", data.display());
+        return removed;
+    }
     match std::fs::remove_dir_all(data) {
         Ok(()) => eprintln!("{} deleted", data.display()),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}

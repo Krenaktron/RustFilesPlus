@@ -75,7 +75,7 @@ fn main() {
         },
         #[cfg(windows)]
         Some("uninstall-all") => {
-            setup::uninstall_all(&data_dir());
+            setup::uninstall_all(&data_dir(), args.iter().any(|a| a == "--erase-data"));
             setup::finish();
         }
         #[cfg(windows)]
@@ -95,7 +95,7 @@ fn main() {
         #[cfg(windows)]
         Some("install") => std::process::exit(if service::install() { 0 } else { 1 }),
         #[cfg(windows)]
-        Some("uninstall") => std::process::exit(if service::uninstall(&data_dir()) { 0 } else { 1 }),
+        Some("uninstall") => std::process::exit(if service::uninstall(&data_dir(), args.iter().any(|a| a == "--erase-data")) { 0 } else { 1 }),
         Some("pairing") => println!("{}", identity().pairing_code()),
         Some("client") if args.len() >= 3 => client(&args[1], &args[2], &args[3..].join(" ")),
         Some("keep-awake") => keep_awake_here(&args[1..]),
