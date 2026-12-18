@@ -25,8 +25,10 @@ static STATUS: OnceLock<usize> = OnceLock::new();
 static RUN: OnceLock<fn()> = OnceLock::new();
 
 fn sc(args: &[&str]) -> bool {
-    match Command::new("sc.exe").args(args).status() {
-        Ok(s) => s.success(),
+    // no window: the installer runs without a terminal
+    use std::os::windows::process::CommandExt;
+    match Command::new("sc.exe").args(args).creation_flags(0x0800_0000).output() {
+        Ok(s) => s.status.success(),
         Err(e) => {
             eprintln!("sc.exe: {e}");
             false
@@ -37,13 +39,17 @@ fn sc(args: &[&str]) -> bool {
 /// Installs the service for this program where it is now (start with Windows, as Local System, restarted after a failure)
 /// and starts it. Run as administrator.
 pub fn install() -> bool {
-    let exe = match std::env::current_exe() {
-        Ok(p) => p,
+    match std::env::current_exe() {
+        Ok(exe) => install_at(&exe),
         Err(e) => {
             eprintln!("{e}");
-            return false;
+            false
         }
-    };
+    }
+}
+
+/// The same for the program at `exe` (the installer's copy in Program Files).
+pub fn install_at(exe: &std::path::Path) -> bool {
     let bin = format!("\"{}\" service", exe.display());
     if !sc(&["create", NAME, "binPath=", &bin, "start=", "auto", "DisplayName=", "RustFilesPlus Server"]) {
         return false;
@@ -56,6 +62,20 @@ pub fn install() -> bool {
 /// Stops and removes the service, and deletes its data folder (certificate, pairing token, keep-awake choice, log): every
 /// Mac paired with it can no longer ask anything, and nothing of the server is left on this computer. Installed again, it
 /// makes a new token, and a Mac pairs again by itself through a share.
+/// Stops and removes the service only, its data kept (an update: the Macs stay paired).
+pub fn remove_service() -> bool {
+    sc(&["stop", NAME]);
+    let removed = sc(&["delete", NAME]);
+    // Windows lets go of a deleted service once it stopped: a moment, so the new one can take its name
+    for _ in 0..20 {
+        if !sc(&["query", NAME]) {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(250));
+    }
+    removed
+}
+
 pub fn uninstall(data: &std::path::Path) -> bool {
     sc(&["stop", NAME]);
     let removed = sc(&["delete", NAME]);

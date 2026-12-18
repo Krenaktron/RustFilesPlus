@@ -17,6 +17,7 @@ mod index;
 mod keepawake;
 mod net;
 mod service;
+mod setup;
 mod usn;
 mod volumes;
 
@@ -30,6 +31,10 @@ fn usage() -> ! {
     eprintln!("       rfp-server volumes            (Windows: the NTFS volumes and the shares on them)");
     eprintln!("       rfp-server test-volume D: [search words]   (Windows, as administrator: reads D:'s MFT)");
     eprintln!("       rfp-server serve              (Windows, as administrator: every NTFS volume, port {})", net::PORT);
+    eprintln!("       rfp-server                    (Windows: the installer, step by step; also `setup`)");
+    eprintln!("       rfp-server install-all        (Windows, as administrator: installs or updates, as the installer does)");
+    eprintln!("       rfp-server uninstall-all      (Windows, as administrator: service, Firewall rule and data removed)");
+    eprintln!("       rfp-server status             (Windows: installed?, network type, the disks and their shares)");
     eprintln!("       rfp-server install            (Windows, as administrator: a service that starts with Windows)");
     eprintln!("       rfp-server uninstall          (Windows, as administrator: removes the service and its data: every pairing ends)");
     eprintln!("       rfp-server keep-awake [off | D: F: …] [--every SECONDS]   (keeps those disks awake; no argument: the choice)");
@@ -45,6 +50,33 @@ fn usage() -> ! {
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str) {
+        // a double click (no argument), or the installer asked again with administrator permission
+        #[cfg(windows)]
+        None | Some("setup") => {
+            setup::run(&data_dir(), false);
+            setup::finish();
+        }
+        // Settings › Apps › Installed apps › Uninstall: the installer, on its uninstall page
+        #[cfg(windows)]
+        Some("uninstall-ui") => {
+            setup::run(&data_dir(), true);
+            setup::finish();
+        }
+        #[cfg(windows)]
+        Some("install-all") => match setup::install_all() {
+            Ok(()) => println!("installed: {}", setup::installed_exe().display()),
+            Err(e) => {
+                eprintln!("{e}");
+                std::process::exit(1)
+            }
+        },
+        #[cfg(windows)]
+        Some("uninstall-all") => {
+            setup::uninstall_all(&data_dir());
+            setup::finish();
+        }
+        #[cfg(windows)]
+        Some("status") => setup::status(),
         Some("test-file") if args.len() >= 2 => test_file(&args[1], &args[2..].join(" ")),
         #[cfg(windows)]
         Some("volumes") => list_volumes(),

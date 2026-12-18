@@ -7,6 +7,16 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 ## Unreleased
 
 ### Added
+- **RustFilesPlus Server installs itself for people.** A double click (no terminal) asks Windows for administrator permission
+  and opens an installer in Windows' modern dialogs, in the language Windows is shown in (the Mac app's 48, English
+  otherwise), with buttons that say what they do: Install, Continue, Finish, Copy address; installed already, Update or
+  repair and Uninstall (with a confirmation). It copies the program to `C:\Program Files\RustFilesPlus Server`, makes the
+  service, one Windows Firewall rule (that program, TCP 47800, private networks, local subnet), an entry in Settings › Apps ›
+  Installed apps (Windows' own Uninstall opens its uninstall page) and a Start menu entry; the Mac's address comes on the last
+  page, after the install, with Copy. Uninstalling removes the service, the rule, the data, the entry, the shortcut and the
+  program's folder (once it has closed). The same steps as commands: `install-all`, `uninstall-all`, `status`. Tried through
+  SSH on a Windows PC (install, update, Installed apps entry, Start menu, the Mac still paired); the windows seen by the owner.
+  Not tried yet: a first install on a clean PC, an uninstall.
 - **The folder tree shows the ">" only on folders it can open** (owner's request, 2026-12-18). rustyfiles took every closed
   folder for one with subfolders (no disk read per row), so empty folders had the arrow too. Each closed folder shown is
   now looked at off the main thread (read until its first subfolder, hidden ones and packages left out as the tree does) and
