@@ -30,6 +30,13 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
   `RustFilesPlusServer`, starts with Windows, Local System, restarted 10/30/60 s after a failure; what it prints goes to
   `server.log` in the data folder (starts over past 1 MB). Tried: install, stop, start, and a killed process came back by
   itself. The Windows Firewall rule (port 47800, private networks, local subnet, this program only) is still made by hand.
+- **RustFilesPlus Server keeps disks awake** (the Mac app's Keep Disks Awake, for the disks of the server's computer; some USB
+  cases stop their disks after 20 minutes without reads). For each chosen volume it reads one block of 4 KB of the MFT from the
+  disk itself (`FILE_FLAG_NO_BUFFERING`, never Windows' cache), at a new place each time; nothing is written. Works with the Mac
+  off or the app closed. Off until a disk is chosen: `rfp-server keep-awake D: F: --every 60` on the PC, or from a paired Mac
+  with the request `KEEPAWAKE {json}` (`client-keep-awake` to try it); the choice is `keep-awake.json` in the data folder,
+  applied within seconds, 15 s to 10 min. Measured on the PC with Windows' disk counters: 12 reads in 60 s on the idle 6 TB disk
+  at 15 s (3 reads of 4 KB each time), no error in the log. Not tried yet: a whole hour to see the case no longer stop the disks.
 
 ## 1.1.0 (2026-12-15)
 

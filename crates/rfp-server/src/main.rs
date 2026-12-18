@@ -11,6 +11,7 @@ mod mft;
 mod namequery;
 
 mod index;
+mod keepawake;
 mod net;
 mod service;
 mod volumes;
@@ -27,9 +28,11 @@ fn usage() -> ! {
     eprintln!("       rfp-server serve              (Windows, as administrator: every NTFS volume, port {})", net::PORT);
     eprintln!("       rfp-server install            (Windows, as administrator: a service that starts with Windows)");
     eprintln!("       rfp-server uninstall          (Windows, as administrator: stops and removes the service)");
+    eprintln!("       rfp-server keep-awake [off | D: F: …] [--every SECONDS]   (keeps those disks awake; no argument: the choice)");
     eprintln!("       rfp-server serve-file <$MFT file> <letter>   (a test server for one MFT file)");
     eprintln!("       rfp-server pairing            (the code to give RustFilesPlus once)");
     eprintln!("       rfp-server client <host:port> <pairing code> [search words]   (a test client)");
+    eprintln!("       rfp-server client-keep-awake <host:port> <pairing code> [off | D: F: …] [--every SECONDS]");
     eprintln!("The data folder (certificate, key, token) is {}; RFP_SERVER_DATA changes it.", data_dir().display());
     std::process::exit(2)
 }
@@ -53,6 +56,8 @@ fn main() {
         Some("uninstall") => std::process::exit(if service::uninstall() { 0 } else { 1 }),
         Some("pairing") => println!("{}", identity().pairing_code()),
         Some("client") if args.len() >= 3 => client(&args[1], &args[2], &args[3..].join(" ")),
+        Some("keep-awake") => keep_awake_here(&args[1..]),
+        Some("client-keep-awake") if args.len() >= 3 => keep_awake_there(&args[1], &args[2], &args[3..]),
         _ => usage(),
     }
 }
@@ -85,7 +90,11 @@ fn serve_file(path: &str, letter: &str) {
     });
     let served = net::Served { letter: letter.to_string(), label: "test".into(), serial: 0, index: Some(ix), state: "ready".into() };
     let share = net::ShareInfo { name: "TEST".into(), letter: letter.to_string(), inside: String::new() };
-    run(std::sync::Arc::new(net::State { volumes: std::sync::RwLock::new(vec![served]), shares: std::sync::RwLock::new(vec![share]) }))
+    run(std::sync::Arc::new(net::State {
+        volumes: std::sync::RwLock::new(vec![served]),
+        shares: std::sync::RwLock::new(vec![share]),
+        data: data_dir(),
+    }))
 }
 
 /// Every NTFS volume of this computer, each read in the background (searchable as soon as it is read), and its shares.
@@ -100,7 +109,13 @@ fn serve_volumes() {
         .iter()
         .map(|v| net::Served { letter: v.letter.clone(), label: v.label.clone(), serial: v.serial, index: None, state: "reading".into() })
         .collect();
-    let state = std::sync::Arc::new(net::State { volumes: std::sync::RwLock::new(served), shares: std::sync::RwLock::new(shares) });
+    let state = std::sync::Arc::new(net::State {
+        volumes: std::sync::RwLock::new(served),
+        shares: std::sync::RwLock::new(shares),
+        data: data_dir(),
+    });
+    let data = data_dir();
+    std::thread::spawn(move || keepawake::run(data));
     for (i, v) in vols.into_iter().enumerate() {
         let state = state.clone();
         std::thread::spawn(move || {
@@ -121,6 +136,65 @@ fn serve_volumes() {
         });
     }
     run(state)
+}
+
+/// `[off | D: F: …] [--every SECONDS]`: `None` when nothing is asked (only show the choice).
+fn keep_awake_args(args: &[String], now: &keepawake::KeepAwake) -> Option<keepawake::KeepAwake> {
+    if args.is_empty() {
+        return None;
+    }
+    let mut k = keepawake::KeepAwake { letters: Vec::new(), seconds: now.seconds };
+    let mut it = args.iter();
+    while let Some(a) = it.next() {
+        match a.as_str() {
+            "off" => k.letters.clear(),
+            "--every" => k.seconds = it.next().and_then(|s| s.parse().ok()).unwrap_or_else(|| usage()),
+            l => k.letters.push(l.to_string()),
+        }
+    }
+    Some(k)
+}
+
+fn show_keep_awake(k: &keepawake::KeepAwake) {
+    if k.letters.is_empty() {
+        println!("keep awake: off");
+    } else {
+        println!("keep awake: {} every {} s", k.letters.join(" "), k.seconds);
+    }
+}
+
+/// Chooses the disks this computer's server keeps awake (the running service applies it within seconds).
+fn keep_awake_here(args: &[String]) {
+    let dir = data_dir();
+    let now = keepawake::load(&dir);
+    let k = match keep_awake_args(args, &now) {
+        Some(k) => keepawake::save(&dir, &k).unwrap_or_else(|e| {
+            eprintln!("{}: {e}", dir.display());
+            std::process::exit(1)
+        }),
+        None => now,
+    };
+    show_keep_awake(&k);
+}
+
+/// The same, on a paired server over the network.
+fn keep_awake_there(addr: &str, pairing: &str, args: &[String]) {
+    let mut c = net::Client::connect(addr, pairing).unwrap_or_else(|e| {
+        eprintln!("{addr}: {e}");
+        std::process::exit(1)
+    });
+    let now = c.keep_awake(None).unwrap_or_else(|e| {
+        eprintln!("{addr}: {e}");
+        std::process::exit(1)
+    });
+    let k = match keep_awake_args(args, &now) {
+        Some(k) => c.keep_awake(Some(&k)).unwrap_or_else(|e| {
+            eprintln!("{addr}: {e}");
+            std::process::exit(1)
+        }),
+        None => now,
+    };
+    show_keep_awake(&k);
 }
 
 /// A test client: the server's volumes and shares, then a search.

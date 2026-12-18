@@ -144,6 +144,8 @@ pub struct WireHit {
 pub struct State {
     pub volumes: RwLock<Vec<Served>>,
     pub shares: RwLock<Vec<ShareInfo>>,
+    /// The data folder, where the keep-awake choice is kept.
+    pub data: PathBuf,
 }
 
 /// Private and link-local addresses only: the server is for the local network, never the internet.
@@ -218,6 +220,21 @@ fn client(tcp: TcpStream, config: Arc<rustls::ServerConfig>, state: &State, toke
         } else if let Some(json) = ask.strip_prefix("SEARCH ") {
             match serde_json::from_str::<SearchAsk>(json) {
                 Ok(a) => search(state, &a, &mut out)?,
+                Err(e) => writeln!(out, "ERR {e}")?,
+            }
+        } else if ask == "KEEPAWAKE" {
+            serde_json::to_writer(&mut out, &crate::keepawake::load(&state.data))?;
+            writeln!(out)?;
+        } else if let Some(json) = ask.strip_prefix("KEEPAWAKE ") {
+            // a paired Mac chooses which disks of this computer stay awake; the answer is the choice as saved
+            match serde_json::from_str::<crate::keepawake::KeepAwake>(json) {
+                Ok(k) => match crate::keepawake::save(&state.data, &k) {
+                    Ok(k) => {
+                        serde_json::to_writer(&mut out, &k)?;
+                        writeln!(out)?;
+                    }
+                    Err(e) => writeln!(out, "ERR {e}")?,
+                },
                 Err(e) => writeln!(out, "ERR {e}")?,
             }
         } else {
@@ -369,6 +386,18 @@ impl Client {
 
     pub fn volumes(&mut self) -> std::io::Result<Listing> {
         let l = self.ask("VOLUMES")?;
+        serde_json::from_str(&l).map_err(std::io::Error::other)
+    }
+
+    /// The server's keep-awake choice; with `set`, changes it first. The answer is what the server saved.
+    pub fn keep_awake(&mut self, set: Option<&crate::keepawake::KeepAwake>) -> std::io::Result<crate::keepawake::KeepAwake> {
+        let l = match set {
+            Some(k) => self.ask(&format!("KEEPAWAKE {}", serde_json::to_string(k).map_err(std::io::Error::other)?))?,
+            None => self.ask("KEEPAWAKE")?,
+        };
+        if let Some(e) = l.strip_prefix("ERR ") {
+            return Err(std::io::Error::other(e.to_string()));
+        }
         serde_json::from_str(&l).map_err(std::io::Error::other)
     }
 
