@@ -123,19 +123,36 @@ fn serve_volumes() {
     std::thread::spawn(move || keepawake::run(data));
     for (i, v) in vols.into_iter().enumerate() {
         let state = state.clone();
+        // the index kept from the last time: the disk is searchable at once (Windows just started, the service restarted)
+        // while its MFT is read again; the new index then replaces it and is kept in its turn
+        let kept = data_dir().join("index").join(format!("{}-{:08X}.idx", v.letter.trim_end_matches(':'), v.serial));
         std::thread::spawn(move || {
             let t = Instant::now();
+            if let Ok(ix) = VolumeIndex::saved(&kept) {
+                eprintln!("rfp-server: {} from its kept index in {:.1} s", v.letter, t.elapsed().as_secs_f64());
+                let mut all = state.volumes.write().unwrap_or_else(|e| e.into_inner());
+                all[i].index = Some(ix);
+                all[i].state = "ready".into();
+            }
+            let t = Instant::now();
             let read = volumes::read_volume(&v.letter);
-            let mut all = state.volumes.write().unwrap_or_else(|e| e.into_inner());
             match read {
                 Ok(ix) => {
                     eprintln!("rfp-server: {} read: {} files, {} folders, {:.1} s", v.letter, ix.files, ix.folders, t.elapsed().as_secs_f64());
+                    if let Err(e) = ix.save(&kept) {
+                        eprintln!("rfp-server: {} not kept: {e}", v.letter);
+                    }
+                    let mut all = state.volumes.write().unwrap_or_else(|e| e.into_inner());
                     all[i].index = Some(ix);
                     all[i].state = "ready".into();
                 }
                 Err(e) => {
                     eprintln!("rfp-server: {}: {e}", v.letter);
-                    all[i].state = e.to_string();
+                    let mut all = state.volumes.write().unwrap_or_else(|e| e.into_inner());
+                    // a kept index stays searchable when the disk cannot be read again now
+                    if all[i].index.is_none() {
+                        all[i].state = e.to_string();
+                    }
                 }
             }
         });
@@ -294,6 +311,31 @@ fn test_file(path: &str, words: &str) {
             std::process::exit(1)
         }
     };
+    // kept and loaded again, as the server does at each start: the same index
+    let kept = std::env::temp_dir().join("rfp-test-file.idx");
+    let t2 = Instant::now();
+    if let Err(e) = ix.save(&kept) {
+        eprintln!("{}: {e}", kept.display());
+        std::process::exit(1)
+    }
+    let saved_in = t2.elapsed();
+    let t2 = Instant::now();
+    match VolumeIndex::saved(&kept) {
+        Ok(back) => {
+            let size = std::fs::metadata(&kept).map_or(0, |m| m.len());
+            println!(
+                "kept: {} MB written in {:.2} s, loaded again in {:.2} s: {} files, {} folders ({})",
+                size >> 20,
+                saved_in.as_secs_f64(),
+                t2.elapsed().as_secs_f64(),
+                back.files,
+                back.folders,
+                if back.files == ix.files && back.folders == ix.folders && back.search(".psd", false).len() == ix.search(".psd", false).len() { "the same" } else { "DIFFERENT" }
+            );
+        }
+        Err(e) => eprintln!("{}: {e}", kept.display()),
+    }
+    let _ = std::fs::remove_file(&kept);
     report(ix, t, words);
 }
 

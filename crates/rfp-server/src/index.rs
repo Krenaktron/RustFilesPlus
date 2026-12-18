@@ -76,6 +76,33 @@ impl VolumeIndex {
         VolumeIndex::from_stream(BufReader::with_capacity(4 << 20, f), head)
     }
 
+    /// The index kept by `save` (a fraction of a second to load, against up to a minute to read a disk's MFT again).
+    pub fn saved(path: &std::path::Path) -> std::io::Result<VolumeIndex> {
+        let f = std::fs::File::open(path)?;
+        let table = Table::restore(&mut BufReader::with_capacity(8 << 20, f))?;
+        Ok(VolumeIndex::build(table))
+    }
+
+    /// Keeps the index at `path`: written beside it first and put in place whole, so a crash or a power cut never leaves
+    /// half an index there.
+    pub fn save(&self, path: &std::path::Path) -> std::io::Result<()> {
+        use std::io::Write;
+        if let Some(dir) = path.parent() {
+            std::fs::create_dir_all(dir)?;
+        }
+        let tmp = path.with_extension("part");
+        let written = (|| {
+            let mut out = std::io::BufWriter::with_capacity(8 << 20, std::fs::File::create(&tmp)?);
+            self.table.save(&mut out)?;
+            out.flush()
+        })();
+        if let Err(e) = written.and_then(|_| std::fs::rename(&tmp, path)) {
+            let _ = std::fs::remove_file(&tmp);
+            return Err(e);
+        }
+        Ok(())
+    }
+
     fn build(table: Table) -> VolumeIndex {
         let n = table.entries.len();
         // a folder's name: its first link (folders have no hard links)

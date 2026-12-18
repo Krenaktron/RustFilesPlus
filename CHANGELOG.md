@@ -7,6 +7,12 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 ## Unreleased
 
 ### Added
+- **RustFilesPlus Server keeps each disk's index** (`index\<letter>-<serial>.idx` in its data folder, written whole or not
+  at all): after Windows starts or the service restarts, each disk is searchable from its kept index at once while its MFT is
+  read again in the background, and the new index replaces it and is kept. Measured on the PC: the four disks loaded in
+  0.3–0.8 s (reading them takes 15–57 s); a search 4 s after a restart found all the ".psd" hits. A disk that cannot be
+  read again keeps its kept index searchable. `test-file` also keeps an index and loads it back (6 TB disk: 134 MB, written in
+  0.03 s, loaded in 0.04 s, the same counts and hits).
 - **Instant search on the disks of network computers** (step 6 of the network search). A Windows PC running RustFilesPlus
   Server is added with a right click on one of its shares mounted on the Mac (sidebar, a folder in it or the list's
   background): **Include “share” in Instant Search**. Nothing to type: the Mac pairs by proving it opens that share (the
