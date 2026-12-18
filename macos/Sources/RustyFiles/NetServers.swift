@@ -87,7 +87,10 @@ final class NetServers {
         guard !ok.isEmpty else { return "" }
         let disks = ok.reduce(0) { $0 + $1.volumes.count }
         let items = ok.flatMap(\.volumes).reduce(UInt64(0)) { $0 + $1.files + $1.folders }
-        return String(localized: "\(ok.count.formatted()) network computers · \(disks.formatted()) disks · \(items.formatted()) items")
+        let line = String(localized: "\(ok.count.formatted()) network computers · \(disks.formatted()) disks · \(items.formatted()) items")
+        // a disk the computer is still reading (its first start: no kept index yet) is not searched yet: said so
+        let reading = ok.flatMap(\.volumes).filter { $0.state != "ready" }.map(\.letter)
+        return reading.isEmpty ? line : line + " · " + String(localized: "reading \(reading.joined(separator: " "))…")
     }
 
     func start() {
@@ -98,8 +101,8 @@ final class NetServers {
                 MainActor.assumeIsolated { NetServers.shared.updateMounts() }
             }
         }
-        // a computer turned on later, a disk plugged into it: asked again every minute
-        timer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { _ in
+        // a computer turned on later, a disk plugged into it, a disk read: asked again every 20 s (one short question)
+        timer = Timer.scheduledTimer(withTimeInterval: 20, repeats: true) { _ in
             MainActor.assumeIsolated { NetServers.shared.refreshAll() }
         }
     }
@@ -212,6 +215,7 @@ final class NetServers {
         AppSettings.netOffShares = off.sorted()
         applyOffShares()
         NotificationCenter.default.post(name: .rfNtfsIndexChanged, object: nil)
+        if on { refresh(address) } // what the computer has now, at once
     }
 
     /// The computer and share a place on this Mac is on, and where that share is mounted ("/Volumes/Data/Projetos" →
