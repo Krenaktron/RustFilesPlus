@@ -85,7 +85,15 @@
     "disconnect_done": "Every Mac was disconnected",
     "disconnect_done_sub": "To search this PC again, include a disk of it on the Mac (step 2 above).",
     "stat_mac_value": "Connect",
-    "stat_mac": "a Mac to this PC"
+    "stat_mac": "a Mac to this PC",
+    "macs_none": "No Mac has paired with this PC yet.",
+    "mac_row_sub": "{address} · seen {seen}",
+    "legacy_title": "Earlier pairing",
+    "legacy_sub": "Macs included before each Mac had its own key · {address}, seen {seen}",
+    "just_now": "just now",
+    "minutes_ago": "{n} min ago",
+    "hours_ago": "{n} h ago",
+    "days_ago": "{n} days ago"
   },
   "pt-BR": {
     "nav_welcome": "Boas-vindas",
@@ -173,6 +181,14 @@
     "disconnect_done": "Todos os Macs foram desligados",
     "disconnect_done_sub": "Para pesquisar este PC de novo, inclua um disco dele no Mac (passo 2 acima).",
     "stat_mac_value": "Conectar",
-    "stat_mac": "um Mac a este PC"
+    "stat_mac": "um Mac a este PC",
+    "macs_none": "Nenhum Mac pareado com este PC ainda.",
+    "mac_row_sub": "{address} · visto {seen}",
+    "legacy_title": "Pareamento anterior",
+    "legacy_sub": "Macs incluídos antes de cada um ter a sua chave · {address}, visto {seen}",
+    "just_now": "agora",
+    "minutes_ago": "há {n} min",
+    "hours_ago": "há {n} h",
+    "days_ago": "há {n} dias"
   }
 }

@@ -147,7 +147,7 @@ pub fn serve(id: &Identity, state: Arc<State>, port: u16) -> std::io::Result<()>
         }
         let (config, state, token, cert) = (config.clone(), state.clone(), id.token.clone(), sha256(&id.cert));
         std::thread::spawn(move || {
-            match client(tcp, config, &state, &token, &cert) {
+            match client(tcp, config, &state, &token, &cert, peer.ip()) {
                 // a client that went away without saying goodbye (a Mac put to sleep, a dropped Wi-Fi) is not news
                 Err(e) if e.kind() == std::io::ErrorKind::UnexpectedEof => {}
                 Err(e) => eprintln!("rfp-server: {peer}: {e}"),
@@ -158,7 +158,7 @@ pub fn serve(id: &Identity, state: Arc<State>, port: u16) -> std::io::Result<()>
     Ok(())
 }
 
-fn client(tcp: TcpStream, config: Arc<rustls::ServerConfig>, state: &State, token: &str, cert: &[u8; 32]) -> std::io::Result<()> {
+fn client(tcp: TcpStream, config: Arc<rustls::ServerConfig>, state: &State, token: &str, cert: &[u8; 32], peer: IpAddr) -> std::io::Result<()> {
     tcp.set_read_timeout(Some(std::time::Duration::from_secs(300)))?;
     let conn = rustls::ServerConnection::new(config).map_err(std::io::Error::other)?;
     let tls = rustls::StreamOwned::new(conn, tcp);
@@ -166,11 +166,23 @@ fn client(tcp: TcpStream, config: Arc<rustls::ServerConfig>, state: &State, toke
     let mut line = String::new();
     input.read_line(&mut line)?;
     if let Some(json) = line.trim_end().strip_prefix("PAIR ") {
-        return answer_pair(&mut input, state, token, cert, json);
+        return answer_pair(&mut input, state, token, cert, json, peer);
     }
-    // the token is compared in constant time
+    // the token is compared in constant time: the shared key (this PC's window, the command line, Macs paired before
+    // each Mac had its own key) or one Mac's own key (macs.rs), which also says who was seen
     let given = line.trim_end().strip_prefix("HELLO ").unwrap_or("");
-    if !same(given.as_bytes(), token.as_bytes()) {
+    let allowed = if same(given.as_bytes(), token.as_bytes()) {
+        if !peer.is_loopback() {
+            crate::macs::shared_seen(&state.data, &peer.to_string());
+        }
+        true
+    } else if let Some(id) = crate::macs::find(&state.data, given) {
+        crate::macs::seen(&state.data, &id, &peer.to_string());
+        true
+    } else {
+        false
+    };
+    if !allowed {
         let tls = input.get_mut();
         writeln!(tls, "ERR not paired")?;
         tls.flush()?;
@@ -262,7 +274,7 @@ fn piece(path: &str, offset: u64, len: u64) -> std::io::Result<Vec<u8>> {
 
 /// Pairing (see netproto.rs): up to five files; a file this computer cannot read is skipped, and so is one the Mac cannot,
 /// or one whose piece changed between the two reads (a file being saved). A wrong answer waits a second before the next.
-fn answer_pair<S: std::io::Read + Write>(input: &mut BufReader<S>, state: &State, token: &str, cert: &[u8; 32], json: &str) -> std::io::Result<()> {
+fn answer_pair<S: std::io::Read + Write>(input: &mut BufReader<S>, state: &State, token: &str, cert: &[u8; 32], json: &str, peer: IpAddr) -> std::io::Result<()> {
     let say = |input: &mut BufReader<S>, text: String| -> std::io::Result<()> {
         let out = input.get_mut();
         writeln!(out, "{text}")?;
@@ -290,7 +302,9 @@ fn answer_pair<S: std::io::Read + Write>(input: &mut BufReader<S>, state: &State
         let now = piece(&here, ch.offset, ch.len).unwrap_or_default();
         if same(given.as_bytes(), proof(&ch.nonce, cert, &now).as_bytes()) && now == mine {
             eprintln!("rfp-server: paired through {}", share.name);
-            return say(input, format!("OK {token}"));
+            // the Mac's own key, so it can be disconnected alone; the shared key only if the list cannot be written
+            let key = crate::macs::add(&state.data, &ask.name, &peer.to_string()).unwrap_or_else(|_| token.to_string());
+            return say(input, format!("OK {key}"));
         }
         std::thread::sleep(std::time::Duration::from_secs(1));
     }

@@ -111,6 +111,24 @@ pub struct WireHit {
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct PairAsk {
     pub share: String,
+    /// The Mac's computer name, shown in the server's list of Macs with access (Krenaktron, 2026-12-18); an older
+    /// Mac sends none.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub name: String,
+}
+
+/// This computer's name as people know it ("Studio de Ana"), for the server's list of Macs.
+pub fn this_computer_name() -> String {
+    #[cfg(target_os = "macos")]
+    {
+        if let Ok(o) = std::process::Command::new("/usr/sbin/scutil").args(["--get", "ComputerName"]).output() {
+            let n = String::from_utf8_lossy(&o.stdout).trim().to_string();
+            if !n.is_empty() {
+                return n;
+            }
+        }
+    }
+    std::env::var("HOSTNAME").unwrap_or_default()
 }
 
 /// Pairing: the piece of a file the Mac must read through the share.
@@ -242,7 +260,7 @@ pub fn pair(addr: &str, share: &str, mut read: impl FnMut(&Challenge) -> std::io
     let name = ServerName::try_from(NAME).map_err(std::io::Error::other)?.to_owned();
     let conn = rustls::ClientConnection::new(Arc::new(config), name).map_err(std::io::Error::other)?;
     let mut c = Client { input: BufReader::new(rustls::StreamOwned::new(conn, tcp(addr)?)) };
-    let mut line = c.ask(&format!("PAIR {}", serde_json::to_string(&PairAsk { share: share.to_string() }).map_err(std::io::Error::other)?))?;
+    let mut line = c.ask(&format!("PAIR {}", serde_json::to_string(&PairAsk { share: share.to_string(), name: this_computer_name() }).map_err(std::io::Error::other)?))?;
     loop {
         let Some(json) = line.strip_prefix("CHALLENGE ") else {
             return Err(std::io::Error::new(std::io::ErrorKind::PermissionDenied, line.strip_prefix("ERR ").unwrap_or(&line).to_string()));

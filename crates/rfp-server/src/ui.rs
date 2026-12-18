@@ -201,6 +201,8 @@ struct Shared {
     loaded: bool,
     /// The running server answered the window's own question (its disks and their state).
     answered: bool,
+    /// The Macs with access (macs.json), read with the disks.
+    macs: crate::macs::Macs,
     busy: bool,
 }
 
@@ -278,6 +280,7 @@ fn load_disks(data: &Path, shared: &Arc<Mutex<Shared>>) {
     s.public_net = public;
     s.running = running;
     s.answered = !counts.is_empty();
+    s.macs = crate::macs::load(data);
     s.loaded = true;
 }
 
@@ -476,6 +479,20 @@ impl Window {
         let knob = if *on { l.on_accent } else { l.text2 };
         p.circle_filled(egui::pos2(x, rect.center().y), if response.hovered() { 6.0 } else { 5.0 }, knob);
         response.on_hover_cursor(egui::CursorIcon::PointingHand)
+    }
+
+    /// "agora", "há 5 min", "há 2 h", "há 3 dias".
+    fn ago(&self, now: u64, then: u64) -> String {
+        let s = now.saturating_sub(then);
+        if s < 90 {
+            self.t.get("just_now")
+        } else if s < 3600 {
+            self.t.fill("minutes_ago", &[("n", &(s / 60).to_string())])
+        } else if s < 86400 {
+            self.t.fill("hours_ago", &[("n", &(s / 3600).to_string())])
+        } else {
+            self.t.fill("days_ago", &[("n", &(s / 86400).to_string())])
+        }
     }
 
     /// A section heading inside a page.
@@ -823,6 +840,50 @@ impl Window {
                     }
                     if self.managing {
                         self.section(ui, &self.t.get("macs_title"));
+                        // one row per Mac, each with its own Disconnect (owner, 2026-12-18); then the earlier pairing
+                        // (Macs that still use the shared key) and, last, Disconnect every Mac
+                        let macs = lock(&self.shared).macs.clone();
+                        let now = crate::macs::now();
+                        let mut gone: Option<String> = None;
+                        let mut shared_off = false;
+                        if macs.macs.is_empty() && macs.shared_key_seen.is_none() {
+                            ui.label(RichText::new(self.t.get("macs_none")).size(13.0).color(l.text3));
+                            ui.add_space(8.0);
+                        }
+                        for m in &macs.macs {
+                            let name = if m.name.is_empty() { m.address.clone() } else { m.name.clone() };
+                            let sub = self.t.fill("mac_row_sub", &[("address", &m.address), ("seen", &self.ago(now, m.last_seen))]);
+                            self.row(ui, icon::LAPTOP_MAC, l.accent, &name, &sub, |ui| {
+                                if self.button(ui, None, &self.t.get("btn_disconnect"), 2, true) {
+                                    gone = Some(m.id.clone());
+                                }
+                            });
+                            ui.add_space(8.0);
+                        }
+                        if let Some((address, when)) = &macs.shared_key_seen {
+                            let sub = self.t.fill("legacy_sub", &[("address", address), ("seen", &self.ago(now, *when))]);
+                            self.row(ui, icon::LAPTOP_MAC, l.text2, &self.t.get("legacy_title"), &sub, |ui| {
+                                shared_off = self.button(ui, None, &self.t.get("btn_disconnect"), 2, !lock(&self.shared).busy);
+                            });
+                            ui.add_space(8.0);
+                        }
+                        if let Some(id) = gone {
+                            let _ = crate::macs::remove(&self.data, &id);
+                            lock(&self.shared).macs.macs.retain(|x| x.id != id);
+                        }
+                        if shared_off {
+                            // a new shared key: the earlier pairings stop, each Mac with its own key goes on
+                            lock(&self.shared).busy = true;
+                            let (data, shared, ctx) = (self.data.clone(), self.shared.clone(), ui.ctx().clone());
+                            std::thread::spawn(move || {
+                                let _ = setup::new_pairing(&data);
+                                let _ = crate::macs::forget_shared(&data);
+                                lock(&shared).macs.shared_key_seen = None;
+                                lock(&shared).busy = false;
+                                ctx.request_repaint();
+                            });
+                        }
+                        ui.add_space(6.0);
                         let done = self.disconnected.is_some_and(|t| t.elapsed() < Duration::from_secs(120));
                         let mut ask = false;
                         if done {
@@ -941,6 +1002,7 @@ impl Window {
                                 setup::uninstall_all(&data);
                             } else {
                                 let _ = setup::new_pairing(&data);
+                                let _ = crate::macs::clear(&data);
                             }
                             lock(&shared).busy = false;
                             ctx.request_repaint();

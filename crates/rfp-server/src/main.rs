@@ -15,6 +15,7 @@ mod netproto;
 
 mod index;
 mod keepawake;
+mod macs;
 mod net;
 mod service;
 mod setup;
