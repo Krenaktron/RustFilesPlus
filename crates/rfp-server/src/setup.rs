@@ -37,7 +37,7 @@ fn texts() -> HashMap<String, String> {
 }
 
 /// The language Windows is shown in, as the Mac app names its languages ("pt-BR", "zh-Hans", "es-419"…).
-fn language() -> Option<String> {
+pub(crate) fn language() -> Option<String> {
     use windows::Win32::Globalization::{GetUserPreferredUILanguages, MUI_LANGUAGE_NAME};
     let mut count = 0u32;
     let mut len = 0u32;
@@ -93,10 +93,41 @@ pub fn is_installed() -> bool {
     quiet("sc.exe", &["query", service::NAME]).0
 }
 
+/// The service is running now.
+pub fn is_running() -> bool {
+    let (ok, out) = quiet("sc.exe", &["query", service::NAME]);
+    ok && out.contains("RUNNING")
+}
+
+/// Every paired Mac loses access: a new pairing token, and the service restarted with it. A Mac pairs again by itself with
+/// a right click on one of this PC's shares.
+pub fn new_pairing(data: &Path) -> Result<(), String> {
+    let mut t = [0u8; 32];
+    ring::rand::SecureRandom::fill(&ring::rand::SystemRandom::new(), &mut t).map_err(|_| "no random numbers".to_string())?;
+    let token: String = t.iter().map(|b| format!("{b:02x}")).collect();
+    std::fs::write(data.join("pairing.token"), token).map_err(|e| e.to_string())?;
+    quiet("sc.exe", &["stop", service::NAME]);
+    for _ in 0..20 {
+        if !is_running() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(250));
+    }
+    quiet("sc.exe", &["start", service::NAME]);
+    Ok(())
+}
+
 /// Installs or updates: the program copied to Program Files, the service (starts with Windows, restarted after a failure),
 /// the Firewall rule for that program, TCP 47800, private networks and the local subnet only. The data folder (pairing,
 /// kept indexes) stays, so an update keeps the Macs paired.
 pub fn install_all() -> Result<(), String> {
+    install_steps(&|_| {})
+}
+
+/// The same, saying which step it is at (0 the program, 1 the Firewall, 2 the service, 3 Installed apps and the Start menu,
+/// 4 done): the installer's window marks them as they end.
+pub fn install_steps(step: &dyn Fn(usize)) -> Result<(), String> {
+    step(0);
     let me = std::env::current_exe().map_err(|e| e.to_string())?;
     let target = installed_exe();
     if is_installed() {
@@ -117,6 +148,7 @@ pub fn install_all() -> Result<(), String> {
         }
         copied?;
     }
+    step(1);
     for name in std::iter::once(RULE).chain(OLD_RULES) {
         quiet("netsh", &["advfirewall", "firewall", "delete", "rule", &format!("name={name}")]);
     }
@@ -129,11 +161,14 @@ pub fn install_all() -> Result<(), String> {
     if !ok {
         return Err(format!("Windows Firewall: {}", out.trim()));
     }
+    step(2);
     if !service::install_at(&target) {
         return Err("the Windows service could not be created or started".into());
     }
+    step(3);
     register_app(&target);
     start_menu(&target, true);
+    step(4);
     Ok(())
 }
 
@@ -565,7 +600,7 @@ unsafe extern "system" fn callback(
 }
 
 /// Puts `text` on the clipboard (the address for the Mac).
-fn copy_text(text: &str) {
+pub(crate) fn copy_text(text: &str) {
     use std::io::Write;
     if let Ok(mut c) = Command::new("clip").stdin(std::process::Stdio::piped()).creation_flags(NO_WINDOW).spawn() {
         if let Some(mut i) = c.stdin.take() {
@@ -631,6 +666,9 @@ pub fn run(data: &Path, uninstall: bool) {
     // sharp text on any display
     unsafe {
         let _ = windows::Win32::UI::HiDpi::SetProcessDpiAwarenessContext(windows::Win32::UI::HiDpi::DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+    }
+    if crate::ui::run(data, uninstall) {
+        return;
     }
     let Some(dialog) = task_dialog() else { return run_basic(data) };
     let mut wizard = Box::new(Wizard {

@@ -18,6 +18,8 @@ mod keepawake;
 mod net;
 mod service;
 mod setup;
+#[cfg(windows)]
+mod ui;
 mod usn;
 mod volumes;
 

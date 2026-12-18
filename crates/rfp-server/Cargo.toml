@@ -27,6 +27,7 @@ rcgen = { version = "0.14", default-features = false, features = ["crypto", "rin
 
 # Windows: the drives, their file system, the shares (the same windows-rs as rustyfiles' Windows app)
 [target.'cfg(windows)'.dependencies]
+eframe = { version = "0.38.1", default-features = false, features = ["glow", "default_fonts"] }
 windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_NetworkManagement_NetManagement", "Win32_System_Services", "Win32_System_Console", "Win32_System_Ioctl", "Win32_System_IO", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_Globalization", "Win32_UI_Controls", "Win32_System_ApplicationInstallationAndServicing", "Win32_System_LibraryLoader", "Win32_UI_HiDpi"] }
 
 [profile.release]

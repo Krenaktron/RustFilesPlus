@@ -7,6 +7,13 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 ## Unreleased
 
 ### Added
+- **RustFilesPlus Server has its own window** (drawn natively with egui, no web view), in Windows' light or dark theme and
+  accent colour, with Segoe UI and Google's Material Symbols. Installing: a rail of steps (Welcome, Install, Disks, On the Mac)
+  and cards. Installed, the Start menu entry opens the manager: **Overview** (the server's state, disks ready, files and
+  folders found, disks kept awake; Maintenance with Update and Uninstall), **Disks** (each disk with its state, its count,
+  how it is shared and a Keep awake switch) and **On the Mac** (the address with Copy, the two steps, and Macs with access:
+  Disconnect every Mac, which then says it was done). The numbers are asked again every 3 seconds, so a server still starting
+  fills in by itself; text is not selectable and buttons show the hand cursor. Texts in English and Portuguese so far.
 - **RustFilesPlus Server installs itself for people.** A double click (no terminal) asks Windows for administrator permission
   and opens an installer in Windows' modern dialogs, in the language Windows is shown in (the Mac app's 48, English
   otherwise), with buttons that say what they do: Install, Continue, Finish, Copy address; installed already, Update or
