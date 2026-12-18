@@ -10,6 +10,9 @@ mod mft;
 #[allow(dead_code)]
 mod namequery;
 
+#[path = "../../rf-mac/src/netproto.rs"]
+mod netproto;
+
 mod index;
 mod keepawake;
 mod net;
@@ -27,11 +30,12 @@ fn usage() -> ! {
     eprintln!("       rfp-server test-volume D: [search words]   (Windows, as administrator: reads D:'s MFT)");
     eprintln!("       rfp-server serve              (Windows, as administrator: every NTFS volume, port {})", net::PORT);
     eprintln!("       rfp-server install            (Windows, as administrator: a service that starts with Windows)");
-    eprintln!("       rfp-server uninstall          (Windows, as administrator: stops and removes the service)");
+    eprintln!("       rfp-server uninstall          (Windows, as administrator: removes the service and its data: every pairing ends)");
     eprintln!("       rfp-server keep-awake [off | D: F: …] [--every SECONDS]   (keeps those disks awake; no argument: the choice)");
     eprintln!("       rfp-server serve-file <$MFT file> <letter>   (a test server for one MFT file)");
     eprintln!("       rfp-server pairing            (the code to give RustFilesPlus once)");
     eprintln!("       rfp-server client <host:port> <pairing code> [search words]   (a test client)");
+    eprintln!("       rfp-server client-pair <host:port> <share> <where the share is mounted>   (pairing through a share)");
     eprintln!("       rfp-server client-keep-awake <host:port> <pairing code> [off | D: F: …] [--every SECONDS]");
     eprintln!("The data folder (certificate, key, token) is {}; RFP_SERVER_DATA changes it.", data_dir().display());
     std::process::exit(2)
@@ -53,10 +57,11 @@ fn main() {
         #[cfg(windows)]
         Some("install") => std::process::exit(if service::install() { 0 } else { 1 }),
         #[cfg(windows)]
-        Some("uninstall") => std::process::exit(if service::uninstall() { 0 } else { 1 }),
+        Some("uninstall") => std::process::exit(if service::uninstall(&data_dir()) { 0 } else { 1 }),
         Some("pairing") => println!("{}", identity().pairing_code()),
         Some("client") if args.len() >= 3 => client(&args[1], &args[2], &args[3..].join(" ")),
         Some("keep-awake") => keep_awake_here(&args[1..]),
+        Some("client-pair") if args.len() == 4 => client_pair(&args[1], &args[2], &args[3]),
         Some("client-keep-awake") if args.len() >= 3 => keep_awake_there(&args[1], &args[2], &args[3..]),
         _ => usage(),
     }
@@ -195,6 +200,28 @@ fn keep_awake_there(addr: &str, pairing: &str, args: &[String]) {
         None => now,
     };
     show_keep_awake(&k);
+}
+
+/// Pairs through a share mounted here, as the Mac app does, and prints the pairing code it gets.
+fn client_pair(addr: &str, share: &str, mount: &str) {
+    use std::io::{Read, Seek, SeekFrom};
+    let t = Instant::now();
+    let mut tries = 0;
+    let code = net::pair(addr, share, |ch| {
+        tries += 1;
+        let mut f = std::fs::File::open(format!("{}{}", mount.trim_end_matches('/'), ch.path))?;
+        f.seek(SeekFrom::Start(ch.offset))?;
+        let mut b = vec![0u8; ch.len as usize];
+        f.read_exact(&mut b)?;
+        Ok(b)
+    });
+    match code {
+        Ok(c) => println!("paired in {:.0} ms ({tries} file(s) read): {}…", t.elapsed().as_secs_f64() * 1000.0, &c[..12]),
+        Err(e) => {
+            eprintln!("{addr}: {e}");
+            std::process::exit(1)
+        }
+    }
 }
 
 /// A test client: the server's volumes and shares, then a search.

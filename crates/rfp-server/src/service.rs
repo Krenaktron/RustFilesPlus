@@ -53,10 +53,20 @@ pub fn install() -> bool {
     sc(&["start", NAME])
 }
 
-/// Stops and removes the service. The data folder (certificate, pairing token) stays, so pairing holds after a reinstall.
-pub fn uninstall() -> bool {
+/// Stops and removes the service, and deletes its data folder (certificate, pairing token, keep-awake choice, log): every
+/// Mac paired with it can no longer ask anything, and nothing of the server is left on this computer. Installed again, it
+/// makes a new token, and a Mac pairs again by itself through a share.
+pub fn uninstall(data: &std::path::Path) -> bool {
     sc(&["stop", NAME]);
-    sc(&["delete", NAME])
+    let removed = sc(&["delete", NAME]);
+    // the service is gone or going: a moment for it to let go of its log
+    std::thread::sleep(std::time::Duration::from_secs(2));
+    match std::fs::remove_dir_all(data) {
+        Ok(()) => eprintln!("{} deleted", data.display()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) => eprintln!("{}: {e}", data.display()),
+    }
+    removed
 }
 
 fn report(state: SERVICE_STATUS_CURRENT_STATE, exit: u32) {

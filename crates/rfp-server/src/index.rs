@@ -149,6 +149,48 @@ impl VolumeIndex {
 
     /// Every name `text` matches (the instant search's words: parts of the name, `*` and `?`, `ext:`, `kind:`), hidden and
     /// system items only when asked. In the volume's order; the Mac sorts them.
+    /// Pairing: one file under the folder `inside` ("" the whole volume, "/Shared"), not hidden and with something in it,
+    /// chosen by `pick`. Its folder and name, and its size. Larger files (4 KB and more) are preferred.
+    /// Files changed in the last day are left for last: one being saved while it is read would not give the same piece twice.
+    pub fn pick_file(&self, inside: &str, pick: u64) -> Option<(Arc<str>, String, u64)> {
+        let day_ago = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64) - 86_400_000;
+        let t = &self.table;
+        let under = |dir: &str| {
+            inside.is_empty()
+                || (dir.len() >= inside.len()
+                    && dir.as_bytes()[..inside.len()].eq_ignore_ascii_case(inside.as_bytes())
+                    && (dir.len() == inside.len() || dir.as_bytes()[inside.len()] == b'/'))
+        };
+        let candidates = |min: u64, settled: bool| -> Vec<usize> {
+            t.links
+                .par_iter()
+                .enumerate()
+                .filter_map(|(k, l)| {
+                    let e = t.entries.get(l.record as usize)?;
+                    let ok = l.record >= FIRST_USER_RECORD
+                        && e.used()
+                        && !e.dir()
+                        && e.size >= min
+                        && (!settled || unix_ms(e.modified) < day_ago)
+                        && !hidden(t.name(l), e.attrs)
+                        && !self.dir_hidden.get(l.parent as usize).copied().unwrap_or(true)
+                        && self.dir_paths.get(l.parent as usize)?.as_deref().is_some_and(under);
+                    ok.then_some(k)
+                })
+                .collect()
+        };
+        let mut found = candidates(4096, true);
+        for (min, settled) in [(1, true), (4096, false), (1, false)] {
+            if found.is_empty() {
+                found = candidates(min, settled);
+            }
+        }
+        let k = *found.get((pick % found.len().max(1) as u64) as usize)?;
+        let l = &t.links[k];
+        let e = &t.entries[l.record as usize];
+        Some((self.dir_paths[l.parent as usize].clone()?, t.name(l).to_string(), e.size))
+    }
+
     pub fn search(&self, text: &str, include_hidden: bool) -> Vec<Hit> {
         let q = NameQuery::parse(text);
         if q.is_empty() {

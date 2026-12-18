@@ -90,15 +90,15 @@ impl Exclusions {
         x
     }
 
-    fn is_empty(&self) -> bool {
+    pub(crate) fn is_empty(&self) -> bool {
         self.paths.is_empty() && self.names.is_empty()
     }
 
-    fn path_out(&self, path: &str) -> bool {
+    pub(crate) fn path_out(&self, path: &str) -> bool {
         self.paths.iter().any(|p| path == p || (path.starts_with(p.as_str()) && path.as_bytes().get(p.len()) == Some(&b'/')))
     }
 
-    fn name_out(&self, name: &str) -> bool {
+    pub(crate) fn name_out(&self, name: &str) -> bool {
         if self.names.is_empty() {
             return false;
         }
@@ -384,19 +384,29 @@ impl NtfsIndex {
 /// keeps only what is in that folder.
 #[uniffi::export]
 pub fn ntfs_search(
-    indexes: Vec<Arc<NtfsIndex>>, query: String, under: Option<String>, label: String, column: SortColumn, ascending: bool,
-    folders_first: bool, show_hidden: bool, excluded: Vec<String>,
+    indexes: Vec<Arc<NtfsIndex>>, servers: Vec<Arc<crate::netsearch::NetServer>>, query: String, under: Option<String>,
+    label: String, column: SortColumn, ascending: bool, folders_first: bool, show_hidden: bool, excluded: Vec<String>,
 ) -> Arc<Folder> {
     let q = NameQuery::parse(&query);
     let mut homes = Vec::new();
     let mut entries = Vec::new();
     if !q.is_empty() {
         let under = under.as_deref().map(|u| u.trim_end_matches('/'));
-        for ix in &indexes {
-            for (home, e) in ix.hits_excluding(&q, under, show_hidden, &excluded) {
-                homes.push(home);
-                entries.push(e);
+        // the other computers answer over the network while this Mac's disks are searched here
+        let x = Exclusions::parse(&excluded);
+        let remote: Vec<(PathBuf, Entry)> = std::thread::scope(|sc| {
+            let asked: Vec<_> = servers.iter().map(|s| sc.spawn(|| s.hits(&query, under, show_hidden, &x))).collect();
+            for ix in &indexes {
+                for (home, e) in ix.hits_excluding(&q, under, show_hidden, &excluded) {
+                    homes.push(home);
+                    entries.push(e);
+                }
             }
+            asked.into_iter().flat_map(|a| a.join().unwrap_or_default()).collect()
+        });
+        for (home, e) in remote {
+            homes.push(home);
+            entries.push(e);
         }
     }
     let folder = Folder::gathered_from(PathBuf::from(label), homes, entries);
@@ -429,7 +439,7 @@ mod tests {
         // the whole search as the app runs it: no cap, sorted by name
         for q in ["*", "a", ".psd"] {
             let t = std::time::Instant::now();
-            let f = ntfs_search(vec![ix.clone()], q.into(), None, "x".into(), SortColumn::Name, true, true, false, vec![]);
+            let f = ntfs_search(vec![ix.clone()], vec![], q.into(), None, "x".into(), SortColumn::Name, true, true, false, vec![]);
             eprintln!("ntfs_search {q:>5}: {} in {:?}", f.count(), t.elapsed());
         }
         let rss = std::process::Command::new("ps").args(["-o", "rss=", "-p", &std::process::id().to_string()]).output().unwrap();

@@ -7,6 +7,21 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 ## Unreleased
 
 ### Added
+- **Instant search on the disks of network computers** (step 6 of the network search). A Windows PC running RustFilesPlus
+  Server is added with a right click on one of its shares mounted on the Mac (sidebar, a folder in it or the list's
+  background): **Include “share” in Instant Search**. Nothing to type: the Mac pairs by proving it opens that share (the
+  server picks a file of the share and asks for the SHA-256 of a piece of it, mixed with a random number and the certificate
+  the Mac sees; the Mac reads the piece through the share, the server on its disk; nothing is written, the piece never
+  travels). The server's token and certificate fingerprint are kept in the Keychain. Hits come with this Mac's own, sorted
+  together, each as the path of the file under the mounted share (`D:\Projects\logo.psd` → `/Volumes/Data/Projects/
+  logo.psd`), so opening, Quick Look and dragging work; what is outside every share is left out. The disk button of the
+  search box shows **This Mac** and **Network** apart, only what is connected, a box per share; Settings › Instant search ›
+  Network computers lists each computer (Ask again, Remove) and a switch per share. A computer that does not answer is
+  given up after 3 s; one still reading its disks is asked again every 15 s while pairing. Uninstalling the server deletes
+  its data folder: every paired Mac loses access. Tried with the PC: pairing through Data, Archive and Work in
+  0.4–0.5 s, refused for a share that does not exist and for a share whose files were read from another share; ".psd" on the
+  PC through the app's core in 0.29 s (about 13,000 hits); the search and the menu seen working by the owner. Not tried yet: two
+  network computers, a share mounted by the computer's name, a server reinstalled under a paired Mac.
 - **RustFilesPlus Server, step 1** (`crates/rfp-server`, not in the app yet): the start of the network search. It will run on
   the computer the disks are plugged into (Windows first) and answer RustFilesPlus' instant search over the local network,
   because a network share gives files, never the raw disk, so the MFT can only be read where the disk is. This step is the

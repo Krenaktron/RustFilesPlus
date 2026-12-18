@@ -141,6 +141,7 @@ final class SidebarView: FlippedView {
         b.add(String(localized: "Open in Terminal"), "square-terminal") { MenuActions.openInTerminal(url) }
         b.add(String(localized: "Properties"), "wrench", key: "i") { PropertiesWindow.show([url]) }
         b.add(String(localized: "Disk usage"), "chart-pie") { [weak self] in self?.onDiskUsage?(url) }
+        NetServers.menu(b, for: url) // Krenaktron fork: a network share in the instant search
         return b
     }
     var selectedURL: URL? {

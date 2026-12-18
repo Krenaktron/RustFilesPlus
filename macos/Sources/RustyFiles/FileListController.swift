@@ -2543,6 +2543,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
             b.separator()
             b.add(String(localized: "Open in Terminal"), "square-terminal") { MenuActions.openInTerminal(u) }
             b.add(String(localized: "Disk usage"), "chart-pie") { [weak self] in self?.onDiskUsage?(u) }
+            NetServers.menu(b, for: u) // Krenaktron fork: a network share in the instant search
             if Editors.offered(for: u) { b.add(String(localized: "Open in \(Editors.name)"), "code") { Editors.open([u]) } }
             // Advanced › Show “Flatten folder”
             if AppSettings.flattenOption {
@@ -2691,6 +2692,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
             }
             b.add(String(localized: "Copy path"), "clipboard-copy") { MenuActions.copyPaths([dir]) }
             b.add(String(localized: "Disk usage"), "chart-pie") { [weak self] in self?.onDiskUsage?(dir) }
+            NetServers.menu(b, for: dir) // Krenaktron fork: a network share in the instant search
             // HyperDownload, once installed (Settings › Add-ons)
             if archive == nil, HyperDownload.isInstalled {
                 b.add(String(localized: "Download from a link…"), "download") { [weak self] in HyperDownload.askLink(into: dir, window: self?.card.window) }

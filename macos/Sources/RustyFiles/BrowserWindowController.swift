@@ -1264,10 +1264,11 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
         let (column, ascending, first, hidden) = (pl.sortKey.sort, pl.ascending, pl.foldersFirst, AppSettings.instantShowSystem)
         let excluded = AppSettings.instantExcluded
         let indexes = NtfsDisks.shared.ready
+        let servers = NetServers.shared.ready
         let label = t.url.absoluteString
         Task.detached(priority: .userInitiated) {
             let t0 = Date()
-            let f = ntfsSearch(indexes: indexes, query: q, under: nil, label: label, column: column, ascending: ascending, foldersFirst: first, showHidden: hidden, excluded: excluded)
+            let f = ntfsSearch(indexes: indexes, servers: servers, query: q, under: nil, label: label, column: column, ascending: ascending, foldersFirst: first, showHidden: hidden, excluded: excluded)
             let ms = Date().timeIntervalSince(t0) * 1000
             await MainActor.run { [weak self] in
                 guard let self, t.loadID == id else { return }

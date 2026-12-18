@@ -220,6 +220,11 @@ final class NtfsDisks {
 
     /// The search box's text while the instant search is on: what it searches, or why it cannot yet.
     var hint: String {
+        // Krenaktron fork: the network computers that answer are searched too
+        let net = NetServers.shared.hintPart
+        if !net.isEmpty && (ready.isEmpty && !isReading) {
+            return String(localized: "Instant search") + " · " + net
+        }
         guard serviceInstalled || !ready.isEmpty else {
             return String(localized: "Instant search needs the NTFS reading service: Extras › Install NTFS Reading Service")
         }
@@ -244,9 +249,9 @@ final class NtfsDisks {
         if let d = disks.values.sorted(by: { $0.mount.path < $1.mount.path }).first(where: {
             if case .reading = $0.state { return true } else { return $0.updating }
         }) {
-            return line + " · " + String(localized: "updating “\(d.mount.lastPathComponent)”…")
+            return line + (net.isEmpty ? "" : " · " + net) + " · " + String(localized: "updating “\(d.mount.lastPathComponent)”…")
         }
-        return line
+        return net.isEmpty ? line : line + " · " + net
     }
 
     // MARK: the reading service

@@ -1,0 +1,290 @@
+//! Krenaktron fork: the NTFS disks of other computers of the local network, searched through their RustFilesPlus Server
+//! (`crates/rfp-server`). A disk that is not on this Mac cannot have its MFT read here; the server reads it where it is and
+//! answers searches. Each hit is turned into the path of the same file under the computer's share mounted on this Mac
+//! (D:\Projects\logo.psd → /Volumes/Data/Projects/logo.psd), so opening, Quick Look, dragging and copying work as for
+//! any file: the file itself always comes through the share, with Windows' own password.
+
+use std::collections::HashMap;
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
+
+use rf_core::entry::{Entry, EntryKind, attrs};
+
+use crate::netproto::{self, Client, KeepAwake, Listing, SearchAsk, WireHit};
+use crate::ntfsindex::{Exclusions, NtfsError};
+
+/// A disk of a server, as the settings list it.
+#[derive(uniffi::Record, Debug, Clone, PartialEq)]
+pub struct NetVolume {
+    /// "D:"
+    pub letter: String,
+    pub label: String,
+    pub files: u64,
+    pub folders: u64,
+    /// "ready", "reading" or what went wrong.
+    pub state: String,
+    /// The shares that show this disk (or a folder of it): their names.
+    pub shares: Vec<String>,
+}
+
+/// What `refresh` learned of a server.
+#[derive(uniffi::Record, Debug, Clone, PartialEq)]
+pub struct NetStatus {
+    pub volumes: Vec<NetVolume>,
+    /// The disks the server keeps awake ("D:"), and how often.
+    pub keep_awake: Vec<String>,
+    pub keep_awake_seconds: u64,
+}
+
+#[derive(uniffi::Object)]
+pub struct NetServer {
+    address: String,
+    pairing: String,
+    client: Mutex<Option<Client>>,
+    listing: Mutex<Listing>,
+    /// Share name → where it is mounted on this Mac ("Data" → "/Volumes/Data").
+    mounts: Mutex<HashMap<String, String>>,
+    /// The shares left out of the search (by name).
+    off: Mutex<Vec<String>>,
+    last_error: Mutex<Option<String>>,
+}
+
+/// "192.168.1.20" → "192.168.1.20:47800"; an address that already says its port is kept.
+fn with_port(address: &str) -> String {
+    let a = address.trim();
+    let has_port = a.rsplit_once(':').is_some_and(|(host, port)| !host.is_empty() && !host.ends_with(':') && port.parse::<u16>().is_ok());
+    if has_port { a.to_string() } else { format!("{a}:{}", netproto::PORT) }
+}
+
+/// Where a hit's folder `dir` of volume `letter` is on this Mac: under the share that shows it (the one showing the deepest
+/// folder when several do). `None` when no share shows it: the Mac could not open it. Shares in `off` are not searched.
+fn local_dir(listing: &Listing, mounts: &HashMap<String, String>, off: &[String], letter: &str, dir: &str) -> Option<String> {
+    let starts = |d: &str, inside: &str| {
+        // Windows names are compared without case
+        d.len() >= inside.len()
+            && d.as_bytes()[..inside.len()].eq_ignore_ascii_case(inside.as_bytes())
+            && (d.len() == inside.len() || inside.is_empty() || d.as_bytes()[inside.len()] == b'/')
+    };
+    let share = listing
+        .shares
+        .iter()
+        .filter(|s| s.letter.eq_ignore_ascii_case(letter) && starts(dir, &s.inside))
+        .filter(|s| !off.iter().any(|o| o.eq_ignore_ascii_case(&s.name)))
+        .max_by_key(|s| s.inside.len())?;
+    let base = mounts.get(&share.name).cloned().unwrap_or_else(|| format!("/Volumes/{}", share.name));
+    Some(format!("{}{}", base.trim_end_matches('/'), &dir[share.inside.len()..]))
+}
+
+impl NetServer {
+    /// Runs `f` on a connection, connecting first when there is none; a connection that broke (the PC restarted, the Mac
+    /// slept) is made again once.
+    fn with_client<T>(&self, f: impl Fn(&mut Client) -> std::io::Result<T>) -> Result<T, NtfsError> {
+        let mut slot = self.client.lock().unwrap_or_else(|e| e.into_inner());
+        for attempt in 0..2 {
+            if slot.is_none() {
+                match Client::connect(&with_port(&self.address), &self.pairing) {
+                    Ok(c) => *slot = Some(c),
+                    Err(e) => return Err(self.failed(e)),
+                }
+            }
+            let Some(c) = slot.as_mut() else { continue };
+            match f(c) {
+                Ok(v) => {
+                    *self.last_error.lock().unwrap_or_else(|e| e.into_inner()) = None;
+                    return Ok(v);
+                }
+                Err(e) => {
+                    *slot = None;
+                    if attempt == 1 {
+                        return Err(self.failed(e));
+                    }
+                }
+            }
+        }
+        Err(NtfsError::Failed { message: "no connection".into() })
+    }
+
+    fn failed(&self, e: std::io::Error) -> NtfsError {
+        let message = e.to_string();
+        *self.last_error.lock().unwrap_or_else(|e| e.into_inner()) = Some(message.clone());
+        NtfsError::Failed { message }
+    }
+
+    /// The hits of `q` on this server, each with its folder on this Mac. Hits outside every share are left out (the Mac
+    /// could not open them), and so is what `x` excludes.
+    pub(crate) fn hits(&self, q: &str, under: Option<&str>, show_hidden: bool, x: &Exclusions) -> Vec<(PathBuf, Entry)> {
+        let ask = SearchAsk { q: q.to_string(), hidden: show_hidden, offset: 0, limit: 0 };
+        let Ok((_, found)) = self.with_client(|c| c.search(&ask)) else { return Vec::new() };
+        let listing = self.listing.lock().unwrap_or_else(|e| e.into_inner()).clone();
+        let mounts = self.mounts.lock().unwrap_or_else(|e| e.into_inner()).clone();
+        let off = self.off.lock().unwrap_or_else(|e| e.into_inner()).clone();
+        let mut out = Vec::with_capacity(found.len());
+        // each folder worked out once: where it is on this Mac, and whether an exclusion leaves it out
+        let mut dirs: HashMap<(String, String), Option<(String, bool)>> = HashMap::new();
+        for WireHit { v, d, n, f, s, m, h } in found {
+            let known = dirs.entry((v.clone(), d.clone())).or_insert_with(|| {
+                let dir = local_dir(&listing, &mounts, &off, &v, &d)?;
+                let left_out = !x.is_empty() && (x.path_out(&dir) || d.split('/').any(|c| !c.is_empty() && x.name_out(c)));
+                Some((dir, left_out))
+            });
+            let Some((dir, left_out)) = known.clone() else { continue };
+            if left_out || (!x.is_empty() && (x.name_out(&n) || x.path_out(&format!("{dir}/{n}")))) {
+                continue;
+            }
+            if let Some(u) = under {
+                if !(dir == u || (dir.starts_with(u) && dir.as_bytes().get(u.len()) == Some(&b'/'))) {
+                    continue;
+                }
+            }
+            let mut a = 0;
+            if h {
+                a |= attrs::HIDDEN;
+            }
+            if f {
+                a |= attrs::DIRECTORY;
+            }
+            let kind = if f { EntryKind::Dir } else { EntryKind::File };
+            out.push((PathBuf::from(dir), Entry::new(&n, kind, if f { 0 } else { s }, m, 0, a)));
+        }
+        out
+    }
+}
+
+/// Pairs with the RustFilesPlus Server at `address` through its share `share`, mounted on this Mac at `mount`: the server
+/// asks for a piece of one of the share's files, read here through the share (proof that this Mac has the Windows
+/// password). The answer is the pairing code to keep in the Keychain. Waits on the network: call it off the main thread.
+#[uniffi::export]
+pub fn net_pair(address: String, share: String, mount: String) -> Result<String, NtfsError> {
+    use std::io::{Read, Seek, SeekFrom};
+    netproto::pair(&with_port(&address), &share, |ch| {
+        let mut f = std::fs::File::open(format!("{}{}", mount.trim_end_matches('/'), ch.path))?;
+        f.seek(SeekFrom::Start(ch.offset))?;
+        let mut piece = vec![0u8; ch.len as usize];
+        f.read_exact(&mut piece)?;
+        Ok(piece)
+    })
+    .map_err(|e| NtfsError::Failed { message: e.to_string() })
+}
+
+#[uniffi::export]
+impl NetServer {
+    /// A server at `address` ("192.168.1.20", or with ":port") with its pairing code. Nothing is asked until `refresh`.
+    #[uniffi::constructor]
+    pub fn new(address: String, pairing: String) -> Arc<Self> {
+        Arc::new(NetServer {
+            address,
+            pairing,
+            client: Mutex::new(None),
+            listing: Mutex::new(Listing::default()),
+            mounts: Mutex::new(HashMap::new()),
+            off: Mutex::new(Vec::new()),
+            last_error: Mutex::new(None),
+        })
+    }
+
+    pub fn address(&self) -> String {
+        self.address.clone()
+    }
+
+    /// Asks the server for its disks, shares and keep-awake choice. Waits on the network: call it off the main thread.
+    pub fn refresh(&self) -> Result<NetStatus, NtfsError> {
+        let (listing, keep) = self.with_client(|c| Ok((c.volumes()?, c.keep_awake(None)?)))?;
+        *self.listing.lock().unwrap_or_else(|e| e.into_inner()) = listing.clone();
+        let volumes = listing
+            .volumes
+            .iter()
+            .map(|v| NetVolume {
+                letter: v.letter.clone(),
+                label: v.label.clone(),
+                files: v.files,
+                folders: v.folders,
+                state: v.state.clone(),
+                shares: listing.shares.iter().filter(|s| s.letter.eq_ignore_ascii_case(&v.letter)).map(|s| s.name.clone()).collect(),
+            })
+            .collect();
+        Ok(NetStatus { volumes, keep_awake: keep.letters, keep_awake_seconds: keep.seconds })
+    }
+
+    /// Where this Mac has the server's shares mounted: share name → mount path.
+    pub fn set_mounts(&self, mounts: HashMap<String, String>) {
+        *self.mounts.lock().unwrap_or_else(|e| e.into_inner()) = mounts;
+    }
+
+    /// The shares left out of the search, by name ("Archive").
+    pub fn set_off_shares(&self, shares: Vec<String>) {
+        *self.off.lock().unwrap_or_else(|e| e.into_inner()) = shares;
+    }
+
+    /// Chooses the disks the server keeps awake (none: off). The answer is what the server saved.
+    pub fn set_keep_awake(&self, letters: Vec<String>, seconds: u64) -> Result<NetStatus, NtfsError> {
+        let k = KeepAwake { letters, seconds };
+        self.with_client(|c| c.keep_awake(Some(&k)))?;
+        self.refresh()
+    }
+
+    /// What went wrong the last time, if it did.
+    pub fn last_error(&self) -> Option<String> {
+        self.last_error.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::netproto::ShareInfo;
+
+    fn listing() -> Listing {
+        let share = |name: &str, letter: &str, inside: &str| ShareInfo { name: name.into(), letter: letter.into(), inside: inside.into() };
+        Listing {
+            volumes: Vec::new(),
+            shares: vec![share("Data", "D:", ""), share("Shared", "C:", "/Shared"), share("Fotos", "D:", "/Fotos")],
+        }
+    }
+
+    #[test]
+    fn hits_land_under_the_share_that_shows_them() {
+        let l = listing();
+        let mut m = HashMap::new();
+        m.insert("Data".to_string(), "/Volumes/Data".to_string());
+        m.insert("Fotos".to_string(), "/Volumes/Fotos-1".to_string());
+        assert_eq!(local_dir(&l, &m, &[], "D:", "/Projetos/x").as_deref(), Some("/Volumes/Data/Projetos/x"));
+        assert_eq!(local_dir(&l, &m, &[], "D:", "").as_deref(), Some("/Volumes/Data"));
+        // the deepest share wins, and Windows names are compared without case
+        assert_eq!(local_dir(&l, &m, &[], "D:", "/fotos/2024").as_deref(), Some("/Volumes/Fotos-1/2024"));
+        // a share not mounted: where the Finder would mount it
+        assert_eq!(local_dir(&l, &m, &[], "c:", "/Shared/a").as_deref(), Some("/Volumes/Shared/a"));
+        // outside every share: the Mac could not open it
+        assert_eq!(local_dir(&l, &m, &[], "C:", "/Windows"), None);
+        assert_eq!(local_dir(&l, &m, &[], "C:", "/Shared2"), None);
+        // a share left out: its hits go to another share that shows them, or nowhere
+        let off = vec!["fotos".to_string()];
+        assert_eq!(local_dir(&l, &m, &off, "D:", "/Fotos/2024").as_deref(), Some("/Volumes/Data/Fotos/2024"));
+        let off = vec!["Data".to_string()];
+        assert_eq!(local_dir(&l, &m, &off, "D:", "/Projetos"), None);
+    }
+
+    /// A real server (RFP_SERVER=192.168.1.20 RFP_PAIRING=rfp1:… cargo test --release -- --ignored netsearch): its disks, and a
+    /// search through the same function the app calls.
+    #[test]
+    #[ignore]
+    fn a_real_server_is_searched() {
+        let (Ok(addr), Ok(code)) = (std::env::var("RFP_SERVER"), std::env::var("RFP_PAIRING")) else { return };
+        let s = NetServer::new(addr, code);
+        let st = s.refresh().unwrap();
+        for v in &st.volumes {
+            eprintln!("{} {} {} files {:?} {}", v.letter, v.label, v.files, v.shares, v.state);
+        }
+        eprintln!("keep awake {:?} every {} s", st.keep_awake, st.keep_awake_seconds);
+        for q in [".psd", "*.mp4"] {
+            let t = std::time::Instant::now();
+            let f = crate::ntfsindex::ntfs_search(vec![], vec![s.clone()], q.into(), None, "x".into(), crate::SortColumn::Name, true, true, false, vec![]);
+            eprintln!("{q}: {} in {:?}", f.count(), t.elapsed());
+        }
+    }
+
+    #[test]
+    fn the_port_is_added_when_missing() {
+        assert_eq!(with_port("192.168.1.20"), "192.168.1.20:47800");
+        assert_eq!(with_port(" pc.local:5000 "), "pc.local:5000");
+    }
+}

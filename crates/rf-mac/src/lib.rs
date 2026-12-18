@@ -27,6 +27,9 @@ mod namequery;
 // Krenaktron fork: the instant search of NTFS disks, from their MFT
 pub mod mft;
 pub mod ntfsindex;
+// Krenaktron fork: the NTFS disks of other computers, through their RustFilesPlus Server
+pub mod netproto;
+pub mod netsearch;
 pub use archive::{Archive, ArchiveError, ArchiveFormat, can_make_rar, compress, is_archive, smart_extract_target};
 pub use ferry::{
     Ferry, FerryConfig, FerryError, FerryEstimate, FerryLink, FerryListener, FerryOffer, FerryPeer, FerryResult, FerrySpeed, FerryStatus,

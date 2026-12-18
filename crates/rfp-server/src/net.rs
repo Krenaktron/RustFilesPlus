@@ -1,56 +1,15 @@
-//! The server's network side: TLS on a TCP port of the local network, a pairing token, and a protocol of lines.
-//!
-//! Pairing: the server makes once a certificate of its own and a random token, kept in its data folder, and shows a pairing
-//! code, `rfp1:<token>:<certificate SHA-256>`. The Mac keeps it (Keychain) and only talks to the server whose certificate has
-//! that fingerprint, then sends the token. Without the token nothing is answered. Only names, sizes and dates leave the
-//! server: never a file's contents (files go through the share, with Windows' own password).
-//!
-//! After TLS, the client sends one line per request and gets:
-//! - `HELLO <token>` → `OK rfp-server <version>` (or `ERR …` and the connection is closed);
-//! - `VOLUMES` → one JSON line: the volumes (letter, label, serial, files, folders, state) and the shares;
-//! - `SEARCH <json>` (`{"q":"psd","hidden":false,"offset":0,"limit":5000}`) → `OK <total> <sent>`, one JSON line per hit
-//!   (`{"v":"D:","d":"/Projects","n":"logo.psd","f":false,"s":123,"m":1700000000000,"h":false}`), then `END`.
+//! The server's network side: TLS on a TCP port of the local network, a pairing token, and the answers. The protocol
+//! itself, its types and the client are in `rf-mac/src/netproto.rs`, shared with the Mac app.
 
 use std::io::{BufRead, BufReader, Write};
 use std::net::{IpAddr, TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, RwLock};
 
-use rustls::pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer, ServerName, UnixTime};
-use serde::{Deserialize, Serialize};
+use rustls::pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer};
 
 use crate::index::VolumeIndex;
-
-pub const PORT: u16 = 47800;
-const NAME: &str = "rfp-server";
-
-/// ring, not aws-lc (which needs CMake and a C toolchain set up for it on Windows). rustls marks ring's provider deprecated
-/// for its lack of post-quantum key exchange; the classic TLS 1.3 it gives is what this local-network link needs.
-#[allow(deprecated)]
-fn provider() -> Arc<rustls::crypto::CryptoProvider> {
-    Arc::new(rustls::crypto::ring::default_provider())
-}
-
-/// Equal, in a time that does not depend on where the first difference is (the token is checked with it).
-fn same(a: &[u8], b: &[u8]) -> bool {
-    a.len() == b.len() && a.iter().zip(b).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
-}
-
-fn hex(b: &[u8]) -> String {
-    b.iter().map(|x| format!("{x:02x}")).collect()
-}
-
-fn unhex(s: &str) -> Option<Vec<u8>> {
-    (s.len() % 2 == 0).then_some(())?;
-    (0..s.len()).step_by(2).map(|i| u8::from_str_radix(s.get(i..i + 2)?, 16).ok()).collect()
-}
-
-fn sha256(b: &[u8]) -> [u8; 32] {
-    let d = ring::digest::digest(&ring::digest::SHA256, b);
-    let mut out = [0u8; 32];
-    out.copy_from_slice(d.as_ref());
-    out
-}
+pub use crate::netproto::*;
 
 /// The server's certificate, key and token, made once and kept in `dir`.
 pub struct Identity {
@@ -94,53 +53,6 @@ pub struct Served {
     pub state: String,
 }
 
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub struct VolumeInfo {
-    pub letter: String,
-    pub label: String,
-    pub serial: u32,
-    pub files: u64,
-    pub folders: u64,
-    pub state: String,
-}
-
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub struct ShareInfo {
-    pub name: String,
-    /// The volume ("D:") and the folder inside it it shows ("" for the root).
-    pub letter: String,
-    pub inside: String,
-}
-
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Default)]
-pub struct Listing {
-    pub volumes: Vec<VolumeInfo>,
-    pub shares: Vec<ShareInfo>,
-}
-
-#[derive(Serialize, Deserialize, Debug, Clone)]
-pub struct SearchAsk {
-    pub q: String,
-    #[serde(default)]
-    pub hidden: bool,
-    #[serde(default)]
-    pub offset: usize,
-    /// 0: every hit.
-    #[serde(default)]
-    pub limit: usize,
-}
-
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub struct WireHit {
-    pub v: String,
-    pub d: String,
-    pub n: String,
-    pub f: bool,
-    pub s: u64,
-    pub m: i64,
-    pub h: bool,
-}
-
 pub struct State {
     pub volumes: RwLock<Vec<Served>>,
     pub shares: RwLock<Vec<ShareInfo>>,
@@ -174,9 +86,9 @@ pub fn serve(id: &Identity, state: Arc<State>, port: u16) -> std::io::Result<()>
         if !local(peer.ip()) {
             continue;
         }
-        let (config, state, token) = (config.clone(), state.clone(), id.token.clone());
+        let (config, state, token, cert) = (config.clone(), state.clone(), id.token.clone(), sha256(&id.cert));
         std::thread::spawn(move || {
-            match client(tcp, config, &state, &token) {
+            match client(tcp, config, &state, &token, &cert) {
                 // a client that went away without saying goodbye (a Mac put to sleep, a dropped Wi-Fi) is not news
                 Err(e) if e.kind() == std::io::ErrorKind::UnexpectedEof => {}
                 Err(e) => eprintln!("rfp-server: {peer}: {e}"),
@@ -187,13 +99,16 @@ pub fn serve(id: &Identity, state: Arc<State>, port: u16) -> std::io::Result<()>
     Ok(())
 }
 
-fn client(tcp: TcpStream, config: Arc<rustls::ServerConfig>, state: &State, token: &str) -> std::io::Result<()> {
+fn client(tcp: TcpStream, config: Arc<rustls::ServerConfig>, state: &State, token: &str, cert: &[u8; 32]) -> std::io::Result<()> {
     tcp.set_read_timeout(Some(std::time::Duration::from_secs(300)))?;
     let conn = rustls::ServerConnection::new(config).map_err(std::io::Error::other)?;
     let tls = rustls::StreamOwned::new(conn, tcp);
     let mut input = BufReader::new(tls);
     let mut line = String::new();
     input.read_line(&mut line)?;
+    if let Some(json) = line.trim_end().strip_prefix("PAIR ") {
+        return answer_pair(&mut input, state, token, cert, json);
+    }
     // the token is compared in constant time
     let given = line.trim_end().strip_prefix("HELLO ").unwrap_or("");
     if !same(given.as_bytes(), token.as_bytes()) {
@@ -244,6 +159,75 @@ fn client(tcp: TcpStream, config: Arc<rustls::ServerConfig>, state: &State, toke
     }
 }
 
+/// A random number from the system's generator.
+fn random_u64() -> u64 {
+    let mut b = [0u8; 8];
+    let _ = ring::rand::SecureRandom::fill(&ring::rand::SystemRandom::new(), &mut b);
+    u64::from_le_bytes(b)
+}
+
+/// The challenge for a share: a file of it, a piece of that file, its place on this computer and a random number.
+fn challenge(state: &State, share: &ShareInfo) -> Option<(Challenge, String)> {
+    let volumes = state.volumes.read().unwrap_or_else(|e| e.into_inner());
+    let ix = volumes.iter().find(|v| v.letter.eq_ignore_ascii_case(&share.letter))?.index.as_ref()?;
+    let (dir, name, size) = ix.pick_file(&share.inside, random_u64())?;
+    let inside = format!("{}/{name}", &dir[share.inside.len()..]);
+    let len = size.min(4096);
+    let offset = if size > len { random_u64() % (size - len + 1) } else { 0 };
+    let mut nonce = [0u8; 16];
+    ring::rand::SecureRandom::fill(&ring::rand::SystemRandom::new(), &mut nonce).ok()?;
+    let here = format!("{}{dir}/{name}", share.letter).replace('/', "\\");
+    Some((Challenge { path: inside, offset, len, nonce: hex(&nonce) }, here))
+}
+
+/// The piece of `path` (on this computer) a challenge asks for, read only.
+fn piece(path: &str, offset: u64, len: u64) -> std::io::Result<Vec<u8>> {
+    use std::io::{Read, Seek, SeekFrom};
+    let mut f = std::fs::File::open(path)?;
+    f.seek(SeekFrom::Start(offset))?;
+    let mut b = vec![0u8; len as usize];
+    f.read_exact(&mut b)?;
+    Ok(b)
+}
+
+/// Pairing (see netproto.rs): up to five files; a file this computer cannot read is skipped, and so is one the Mac cannot,
+/// or one whose piece changed between the two reads (a file being saved). A wrong answer waits a second before the next.
+fn answer_pair<S: std::io::Read + Write>(input: &mut BufReader<S>, state: &State, token: &str, cert: &[u8; 32], json: &str) -> std::io::Result<()> {
+    let say = |input: &mut BufReader<S>, text: String| -> std::io::Result<()> {
+        let out = input.get_mut();
+        writeln!(out, "{text}")?;
+        out.flush()
+    };
+    let Ok(ask) = serde_json::from_str::<PairAsk>(json) else { return say(input, "ERR not a pairing request".into()) };
+    let share = state.shares.read().unwrap_or_else(|e| e.into_inner()).iter().find(|s| s.name.eq_ignore_ascii_case(&ask.share)).cloned();
+    let Some(share) = share else { return say(input, format!("ERR this computer has no share called {}", ask.share)) };
+    let ready = state.volumes.read().unwrap_or_else(|e| e.into_inner()).iter().any(|v| v.letter.eq_ignore_ascii_case(&share.letter) && v.index.is_some());
+    if !ready {
+        // the client knows this one: it tries again a little later
+        return say(input, "ERR busy: the disk is still being read".into());
+    }
+    let mut line = String::new();
+    for _ in 0..5 {
+        let Some((ch, here)) = challenge(state, &share) else { break };
+        let Ok(mine) = piece(&here, ch.offset, ch.len) else { continue };
+        say(input, format!("CHALLENGE {}", serde_json::to_string(&ch).map_err(std::io::Error::other)?))?;
+        line.clear();
+        if input.read_line(&mut line)? == 0 {
+            return Ok(());
+        }
+        let Some(given) = line.trim_end().strip_prefix("PROOF ") else { continue };
+        // read again now, so a piece that did not change gives the same answer the Mac computed
+        let now = piece(&here, ch.offset, ch.len).unwrap_or_default();
+        if same(given.as_bytes(), proof(&ch.nonce, cert, &now).as_bytes()) && now == mine {
+            eprintln!("rfp-server: paired through {}", share.name);
+            return say(input, format!("OK {token}"));
+        }
+        std::thread::sleep(std::time::Duration::from_secs(1));
+    }
+    eprintln!("rfp-server: pairing through {} refused", share.name);
+    say(input, "ERR the share could not be proven".into())
+}
+
 pub fn listing(state: &State) -> Listing {
     let volumes = state.volumes.read().unwrap_or_else(|e| e.into_inner());
     Listing {
@@ -289,134 +273,5 @@ pub fn data_dir() -> PathBuf {
     match std::env::var_os("ProgramData") {
         Some(p) if cfg!(windows) => PathBuf::from(p).join("RustFilesPlus Server"),
         _ => PathBuf::from("rfp-server-data"),
-    }
-}
-
-// ---- the client side (the Mac app will use the same code; here it is the test client) ----
-
-/// Trusts only the certificate whose SHA-256 the pairing code gave.
-#[derive(Debug)]
-struct Pinned {
-    sha: [u8; 32],
-    provider: Arc<rustls::crypto::CryptoProvider>,
-}
-
-impl rustls::client::danger::ServerCertVerifier for Pinned {
-    fn verify_server_cert(
-        &self, end_entity: &CertificateDer<'_>, _intermediates: &[CertificateDer<'_>], _name: &ServerName<'_>, _ocsp: &[u8],
-        _now: UnixTime,
-    ) -> Result<rustls::client::danger::ServerCertVerified, rustls::Error> {
-        if sha256(end_entity) == self.sha {
-            Ok(rustls::client::danger::ServerCertVerified::assertion())
-        } else {
-            Err(rustls::Error::General("this is not the paired server".into()))
-        }
-    }
-
-    fn verify_tls12_signature(
-        &self, message: &[u8], cert: &CertificateDer<'_>, dss: &rustls::DigitallySignedStruct,
-    ) -> Result<rustls::client::danger::HandshakeSignatureValid, rustls::Error> {
-        rustls::crypto::verify_tls12_signature(message, cert, dss, &self.provider.signature_verification_algorithms)
-    }
-
-    fn verify_tls13_signature(
-        &self, message: &[u8], cert: &CertificateDer<'_>, dss: &rustls::DigitallySignedStruct,
-    ) -> Result<rustls::client::danger::HandshakeSignatureValid, rustls::Error> {
-        rustls::crypto::verify_tls13_signature(message, cert, dss, &self.provider.signature_verification_algorithms)
-    }
-
-    fn supported_verify_schemes(&self) -> Vec<rustls::SignatureScheme> {
-        self.provider.signature_verification_algorithms.supported_schemes()
-    }
-}
-
-pub struct Client {
-    input: BufReader<rustls::StreamOwned<rustls::ClientConnection, TcpStream>>,
-}
-
-impl Drop for Client {
-    /// Says goodbye in TLS (close_notify), so the server sees a clean end.
-    fn drop(&mut self) {
-        let tls = self.input.get_mut();
-        tls.conn.send_close_notify();
-        let _ = tls.flush();
-    }
-}
-
-impl Client {
-    /// Connects to `addr` ("192.168.1.20:47800") with a pairing code, and says hello.
-    pub fn connect(addr: &str, pairing: &str) -> std::io::Result<Client> {
-        let bad = || std::io::Error::new(std::io::ErrorKind::InvalidInput, "not a pairing code");
-        let mut parts = pairing.trim().split(':');
-        let (Some("rfp1"), Some(token), Some(fp)) = (parts.next(), parts.next(), parts.next()) else { return Err(bad()) };
-        let sha: [u8; 32] = unhex(fp).and_then(|v| v.try_into().ok()).ok_or_else(bad)?;
-        let p = provider();
-        let config = rustls::ClientConfig::builder_with_provider(p.clone())
-            .with_safe_default_protocol_versions()
-            .map_err(std::io::Error::other)?
-            .dangerous()
-            .with_custom_certificate_verifier(Arc::new(Pinned { sha, provider: p }))
-            .with_no_client_auth();
-        let name = ServerName::try_from(NAME).map_err(std::io::Error::other)?.to_owned();
-        let conn = rustls::ClientConnection::new(Arc::new(config), name).map_err(std::io::Error::other)?;
-        let tcp = TcpStream::connect(addr)?;
-        tcp.set_read_timeout(Some(std::time::Duration::from_secs(60)))?;
-        let mut c = Client { input: BufReader::new(rustls::StreamOwned::new(conn, tcp)) };
-        let hello = c.ask(&format!("HELLO {token}"))?;
-        if !hello.starts_with("OK ") {
-            return Err(std::io::Error::new(std::io::ErrorKind::PermissionDenied, hello));
-        }
-        Ok(c)
-    }
-
-    fn ask(&mut self, line: &str) -> std::io::Result<String> {
-        let tls = self.input.get_mut();
-        writeln!(tls, "{line}")?;
-        tls.flush()?;
-        self.line()
-    }
-
-    fn line(&mut self) -> std::io::Result<String> {
-        let mut l = String::new();
-        if self.input.read_line(&mut l)? == 0 {
-            return Err(std::io::Error::new(std::io::ErrorKind::UnexpectedEof, "the server closed the connection"));
-        }
-        Ok(l.trim_end().to_string())
-    }
-
-    pub fn volumes(&mut self) -> std::io::Result<Listing> {
-        let l = self.ask("VOLUMES")?;
-        serde_json::from_str(&l).map_err(std::io::Error::other)
-    }
-
-    /// The server's keep-awake choice; with `set`, changes it first. The answer is what the server saved.
-    pub fn keep_awake(&mut self, set: Option<&crate::keepawake::KeepAwake>) -> std::io::Result<crate::keepawake::KeepAwake> {
-        let l = match set {
-            Some(k) => self.ask(&format!("KEEPAWAKE {}", serde_json::to_string(k).map_err(std::io::Error::other)?))?,
-            None => self.ask("KEEPAWAKE")?,
-        };
-        if let Some(e) = l.strip_prefix("ERR ") {
-            return Err(std::io::Error::other(e.to_string()));
-        }
-        serde_json::from_str(&l).map_err(std::io::Error::other)
-    }
-
-    /// The hits and how many there are in all.
-    pub fn search(&mut self, ask: &SearchAsk) -> std::io::Result<(usize, Vec<WireHit>)> {
-        let head = self.ask(&format!("SEARCH {}", serde_json::to_string(ask).map_err(std::io::Error::other)?))?;
-        let mut p = head.split(' ');
-        let (Some("OK"), Some(total), Some(sent)) = (p.next(), p.next(), p.next()) else {
-            return Err(std::io::Error::other(head));
-        };
-        let (total, sent): (usize, usize) = (total.parse().unwrap_or(0), sent.parse().unwrap_or(0));
-        let mut hits = Vec::with_capacity(sent);
-        loop {
-            let l = self.line()?;
-            if l == "END" {
-                break;
-            }
-            hits.push(serde_json::from_str(&l).map_err(std::io::Error::other)?);
-        }
-        Ok((total, hits))
     }
 }

@@ -235,37 +235,80 @@ final class InstantDisksFlyout: NSViewController {
         pop.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
     }
 
+    private static let width: CGFloat = 300
+
     override func loadView() {
         let stack = NSStackView()
         stack.orientation = .vertical
         stack.alignment = .leading
-        stack.spacing = 8
+        stack.spacing = 6
         stack.edgeInsets = NSEdgeInsets(top: 14, left: 14, bottom: 14, right: 14)
-        let title = NSTextField(labelWithString: String(localized: "Disks searched"))
-        title.font = Metrics.textSmMedium
-        stack.addArrangedSubview(title)
-        let disks = NtfsDisks.knownDisks
-        if disks.isEmpty {
-            stack.addArrangedSubview(NSTextField(labelWithString: String(localized: "No NTFS disk seen yet")))
+        // every row as wide as the popover, so long names truncate instead of pushing a row out of line
+        func add(_ v: NSView, gap: CGFloat? = nil) {
+            stack.addArrangedSubview(v)
+            v.widthAnchor.constraint(equalToConstant: Self.width).isActive = true
+            if let gap { stack.setCustomSpacing(gap, after: v) }
         }
-        for disk in disks {
-            let box = NSButton(checkboxWithTitle: disk.connected ? disk.name : String(localized: "\(disk.name) (not connected)"), target: self, action: #selector(toggled(_:)))
-            box.state = disk.enabled ? .on : .off
-            box.identifier = NSUserInterfaceItemIdentifier(disk.uuid)
-            stack.addArrangedSubview(box)
+        func heading(_ text: String) -> NSTextField {
+            let t = NSTextField(labelWithString: text)
+            t.font = Metrics.textSmMedium
+            t.lineBreakMode = .byTruncatingMiddle
+            return t
         }
-        let note = NSTextField(wrappingLabelWithString: String(localized: "The same choice as Settings › Instant search."))
-        note.textColor = .secondaryLabelColor
-        note.font = Metrics.textXs
-        note.preferredMaxLayoutWidth = 240
-        stack.addArrangedSubview(note)
-        stack.widthAnchor.constraint(greaterThanOrEqualToConstant: 260).isActive = true
+        func note(_ text: String) -> NSTextField {
+            let t = NSTextField(wrappingLabelWithString: text)
+            t.textColor = .secondaryLabelColor
+            t.font = Metrics.textXs
+            t.preferredMaxLayoutWidth = Self.width
+            return t
+        }
+        func box(_ title: String, on: Bool, id: String, enabled: Bool = true) -> NSButton {
+            let b = NSButton(checkboxWithTitle: title, target: self, action: #selector(toggled(_:)))
+            b.state = on ? .on : .off
+            b.identifier = NSUserInterfaceItemIdentifier(id)
+            b.isEnabled = enabled
+            b.lineBreakMode = .byTruncatingMiddle
+            return b
+        }
+
+        // only what is connected now: this Mac's NTFS disks, then the network computers that answer (owner's choice,
+        // 2026-12-18); the ones away come back by themselves when connected again
+        add(heading(String(localized: "This Mac")))
+        let here = NtfsDisks.knownDisks.filter(\.connected)
+        if here.isEmpty { add(note(String(localized: "No NTFS disk connected"))) }
+        for d in here { add(box(d.name, on: d.enabled, id: "disk:" + d.uuid)) }
+        if let last = stack.arrangedSubviews.last { stack.setCustomSpacing(16, after: last) }
+
+        // Krenaktron fork: the network computers, each with its shares
+        let net = NetServers.shared
+        let answering = AppSettings.netServers.filter { net.computers[$0]?.error == nil && net.computers[$0]?.status != nil }
+        add(heading(String(localized: "Network")))
+        if answering.isEmpty { add(note(String(localized: "No network computer connected"))) }
+        for address in answering {
+            let shares = (net.computers[address]?.status?.volumes ?? []).flatMap { v in
+                v.shares.map { (share: $0, label: v.label.isEmpty ? v.letter : v.label) }
+            }
+            let who = note(address)
+            add(who)
+            for s in shares {
+                add(box("\(s.share) · \(s.label)", on: net.isOn(address, s.share), id: "share:\(address)|\(s.share)"))
+            }
+        }
+        if let last = stack.arrangedSubviews.last { stack.setCustomSpacing(16, after: last) }
+        add(note(AppSettings.netServers.isEmpty
+            ? String(localized: "Disks of another computer: right-click one of its shares › Include in Instant Search.")
+            : String(localized: "The same choice as Settings › Instant search. Another computer: right-click one of its shares › Include in Instant Search.")))
         view = stack
     }
 
     @objc private func toggled(_ sender: NSButton) {
-        guard let uuid = sender.identifier?.rawValue else { return }
-        NtfsDisks.shared.setEnabled(uuid, sender.state == .on)
+        guard let id = sender.identifier?.rawValue else { return }
+        if id.hasPrefix("disk:") {
+            NtfsDisks.shared.setEnabled(String(id.dropFirst(5)), sender.state == .on)
+        } else if id.hasPrefix("share:") {
+            let p = id.dropFirst(6).split(separator: "|", maxSplits: 1).map(String.init)
+            if p.count == 2 { NetServers.shared.setShare(p[0], p[1], on: sender.state == .on) }
+        }
     }
 }
 
@@ -303,6 +346,7 @@ extension SettingsContent {
                 icon: "hard-drive",
                 control: .toggle(get: { !AppSettings.instantDisabledDisks.contains(disk.uuid) }, set: { NtfsDisks.shared.setEnabled(disk.uuid, $0) })))
         }
+        rows += NetServers.settingsRows()
         rows += [
             .section(String(localized: "Left out")),
             .card(

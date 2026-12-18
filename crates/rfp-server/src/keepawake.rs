@@ -7,30 +7,18 @@
 //! `rfp-server keep-awake …` or by a Mac over the network (`KEEPAWAKE`) applies without restarting the service.
 //! It is off until a disk is chosen.
 
+#![cfg_attr(not(windows), allow(dead_code))] // the disks are read on Windows only
+
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use serde::{Deserialize, Serialize};
 
 const FILE: &str = "keep-awake.json";
 pub const MIN_SECONDS: u64 = 15;
 pub const MAX_SECONDS: u64 = 600;
-pub const DEFAULT_SECONDS: u64 = 60;
 
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub struct KeepAwake {
-    /// The volumes kept awake ("D:"); none: off.
-    pub letters: Vec<String>,
-    /// Seconds between two reads of each disk.
-    pub seconds: u64,
-}
-
-impl Default for KeepAwake {
-    fn default() -> Self {
-        KeepAwake { letters: Vec::new(), seconds: DEFAULT_SECONDS }
-    }
-}
+pub use crate::netproto::KeepAwake;
 
 impl KeepAwake {
     /// Upper-case drive letters ("d" or "d:" becomes "D:"), each once, anything else dropped; seconds kept in range.

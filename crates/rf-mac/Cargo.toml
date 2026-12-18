@@ -33,6 +33,10 @@ serde_json = "1"
 # updates, as on Windows: the same Velopack (with its one change, see vendor/velopack/VENDORED.md),
 # reading the osx channel of the same GitHub releases
 velopack = { path = "../../vendor/velopack" }
+# Krenaktron fork: the network search (netproto.rs), TLS to a RustFilesPlus Server with its certificate pinned; ring, as the
+# server uses (aws-lc would need CMake)
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+ring = "0.17"
 
 [dev-dependencies]
 zip = { version = "9.3", default-features = false, features = ["deflate-flate2-zlib-rs", "deflate64", "aes-crypto"] }

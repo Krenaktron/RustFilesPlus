@@ -1878,6 +1878,8 @@ dependencies = [
  "rf-archive",
  "rf-core",
  "rf-nearby",
+ "ring",
+ "rustls",
  "serde",
  "serde_json",
  "thiserror",
