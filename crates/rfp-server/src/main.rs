@@ -12,6 +12,7 @@ mod namequery;
 
 mod index;
 mod net;
+mod service;
 mod volumes;
 
 use std::time::Instant;
@@ -24,6 +25,8 @@ fn usage() -> ! {
     eprintln!("       rfp-server volumes            (Windows: the NTFS volumes and the shares on them)");
     eprintln!("       rfp-server test-volume D: [search words]   (Windows, as administrator: reads D:'s MFT)");
     eprintln!("       rfp-server serve              (Windows, as administrator: every NTFS volume, port {})", net::PORT);
+    eprintln!("       rfp-server install            (Windows, as administrator: a service that starts with Windows)");
+    eprintln!("       rfp-server uninstall          (Windows, as administrator: stops and removes the service)");
     eprintln!("       rfp-server serve-file <$MFT file> <letter>   (a test server for one MFT file)");
     eprintln!("       rfp-server pairing            (the code to give RustFilesPlus once)");
     eprintln!("       rfp-server client <host:port> <pairing code> [search words]   (a test client)");
@@ -42,6 +45,12 @@ fn main() {
         Some("serve-file") if args.len() == 3 => serve_file(&args[1], &args[2]),
         #[cfg(windows)]
         Some("serve") => serve_volumes(),
+        #[cfg(windows)]
+        Some("service") => service::run_as_service(&data_dir(), serve_volumes),
+        #[cfg(windows)]
+        Some("install") => std::process::exit(if service::install() { 0 } else { 1 }),
+        #[cfg(windows)]
+        Some("uninstall") => std::process::exit(if service::uninstall() { 0 } else { 1 }),
         Some("pairing") => println!("{}", identity().pairing_code()),
         Some("client") if args.len() >= 3 => client(&args[1], &args[2], &args[3..].join(" ")),
         _ => usage(),

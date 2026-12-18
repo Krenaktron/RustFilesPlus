@@ -23,6 +23,13 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
   disk's MFT served over TLS: connected in 3 ms, ".psd" about 11,600 hits received in 17–21 ms, "*" all about 2 million in 0.6 s; a wrong
   token and a wrong certificate are refused. Not tried: anything on Windows (built there: ring needs the Visual Studio C++
   Build Tools, the Mac has no Windows C compiler).
+- **RustFilesPlus Server on Windows, tried; step 5, the Windows service.** The `.exe` is built on the Mac with Zig and
+  cargo-zigbuild (only Windows' own DLLs, nothing to install on the PC). On a Windows PC with 4 NTFS disks: `test-volume` read
+  D: (about 1.9 million files, the same count as on the Mac), E:, F: and C: in 12–32 s each; the Mac searched all four over TLS on the
+  local network, ".psd" about 14,000 hits in 0.28 s. Step 5: `install` / `uninstall` (through `sc.exe`): service
+  `RustFilesPlusServer`, starts with Windows, Local System, restarted 10/30/60 s after a failure; what it prints goes to
+  `server.log` in the data folder (starts over past 1 MB). Tried: install, stop, start, and a killed process came back by
+  itself. The Windows Firewall rule (port 47800, private networks, local subnet, this program only) is still made by hand.
 
 ## 1.1.0 (2026-12-15)
 
