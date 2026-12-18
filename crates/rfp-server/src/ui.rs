@@ -507,18 +507,23 @@ impl Window {
     /// A row of a settings-like card: icon, title and a line under it, then whatever goes at the right.
     fn row(&self, ui: &mut egui::Ui, icon_name: &str, color: Color32, title: &str, sub: &str, right: impl FnOnce(&mut egui::Ui)) {
         let l = self.look;
+        // the button first, at the right, keeping its room; the icon and the words take what is left and wrap there
+        // (owner, 2026-12-18: the words ran under the buttons)
         self.card(ui, |ui| {
-            ui.horizontal(|ui| {
-                ui.spacing_mut().item_spacing.x = 14.0;
-                ui.label(glyph(icon_name, 24.0, color));
-                ui.vertical(|ui| {
-                    ui.spacing_mut().item_spacing.y = 2.0;
-                    ui.label(strong(title, 14.5, l.text));
-                    if !sub.is_empty() {
-                        ui.label(RichText::new(sub).size(13.0).color(l.text2));
-                    }
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                right(ui);
+                ui.add_space(12.0);
+                ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                    ui.spacing_mut().item_spacing.x = 14.0;
+                    ui.label(glyph(icon_name, 24.0, color));
+                    ui.vertical(|ui| {
+                        ui.spacing_mut().item_spacing.y = 2.0;
+                        ui.add(egui::Label::new(strong(title, 14.5, l.text)).wrap());
+                        if !sub.is_empty() {
+                            ui.add(egui::Label::new(RichText::new(sub).size(13.0).color(l.text2)).wrap());
+                        }
+                    });
                 });
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), right);
             });
         });
     }
@@ -920,16 +925,17 @@ impl Window {
                     ui.add_space(10.0);
                     let mut erase = self.erase_data;
                     self.card(ui, |ui| {
-                        ui.horizontal(|ui| {
-                            ui.spacing_mut().item_spacing.x = 12.0;
-                            ui.label(glyph(icon::DELETE, 22.0, if erase { l.danger } else { l.text3 }));
-                            ui.vertical(|ui| {
-                                ui.spacing_mut().item_spacing.y = 2.0;
-                                ui.label(strong(&self.t.get("erase_title"), 14.5, l.text));
-                                ui.add(egui::Label::new(RichText::new(self.t.get("erase_sub")).size(13.0).color(l.text2)).wrap());
-                            });
-                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                self.toggle(ui, &mut erase);
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            self.toggle(ui, &mut erase);
+                            ui.add_space(12.0);
+                            ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                                ui.spacing_mut().item_spacing.x = 12.0;
+                                ui.label(glyph(icon::DELETE, 22.0, if erase { l.danger } else { l.text3 }));
+                                ui.vertical(|ui| {
+                                    ui.spacing_mut().item_spacing.y = 2.0;
+                                    ui.add(egui::Label::new(strong(&self.t.get("erase_title"), 14.5, l.text)).wrap());
+                                    ui.add(egui::Label::new(RichText::new(self.t.get("erase_sub")).size(13.0).color(l.text2)).wrap());
+                                });
                             });
                         });
                     });
