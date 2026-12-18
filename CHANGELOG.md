@@ -7,6 +7,11 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 ## Unreleased
 
 ### Added
+- **The folder tree shows the ">" only on folders it can open** (owner's request, 2026-12-18). rustyfiles took every closed
+  folder for one with subfolders (no disk read per row), so empty folders had the arrow too. Each closed folder shown is
+  now looked at off the main thread (read until its first subfolder, hidden ones and packages left out as the tree does) and
+  loses the arrow when it has none; the answer is kept, and looked at again when the app or the folder watch sees that
+  folder change. Seen working by the owner.
 - **The pinned sections' titles in a pill** (owner's request, 2026-12-18), as the address and search boxes: a faint fill and
   a finer edge in the section's colour (neutral without one), so the sections stand apart. The search box's hint is its own
   label: about two thirds of the text's size, the text colour at 32%, in the middle of the box (the field's placeholder sat at

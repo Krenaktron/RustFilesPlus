@@ -64,11 +64,55 @@ final class SidebarView: FlippedView {
         .prefix(400).map { $0 }
     }
 
+    /// Krenaktron fork (owner's request, 2026-12-18): whether a closed folder of the tree has a subfolder, by path, found off
+    /// the main thread. rustyfiles took every closed folder for one with subfolders (no disk read per row), so empty ones
+    /// showed the ">" as well; now a folder with none loses it as soon as that is known.
+    private var hasSubfolder: [String: Bool] = [:]
+    private var checking: Set<String> = []
+    private var toCheck: [String] = []
+
+    /// Whether `dir` holds at least one folder (not hidden, not a package), as `subfolders` counts them: read until the first.
+    nonisolated private static func anySubfolder(_ dir: URL) -> Bool {
+        let keys: [URLResourceKey] = [.isDirectoryKey, .isPackageKey]
+        guard let e = FileManager.default.enumerator(at: dir, includingPropertiesForKeys: keys,
+                                                     options: [.skipsHiddenFiles, .skipsSubdirectoryDescendants, .skipsPackageDescendants])
+        else { return false }
+        for case let u as URL in e {
+            let v = try? u.resourceValues(forKeys: Set(keys))
+            if v?.isDirectory == true && v?.isPackage != true { return true }
+        }
+        return false
+    }
+
+    /// The closed folders shown whose subfolders are not known yet, looked at off the main thread; the tree is rebuilt only
+    /// when one has none (its ">" goes).
+    private func checkSubfolders() {
+        let paths = Array(Set(toCheck.filter { hasSubfolder[$0] == nil && !checking.contains($0) }))
+        toCheck.removeAll()
+        guard !paths.isEmpty else { return }
+        checking.formUnion(paths)
+        Task.detached(priority: .utility) {
+            var found: [String: Bool] = [:]
+            for p in paths { found[p] = Self.anySubfolder(URL(fileURLWithPath: p)) }
+            await MainActor.run { [weak self] in
+                guard let self else { return }
+                self.checking.subtract(paths)
+                self.hasSubfolder.merge(found) { $1 }
+                if found.values.contains(false) { self.reload() }
+            }
+        }
+    }
+
     private func treeItems(_ dir: URL, depth: Int, title: String? = nil, icon: String = "folder") -> [Item] {
         let path = dir.standardizedFileURL.path
         let open = expanded.contains(path)
         let kids = open ? Self.subfolders(dir) : []
-        let hasKids = open ? !kids.isEmpty : true
+        // a closed folder: its ">" until it is known to have no subfolder
+        if !open, hasSubfolder[path] == nil {
+            if toCheck.isEmpty { DispatchQueue.main.async { [weak self] in MainActor.assumeIsolated { self?.checkSubfolders() } } }
+            toCheck.append(path)
+        }
+        let hasKids = open ? !kids.isEmpty : (hasSubfolder[path] ?? true)
         var out = [Item(kind: .tree, title: title ?? FileManager.default.displayName(atPath: path), icon: icon, url: dir,
                         depth: depth, expandable: hasKids, expanded: open)]
         for k in kids { out += treeItems(k, depth: depth + 1) }
@@ -199,7 +243,10 @@ final class SidebarView: FlippedView {
 
     /// Also called by the window when a folder it watches changes (a change made outside the app).
     func treeChanged(_ paths: Set<String>) {
-        guard AppSettings.showsSection(.tree), !paths.isDisjoint(with: expanded) else { return }
+        // Krenaktron fork: a closed folder whose contents changed may have gained or lost its subfolders: looked at again
+        var known = false
+        for p in paths where hasSubfolder.removeValue(forKey: p) != nil { known = true }
+        guard AppSettings.showsSection(.tree), known || !paths.isDisjoint(with: expanded) else { return }
         treeReload?.cancel()
         let work = DispatchWorkItem { [weak self] in MainActor.assumeIsolated { self?.reload() } }
         treeReload = work
