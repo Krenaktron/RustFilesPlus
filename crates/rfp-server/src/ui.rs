@@ -554,7 +554,10 @@ impl Window {
                 ui.horizontal_centered(|ui| {
                     ui.spacing_mut().item_spacing.x = 14.0;
                     ui.label(glyph(icon_name, 30.0, l.accent));
+                    // the words stop before the arrow (the arrow is painted 22 px from the right edge)
+                    let words = (ui.available_width() - 30.0).max(40.0);
                     ui.vertical(|ui| {
+                        ui.set_max_width(words);
                         ui.spacing_mut().item_spacing.y = 0.0;
                         ui.label(strong(value, 22.0, l.text));
                         ui.add(egui::Label::new(RichText::new(what).size(13.0).color(l.text2)).truncate());
@@ -1148,6 +1151,11 @@ pub fn run(data: &Path, uninstall: bool) -> bool {
             cc.egui_ctx.set_visuals(v);
             // text is read, not selected: no text cursor over labels (owner, 2026-12-18)
             cc.egui_ctx.global_style_mut(|s| s.interaction.selectable_labels = false);
+            // a page taller than the window gets a scroll bar of its own, beside the cards, not over their edge
+            cc.egui_ctx.global_style_mut(|s| {
+                s.spacing.scroll = egui::style::ScrollStyle::solid();
+                s.spacing.scroll.bar_inner_margin = 8.0;
+            });
             let w = Window {
                 t: Texts::load(),
                 look,
