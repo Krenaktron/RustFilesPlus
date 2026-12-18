@@ -505,14 +505,43 @@ impl Window {
     }
 
     /// One number of the overview, with what it counts under it.
-    fn stat(&self, ui: &mut egui::Ui, icon_name: &str, value: &str, what: &str) {
+    /// One number of the overview, with what it counts under it. The whole card is a button to its section
+    /// (owner, 2026-12-18): hover lights its border, the pointer is a hand, and a small arrow says it goes somewhere.
+    fn stat(&self, ui: &mut egui::Ui, icon_name: &str, value: &str, what: &str) -> bool {
         let l = self.look;
-        self.card(ui, |ui| {
-            ui.label(glyph(icon_name, 22.0, l.accent));
-            ui.add_space(6.0);
-            ui.label(strong(value, 24.0, l.text));
-            ui.label(RichText::new(what).size(13.0).color(l.text2));
-        });
+        let inner = egui::Frame::new()
+            .fill(l.card)
+            .stroke(Stroke::new(1.0, l.border))
+            .corner_radius(CornerRadius::same(8))
+            .inner_margin(Margin::same(16))
+            .show(ui, |ui| {
+                // every card the same: same width (the grid's column), same height, icon / number and words / arrow
+                ui.set_width(ui.available_width());
+                ui.set_height(56.0);
+                ui.horizontal_centered(|ui| {
+                    ui.spacing_mut().item_spacing.x = 14.0;
+                    ui.label(glyph(icon_name, 30.0, l.accent));
+                    ui.vertical(|ui| {
+                        ui.spacing_mut().item_spacing.y = 0.0;
+                        ui.label(strong(value, 22.0, l.text));
+                        ui.add(egui::Label::new(RichText::new(what).size(13.0).color(l.text2)).truncate());
+                    });
+                });
+            });
+        let rect = inner.response.rect;
+        let r = ui.interact(rect, ui.id().with(("stat", what)), egui::Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
+        let p = ui.painter();
+        if r.hovered() {
+            p.rect_filled(rect, CornerRadius::same(8), l.tint(l.accent, if l.dark { 0.08 } else { 0.06 }));
+            p.rect_stroke(rect, CornerRadius::same(8), Stroke::new(1.5, l.accent), egui::StrokeKind::Inside);
+        }
+        // the arrow at the right, centred: two short strokes, the colour of secondary text (the accent on hover)
+        let c = egui::pos2(rect.right() - 22.0, rect.center().y);
+        let color = if r.hovered() { l.accent } else { l.text3 };
+        let s = Stroke::new(1.8, color);
+        p.line_segment([c + Vec2::new(-3.0, -5.0), c + Vec2::new(2.0, 0.0)], s);
+        p.line_segment([c + Vec2::new(2.0, 0.0), c + Vec2::new(-3.0, 5.0)], s);
+        r.clicked()
     }
 
     fn state_chip(&self, ui: &mut egui::Ui, d: &Disk) {
@@ -624,11 +653,29 @@ impl Window {
                     let items: u64 = disks.iter().filter_map(|d| d.items).sum();
                     let ready = disks.iter().filter(|d| d.state.as_deref() == Some("ready")).count();
                     let awake = disks.iter().filter(|d| d.awake).count();
-                    ui.columns(3, |c| {
-                        self.stat(&mut c[0], icon::HARD_DRIVE, &format!("{ready} / {}", disks.len()), &self.t.get("stat_disks"));
-                        self.stat(&mut c[1], icon::SEARCH, &if loaded { group(items) } else { "…".into() }, &self.t.get("stat_items"));
-                        self.stat(&mut c[2], icon::COFFEE, &awake.to_string(), &self.t.get("stat_awake"));
+                    // each number is a button to the section it counts (owner, 2026-12-18)
+                    let mut go: Option<Page> = None;
+                    // a 2 x 2 grid: two equal columns, two rows of equal cards (owner: keep the boxes aligned)
+                    ui.columns(2, |c| {
+                        if self.stat(&mut c[0], icon::HARD_DRIVE, &format!("{ready} / {}", disks.len()), &self.t.get("stat_disks")) {
+                            go = Some(Page::Disks);
+                        }
+                        if self.stat(&mut c[1], icon::SEARCH, &if loaded { group(items) } else { "…".into() }, &self.t.get("stat_items")) {
+                            go = Some(Page::Disks);
+                        }
                     });
+                    ui.add_space(10.0);
+                    ui.columns(2, |c| {
+                        if self.stat(&mut c[0], icon::COFFEE, &awake.to_string(), &self.t.get("stat_awake")) {
+                            go = Some(Page::Disks);
+                        }
+                        if self.stat(&mut c[1], icon::LAPTOP_MAC, &self.t.get("stat_mac_value"), &self.t.get("stat_mac")) {
+                            go = Some(Page::Mac);
+                        }
+                    });
+                    if let Some(p) = go {
+                        self.page = p;
+                    }
                     self.section(ui, &self.t.get("maintenance"));
                     let mut update = false;
                     let mut uninstall = false;

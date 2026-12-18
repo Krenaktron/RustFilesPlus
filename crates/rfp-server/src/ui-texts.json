@@ -83,7 +83,9 @@
     "disconnect_row": "Disconnect every Mac",
     "disconnect_sub": "Each Mac stops searching this PC until it is included again.",
     "disconnect_done": "Every Mac was disconnected",
-    "disconnect_done_sub": "To search this PC again, include a disk of it on the Mac (step 2 above)."
+    "disconnect_done_sub": "To search this PC again, include a disk of it on the Mac (step 2 above).",
+    "stat_mac_value": "Connect",
+    "stat_mac": "a Mac to this PC"
   },
   "pt-BR": {
     "nav_welcome": "Boas-vindas",
@@ -169,6 +171,8 @@
     "disconnect_row": "Desligar todos os Macs",
     "disconnect_sub": "Cada Mac para de pesquisar este PC até ser incluído de novo.",
     "disconnect_done": "Todos os Macs foram desligados",
-    "disconnect_done_sub": "Para pesquisar este PC de novo, inclua um disco dele no Mac (passo 2 acima)."
+    "disconnect_done_sub": "Para pesquisar este PC de novo, inclua um disco dele no Mac (passo 2 acima).",
+    "stat_mac_value": "Conectar",
+    "stat_mac": "um Mac a este PC"
   }
 }
