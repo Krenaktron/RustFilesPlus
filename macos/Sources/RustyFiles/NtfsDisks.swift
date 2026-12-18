@@ -164,12 +164,14 @@ final class NtfsDisks {
                 return
             }
             let t0 = Date()
-            let result: Result<NtfsIndex, Error> = Result { try NtfsIndex.load(mount: path, device: dev) }
-            let seconds = Date().timeIntervalSince(t0)
-            if case .success(let index) = result, let kept {
+            // Krenaktron fork: with a kept index, only what the change journal says changed is read (the core keeps the new
+            // index and the journal's position); without one, the whole MFT
+            let result: Result<NtfsIndex, Error> = Result {
+                guard let kept else { return try NtfsIndex.load(mount: path, device: dev) }
                 try? FileManager.default.createDirectory(at: kept.deletingLastPathComponent(), withIntermediateDirectories: true)
-                try? index.save(path: kept.path)
+                return try NtfsIndex.update(mount: path, device: dev, kept: kept.path)
             }
+            let seconds = Date().timeIntervalSince(t0)
             await MainActor.run {
                 // the disk may have been removed (or read again) meanwhile
                 guard var d = NtfsDisks.shared.disks[path], d.token == token else { return }

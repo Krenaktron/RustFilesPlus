@@ -309,6 +309,55 @@ pub fn ntfs_touch(device: String) -> Result<(), NtfsError> {
     }
 }
 
+/// Krenaktron fork: asks the reading service where `device`'s change journal stands (`None`: none it can follow).
+fn ask_journal(device: &str, usn: u32) -> Result<Option<(u64, u64)>, NtfsError> {
+    use std::io::BufRead;
+    let mut s = std::os::unix::net::UnixStream::connect(SOCKET).map_err(|_| NtfsError::NoService)?;
+    s.set_read_timeout(Some(std::time::Duration::from_secs(60)))?;
+    writeln!(s, "JOURNAL {device} {usn}")?;
+    let mut line = String::new();
+    BufReader::new(s).read_line(&mut line)?;
+    let mut w = line.split_whitespace();
+    Ok(match (w.next(), w.next().and_then(|v| v.parse().ok()), w.next().and_then(|v| v.parse().ok())) {
+        (Some("OK"), Some(id), Some(next)) => Some((id, next)),
+        _ => None,
+    })
+}
+
+/// Krenaktron fork: the records that changed on `device` since `(id, next)`, as the reading service reads them on the disk
+/// (`None` in a record: deleted), and where the journal is now. `None`: the journal cannot say, read the whole MFT.
+#[allow(clippy::type_complexity)]
+fn ask_changes(device: &str, usn: u32, id: u64, next: u64) -> Result<Option<((u64, u64), Vec<(u32, Option<Vec<u8>>)>)>, NtfsError> {
+    use std::io::BufRead;
+    let mut s = std::os::unix::net::UnixStream::connect(SOCKET).map_err(|_| NtfsError::NoService)?;
+    s.set_read_timeout(Some(std::time::Duration::from_secs(120)))?;
+    writeln!(s, "CHANGES {device} {usn} {id} {next}")?;
+    let mut input = BufReader::with_capacity(1 << 20, s);
+    let mut line = String::new();
+    input.read_line(&mut line)?;
+    let mut w = line.split_whitespace();
+    let (Some("OK"), Some(id), Some(next), Some(count)) =
+        (w.next(), w.next().and_then(|v| v.parse::<u64>().ok()), w.next().and_then(|v| v.parse::<u64>().ok()), w.next().and_then(|v| v.parse::<usize>().ok()))
+    else {
+        return Ok(None);
+    };
+    let mut records = Vec::with_capacity(count.min(1 << 20));
+    let mut four = [0u8; 4];
+    for _ in 0..count {
+        input.read_exact(&mut four)?;
+        let n = u32::from_le_bytes(four);
+        input.read_exact(&mut four)?;
+        let len = u32::from_le_bytes(four) as usize;
+        if len > 1 << 16 {
+            return Ok(None);
+        }
+        let mut rec = vec![0u8; len];
+        input.read_exact(&mut rec)?;
+        records.push((n, (len > 0).then_some(rec)));
+    }
+    Ok(Some(((id, next), records)))
+}
+
 #[uniffi::export]
 impl NtfsIndex {
     /// Reads the MFT of the NTFS disk mounted at `mount` (its raw device `device`, "/dev/rdisk4s2") through the reading service.
@@ -341,6 +390,43 @@ impl NtfsIndex {
         f.seek(std::io::SeekFrom::Start(0))?;
         let table = mft::parse_stream(BufReader::with_capacity(4 << 20, f), head, &AtomicBool::new(false))?;
         Ok(Arc::new(NtfsIndex::build(PathBuf::from(mount), table)))
+    }
+
+    /// Krenaktron fork: a disk connected again, brought up to date. With its index kept at `kept` and where the change journal
+    /// stood then (`<kept>.usn`), only the records Windows changed meanwhile are read (seconds, or less); otherwise, or when the
+    /// journal cannot say (another journal, records dropped since), the whole MFT is read as `load` does. Either way the new
+    /// index and the journal's position are kept for the next time. Takes seconds: call it off the main thread.
+    #[uniffi::constructor]
+    pub fn update(mount: String, device: String, kept: String) -> Result<Arc<Self>, NtfsError> {
+        let mark = format!("{kept}.usn");
+        let position = std::fs::read_to_string(&mark).ok().and_then(|t| {
+            let mut p = t.split_whitespace();
+            Some((p.next()?.parse::<u64>().ok()?, p.next()?.parse::<u64>().ok()?))
+        });
+        if let (Some((id, next)), Ok(f)) = (position, std::fs::File::open(&kept)) {
+            if let Ok(mut table) = Table::restore(&mut BufReader::with_capacity(8 << 20, f)) {
+                if let Some(usn) = table.usn_journal() {
+                    if let Ok(Some((now, records))) = ask_changes(&device, usn, id, next) {
+                        let changes = records.into_iter().map(|(n, rec)| (n, rec.and_then(|r| mft::parse_record(&r, n as u64)))).collect();
+                        table.refresh(changes);
+                        let ix = Arc::new(NtfsIndex::build(PathBuf::from(mount), table));
+                        if ix.save(kept).is_ok() {
+                            let _ = std::fs::write(&mark, format!("{} {}", now.0, now.1));
+                        }
+                        return Ok(ix);
+                    }
+                }
+            }
+        }
+        let ix = Self::load(mount, device.clone())?;
+        let _ = std::fs::remove_file(&mark);
+        if ix.save(kept).is_ok() {
+            // the disk is mounted read-only on this Mac: the journal stands where it stood while it was read
+            if let Some(Ok(Some((id, next)))) = ix.table.usn_journal().map(|usn| ask_journal(&device, usn)) {
+                let _ = std::fs::write(&mark, format!("{id} {next}"));
+            }
+        }
+        Ok(ix)
     }
 
     /// Krenaktron fork: the index kept on the Mac (`save`), for a disk connected again: searchable at once while its MFT is read

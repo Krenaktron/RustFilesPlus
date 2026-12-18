@@ -7,6 +7,17 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 ## Unreleased
 
 ### Added
+- **An NTFS disk connected again to the Mac is brought up to date from its change journal.** The reading service learned two
+  requests: `JOURNAL` (where `$Extend\$UsnJrnl` stands: its id from `$Max`, the end of `$J`) and `CHANGES` (the MFT records of
+  the files changed since a position, as they are on the disk; `LOST` when the journal cannot say). It reads the journal like
+  any file of the raw disk (`RawVolume` in `mft.rs`), `$J` split over several records through the attribute list included.
+  With the index kept on the Mac the app keeps where the journal stood (`<uuid>.idx.usn`); a disk connected again gets only
+  what Windows changed while it was away (`NtfsIndex.update`), and the whole MFT is read only without a kept position, with
+  another journal or when records were dropped since. Still only MFT records leave the service, never a file's contents; it
+  writes nothing. Checked on the PC against Windows' own journal (`rfp-server test-journal`): the same journal position on
+  D:, E: and F:, and the same files changed (C: from the journal's start: tens of thousands, identical lists; E:, whose `$J` is split: 1,
+  identical). Not tried on the Mac (no NTFS disk connected to it now); a service installed before this answers `ERR` to the
+  new requests and the app then reads the whole MFT as before: install the service again (Extras) to get the catch-up.
 - **RustFilesPlus Server follows each disk's change journal** (USN journal; based on rustyfiles' `rf-win/src/usn.rs`). Every
   3 s it reads what Windows wrote in the journal and asks the file system for those records as they are now
   (`FSCTL_GET_NTFS_FILE_RECORD`); the table takes them (`Table::refresh` in the shared `mft.rs`) and a new index is made beside

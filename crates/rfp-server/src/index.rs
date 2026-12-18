@@ -83,6 +83,12 @@ impl VolumeIndex {
         Ok(VolumeIndex::build(table))
     }
 
+    /// The record of `$Extend\$UsnJrnl`, when the volume has a change journal.
+    #[cfg_attr(not(windows), allow(dead_code))]
+    pub fn usn_journal(&self) -> Option<u32> {
+        self.table.usn_journal()
+    }
+
     /// Keeps the index at `path`: written beside it first and put in place whole, so a crash or a power cut never leaves
     /// half an index there.
     pub fn save(&self, path: &std::path::Path) -> std::io::Result<()> {

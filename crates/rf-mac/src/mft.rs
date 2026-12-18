@@ -702,6 +702,237 @@ pub fn touch_mft(dev: &std::fs::File, pick: u64) -> std::io::Result<()> {
     Ok(())
 }
 
+// ---- Krenaktron fork: the change journal read from the disk itself ----
+//
+// On macOS there is no FSCTL to ask: the reading service reads `$Extend\$UsnJrnl` like any other file of the raw disk, its
+// `$Max` stream (the journal's id and the oldest record kept) and its `$J` stream (the records; their offset in it is their
+// USN). With the position kept beside an index (where `$J` ended), a disk connected again is brought up to date from what
+// Windows wrote while it was away, instead of reading the whole MFT again. Read only.
+
+/// The record of `$UsnJrnl` in a table: its name, in `$Extend` (record 11).
+pub const EXTEND: u32 = 11;
+
+impl Table {
+    /// The record number of `$Extend\$UsnJrnl`, when the volume has a change journal.
+    pub fn usn_journal(&self) -> Option<u32> {
+        self.links.iter().find(|l| l.parent == EXTEND && self.name(l) == "$UsnJrnl").map(|l| l.record)
+    }
+}
+
+/// An attribute of a record by its type and name (`$J`, `$Max`), as its bytes in the record.
+fn named_attribute<'a>(rec: &'a [u8], kind: u32, name: &str) -> Option<&'a [u8]> {
+    let used = (u32_at(rec, 0x18)? as usize).min(rec.len());
+    let mut at = u16_at(rec, 0x14)? as usize;
+    while at + 16 <= used {
+        let k = u32_at(rec, at)?;
+        let len = u32_at(rec, at + 4)? as usize;
+        if k == ATTR_END || len < 16 || at + len > used {
+            return None;
+        }
+        let a = &rec[at..at + len];
+        if k == kind {
+            let n = a[9] as usize;
+            let off = u16_at(a, 0x0A)? as usize;
+            let units: Vec<u16> = a.get(off..off + n * 2)?.chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect();
+            if String::from_utf16_lossy(&units) == name {
+                return Some(a);
+            }
+        }
+        at += len;
+    }
+    None
+}
+
+/// A raw NTFS volume with what reading any record or stream needs: its boot sector and the pieces of its MFT.
+pub struct RawVolume<'a> {
+    dev: &'a std::fs::File,
+    boot: Boot,
+    mft: Vec<(Option<u64>, u64)>,
+}
+
+/// Where a volume's change journal stands: its id (a new journal has another) and where the next record goes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct JournalAt {
+    pub id: u64,
+    pub next: u64,
+}
+
+impl<'a> RawVolume<'a> {
+    pub fn open(dev: &'a std::fs::File) -> std::io::Result<RawVolume<'a>> {
+        use std::io::{Error, ErrorKind};
+        let mut b = vec![0u8; 4096];
+        read_exact_at(dev, &mut b, 0)?;
+        let boot = Boot::parse(&b).ok_or_else(|| Error::new(ErrorKind::InvalidData, "not an NTFS volume"))?;
+        let rs = boot.record_size as usize;
+        let mut first = vec![0u8; rs.div_ceil(4096) * 4096];
+        read_exact_at(dev, &mut first, boot.mft_lcn * boot.bytes_per_cluster as u64)?;
+        let mut rec0 = first[..rs].to_vec();
+        if !fixup(&mut rec0, boot.bytes_per_sector as usize) {
+            return Err(Error::new(ErrorKind::InvalidData, "the MFT's first record is damaged"));
+        }
+        let mft = data_runs(&rec0).ok_or_else(|| Error::new(ErrorKind::InvalidData, "the MFT has no pieces"))?;
+        Ok(RawVolume { dev, boot, mft })
+    }
+
+    /// `len` bytes at `from` in a stream made of `pieces` (a sparse piece reads as zeros), read in whole 4 KB blocks: a raw disk
+    /// takes nothing else.
+    fn read_stream(&self, pieces: &[(Option<u64>, u64)], from: u64, len: usize) -> std::io::Result<Vec<u8>> {
+        let cluster = self.boot.bytes_per_cluster as u64;
+        let mut out = vec![0u8; len];
+        let end = from + len as u64;
+        let mut start = 0u64;
+        for &(lcn, count) in pieces {
+            let piece_end = start + count * cluster;
+            let (a, b) = (from.max(start), end.min(piece_end));
+            if let (Some(lcn), true) = (lcn, a < b) {
+                let on_disk = lcn * cluster + (a - start);
+                let aligned = on_disk / 4096 * 4096;
+                let mut buf = vec![0u8; ((on_disk + (b - a)).div_ceil(4096) * 4096 - aligned) as usize];
+                read_exact_at(self.dev, &mut buf, aligned)?;
+                let s = (on_disk - aligned) as usize;
+                out[(a - from) as usize..(b - from) as usize].copy_from_slice(&buf[s..s + (b - a) as usize]);
+            }
+            start = piece_end;
+            if start >= end {
+                break;
+            }
+        }
+        Ok(out)
+    }
+
+    /// Record `n`, fixed up; `None` when it cannot be (never written, damaged).
+    pub fn record(&self, n: u32) -> std::io::Result<Option<Vec<u8>>> {
+        let rs = self.boot.record_size as u64;
+        let mut r = self.read_stream(&self.mft, n as u64 * rs, rs as usize)?;
+        Ok(fixup(&mut r, self.boot.bytes_per_sector as usize).then_some(r))
+    }
+
+    /// The journal's id, its oldest record kept, the pieces of `$J` and its size (where the next record goes). `None`: the
+    /// record is not `$UsnJrnl`, or `$J` is not all in its record (a journal split by an attribute list: read the MFT whole).
+    fn journal(&self, usn_record: u32) -> std::io::Result<Option<(u64, u64, Vec<(Option<u64>, u64)>, u64)>> {
+        let Some(rec) = self.record(usn_record)? else { return Ok(None) };
+        let is_journal = parse_record(&rec, usn_record as u64)
+            .is_some_and(|r| r.names.iter().any(|n| n.name == "$UsnJrnl" && n.parent & REF_MASK == EXTEND as u64));
+        if !is_journal {
+            return Ok(None);
+        }
+        let Some(max) = named_attribute(&rec, ATTR_DATA, "$Max").filter(|a| a[8] == 0).and_then(resident_value) else { return Ok(None) };
+        let (Some(id), Some(lowest)) = (u64_at(max, 16), u64_at(max, 24)) else { return Ok(None) };
+        // $J in this record, or (a journal used a lot: many pieces) split over several records named by the attribute list
+        let mut parts: Vec<(u64, Vec<u8>)> = Vec::new();
+        if let Some(j) = named_attribute(&rec, ATTR_DATA, "$J").filter(|a| a[8] != 0) {
+            parts.push((u64_at(j, 0x10).unwrap_or(0), j.to_vec()));
+        }
+        if parts.first().is_none_or(|p| p.0 != 0) {
+            parts.clear();
+            for (vcn, number) in self.attribute_list(&rec, ATTR_DATA, "$J")? {
+                let other = if number == usn_record { Some(rec.clone()) } else { self.record(number)? };
+                let Some(other) = other else { return Ok(None) };
+                let Some(j) = named_attribute(&other, ATTR_DATA, "$J").filter(|a| a[8] != 0) else { return Ok(None) };
+                if u64_at(j, 0x10) != Some(vcn) {
+                    return Ok(None);
+                }
+                parts.push((vcn, j.to_vec()));
+            }
+        }
+        parts.sort_by_key(|p| p.0);
+        // the first piece says the size; every piece's runs follow one another
+        let Some(size) = parts.first().filter(|p| p.0 == 0).and_then(|p| u64_at(&p.1, 0x30)) else { return Ok(None) };
+        let mut pieces = Vec::new();
+        for (_, a) in &parts {
+            let Some(more) = u16_at(a, 0x20).and_then(|o| runs(a.get(o as usize..)?)) else { return Ok(None) };
+            pieces.extend(more);
+        }
+        Ok(Some((id, lowest, pieces, size)))
+    }
+
+    /// The attribute list of `rec`: for the attribute `kind` named `name`, each part's first cluster in the stream (VCN) and
+    /// the record holding it. Empty when the record has no list.
+    fn attribute_list(&self, rec: &[u8], kind: u32, name: &str) -> std::io::Result<Vec<(u64, u32)>> {
+        const ATTR_LIST: u32 = 0x20;
+        let Some(a) = named_attribute(rec, ATTR_LIST, "") else { return Ok(Vec::new()) };
+        // the list itself is in the record, or (a long one) in clusters of its own
+        let list = if a[8] == 0 {
+            resident_value(a).map(<[u8]>::to_vec).unwrap_or_default()
+        } else {
+            let (Some(size), Some(pieces)) = (u64_at(a, 0x30), u16_at(a, 0x20).and_then(|o| runs(a.get(o as usize..)?))) else {
+                return Ok(Vec::new());
+            };
+            self.read_stream(&pieces, 0, size.min(1 << 24) as usize)?
+        };
+        let mut out = Vec::new();
+        let mut p = 0usize;
+        while p + 0x1A <= list.len() {
+            let (Some(k), Some(len)) = (u32_at(&list, p), u16_at(&list, p + 4)) else { break };
+            let len = len as usize;
+            if len < 0x1A || p + len > list.len() {
+                break;
+            }
+            let (n, off) = (list[p + 6] as usize, list[p + 7] as usize);
+            let units: Vec<u16> = list.get(p + off..p + off + n * 2).unwrap_or_default().chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect();
+            if k == kind && String::from_utf16_lossy(&units) == name {
+                let (Some(vcn), Some(reference)) = (u64_at(&list, p + 8), u64_at(&list, p + 0x10)) else { break };
+                if let Ok(number) = u32::try_from(reference & REF_MASK) {
+                    out.push((vcn, number));
+                }
+            }
+            p += len;
+        }
+        Ok(out)
+    }
+
+    /// Where the journal stands now.
+    pub fn journal_at(&self, usn_record: u32) -> std::io::Result<Option<JournalAt>> {
+        Ok(self.journal(usn_record)?.map(|(id, _, _, size)| JournalAt { id, next: size }))
+    }
+
+    /// The records that changed since `from` (in journal `id`), each as it is now on the disk (fixed up; `None` when it is no
+    /// longer in use), and where the journal ends. `None` when the journal cannot say: another journal, records dropped since,
+    /// or more than a million files changed.
+    #[allow(clippy::type_complexity)]
+    pub fn changes_since(&self, usn_record: u32, from: JournalAt) -> std::io::Result<Option<(JournalAt, Vec<(u32, Option<Vec<u8>>)>)>> {
+        let Some((id, lowest, pieces, size)) = self.journal(usn_record)? else { return Ok(None) };
+        if id != from.id || from.next < lowest || from.next > size {
+            return Ok(None);
+        }
+        let len = size - from.next;
+        if len > 256 << 20 {
+            return Ok(None);
+        }
+        let buf = self.read_stream(&pieces, from.next, len as usize)?;
+        let mut numbers = std::collections::BTreeSet::new();
+        let mut p = 0usize;
+        while p + 16 <= buf.len() {
+            let rec_len = u32::from_le_bytes(buf[p..p + 4].try_into().unwrap_or_default()) as usize;
+            // records do not cross a 4 KB page: the rest of a page is zeros
+            if rec_len == 0 {
+                p = (p / 4096 + 1) * 4096;
+                continue;
+            }
+            if rec_len < 16 || p + rec_len > buf.len() {
+                break;
+            }
+            let version = u16::from_le_bytes([buf[p + 4], buf[p + 5]]);
+            if version == 2 || version == 3 {
+                let frn = u64::from_le_bytes(buf[p + 8..p + 16].try_into().unwrap_or_default()) & REF_MASK;
+                if let Ok(n) = u32::try_from(frn) {
+                    numbers.insert(n);
+                }
+            }
+            p += rec_len.next_multiple_of(8);
+        }
+        if numbers.len() > 1_000_000 {
+            return Ok(None);
+        }
+        let mut out = Vec::with_capacity(numbers.len());
+        for n in numbers {
+            let rec = self.record(n)?.filter(|r| u16_at(r, 0x16).is_some_and(|f| f & FLAG_IN_USE != 0));
+            out.push((n, rec));
+        }
+        Ok(Some((JournalAt { id, next: size }, out)))
+    }
+}
+
 /// Where on the disk the block `pick` of the MFT is: its pieces (`(first cluster, clusters)`, a sparse piece has no cluster) are
 /// cut into blocks of 4096 bytes and `pick` is reduced to one of them. `None` when no piece holds a whole block.
 pub fn touch_place(pieces: &[(Option<u64>, u64)], cluster: u64, pick: u64) -> Option<u64> {

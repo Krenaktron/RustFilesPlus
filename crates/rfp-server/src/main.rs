@@ -50,6 +50,8 @@ fn main() {
         Some("volumes") => list_volumes(),
         #[cfg(windows)]
         Some("test-volume") if args.len() >= 2 => test_volume(&args[1], &args[2..].join(" ")),
+        #[cfg(windows)]
+        Some("test-journal") if args.len() >= 2 => test_journal(&args[1], args.get(2).and_then(|v| v.parse().ok())),
         Some("serve-file") if args.len() == 3 => serve_file(&args[1], &args[2]),
         #[cfg(windows)]
         Some("serve") => serve_volumes(),
@@ -406,6 +408,40 @@ fn list_volumes() {
                 }
             }
         }
+    }
+}
+
+/// Checks the change journal read from the raw disk (as the Mac's reading service does) against what Windows says of it.
+#[cfg(windows)]
+fn test_journal(letter: &str, from: Option<i64>) {
+    let ix = volumes::read_volume(letter).unwrap_or_else(|e| {
+        eprintln!("{letter}: {e}");
+        std::process::exit(1)
+    });
+    let Some(usn) = ix.usn_journal() else {
+        println!("{letter}: no $UsnJrnl");
+        return;
+    };
+    let win = usn::Volume::open(letter).and_then(|v| v.journal().map(|j| (v, j)));
+    let dev = std::fs::OpenOptions::new().read(true).open(format!(r"\\.\{letter}"));
+    let (Ok((v, j)), Ok(dev)) = (win, dev) else {
+        eprintln!("{letter}: cannot open");
+        std::process::exit(1)
+    };
+    let raw = mft::RawVolume::open(&dev).expect("raw volume");
+    let at = raw.journal_at(usn);
+    println!("$UsnJrnl record {usn}; Windows: id {} first {} next {}; raw disk: {at:?}", j.id, j.first, j.next);
+    // the last 64 KB of the journal, read both ways
+    let from = from.unwrap_or(j.first);
+    let mut w = v.changed(j.id, from).map(|x| x.0).unwrap_or_default();
+    w.sort_unstable();
+    match raw.changes_since(usn, mft::JournalAt { id: j.id, next: from as u64 }) {
+        Ok(Some((now, recs))) => {
+            let r: Vec<u32> = recs.iter().map(|x| x.0).collect();
+            let deleted = recs.iter().filter(|x| x.1.is_none()).count();
+            println!("from {from}: Windows {} files changed; raw disk {} ({deleted} deleted), up to {}; the same: {}", w.len(), r.len(), now.next, r == w);
+        }
+        other => println!("raw disk: {other:?}"),
     }
 }
 
