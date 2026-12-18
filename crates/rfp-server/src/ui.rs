@@ -507,23 +507,32 @@ impl Window {
     /// A row of a settings-like card: icon, title and a line under it, then whatever goes at the right.
     fn row(&self, ui: &mut egui::Ui, icon_name: &str, color: Color32, title: &str, sub: &str, right: impl FnOnce(&mut egui::Ui)) {
         let l = self.look;
-        // the button first, at the right, keeping its room; the icon and the words take what is left and wrap there
-        // (owner, 2026-12-18: the words ran under the buttons)
+        self.row_with_room(ui, icon_name, color, title, sub, 150.0, right);
+    }
+
+    /// A row with no button at its right: the words use the whole width.
+    fn info_row(&self, ui: &mut egui::Ui, icon_name: &str, color: Color32, title: &str, sub: &str) {
+        self.row_with_room(ui, icon_name, color, title, sub, 0.0, |_| {});
+    }
+
+    /// The words get a fixed width (the row's width less the icon and `room` for the button), so they wrap before
+    /// the button instead of running under it (owner, 2026-12-18). A plain horizontal row: its height is its content's.
+    fn row_with_room(&self, ui: &mut egui::Ui, icon_name: &str, color: Color32, title: &str, sub: &str, room: f32, right: impl FnOnce(&mut egui::Ui)) {
+        let l = self.look;
         self.card(ui, |ui| {
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                right(ui);
-                ui.add_space(12.0);
-                ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
-                    ui.spacing_mut().item_spacing.x = 14.0;
-                    ui.label(glyph(icon_name, 24.0, color));
-                    ui.vertical(|ui| {
-                        ui.spacing_mut().item_spacing.y = 2.0;
-                        ui.add(egui::Label::new(strong(title, 14.5, l.text)).wrap());
-                        if !sub.is_empty() {
-                            ui.add(egui::Label::new(RichText::new(sub).size(13.0).color(l.text2)).wrap());
-                        }
-                    });
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 14.0;
+                ui.label(glyph(icon_name, 24.0, color));
+                let words = (ui.available_width() - room - if room > 0.0 { 14.0 } else { 0.0 }).max(120.0);
+                ui.vertical(|ui| {
+                    ui.set_width(words);
+                    ui.spacing_mut().item_spacing.y = 2.0;
+                    ui.add(egui::Label::new(strong(title, 14.5, l.text)).wrap());
+                    if !sub.is_empty() {
+                        ui.add(egui::Label::new(RichText::new(sub).size(13.0).color(l.text2)).wrap());
+                    }
                 });
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), right);
             });
         });
     }
@@ -671,7 +680,7 @@ impl Window {
                     });
                     if loaded && public {
                         ui.add_space(10.0);
-                        self.row(ui, icon::WARNING, l.warn, &self.t.get("public_title"), &self.t.get("public_net"), |_| {});
+                        self.info_row(ui, icon::WARNING, l.warn, &self.t.get("public_title"), &self.t.get("public_net"));
                     }
                     ui.add_space(12.0);
                     let items: u64 = disks.iter().filter_map(|d| d.items).sum();
@@ -894,7 +903,7 @@ impl Window {
                         let done = self.disconnected.is_some_and(|t| t.elapsed() < Duration::from_secs(120));
                         let mut ask = false;
                         if done {
-                            self.row(ui, icon::CHECK_CIRCLE, l.good, &self.t.get("disconnect_done"), &self.t.get("disconnect_done_sub"), |_| {});
+                            self.info_row(ui, icon::CHECK_CIRCLE, l.good, &self.t.get("disconnect_done"), &self.t.get("disconnect_done_sub"));
                         } else {
                             self.row(ui, icon::LINK_OFF, l.text2, &self.t.get("disconnect_row"), &self.t.get("disconnect_sub"), |ui| {
                                 ask = self.button(ui, None, &self.t.get("btn_disconnect"), 2, true);
@@ -925,17 +934,18 @@ impl Window {
                     ui.add_space(10.0);
                     let mut erase = self.erase_data;
                     self.card(ui, |ui| {
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            self.toggle(ui, &mut erase);
-                            ui.add_space(12.0);
-                            ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
-                                ui.spacing_mut().item_spacing.x = 12.0;
-                                ui.label(glyph(icon::DELETE, 22.0, if erase { l.danger } else { l.text3 }));
-                                ui.vertical(|ui| {
-                                    ui.spacing_mut().item_spacing.y = 2.0;
-                                    ui.add(egui::Label::new(strong(&self.t.get("erase_title"), 14.5, l.text)).wrap());
-                                    ui.add(egui::Label::new(RichText::new(self.t.get("erase_sub")).size(13.0).color(l.text2)).wrap());
-                                });
+                        ui.horizontal(|ui| {
+                            ui.spacing_mut().item_spacing.x = 12.0;
+                            ui.label(glyph(icon::DELETE, 22.0, if erase { l.danger } else { l.text3 }));
+                            let words = (ui.available_width() - 70.0).max(120.0);
+                            ui.vertical(|ui| {
+                                ui.set_width(words);
+                                ui.spacing_mut().item_spacing.y = 2.0;
+                                ui.add(egui::Label::new(strong(&self.t.get("erase_title"), 14.5, l.text)).wrap());
+                                ui.add(egui::Label::new(RichText::new(self.t.get("erase_sub")).size(13.0).color(l.text2)).wrap());
+                            });
+                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                self.toggle(ui, &mut erase);
                             });
                         });
                     });
