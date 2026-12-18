@@ -201,8 +201,10 @@ fn register_app(exe: &Path) {
 fn start_menu(exe: &Path, add: bool) {
     let base = std::env::var_os("ProgramData").map(PathBuf::from).unwrap_or_else(|| PathBuf::from(r"C:\ProgramData"));
     let link = base.join(r"Microsoft\Windows\Start Menu\Programs\RustFilesPlus Server.lnk");
+    // made anew every time: the Start menu notices a shortcut that went and came back, and takes its icon again (an icon
+    // only changed inside the program stays the old one in its cache)
+    let _ = std::fs::remove_file(&link);
     if !add {
-        let _ = std::fs::remove_file(&link);
         return;
     }
     // Windows' own shortcut maker, through PowerShell (single quotes doubled inside the paths)

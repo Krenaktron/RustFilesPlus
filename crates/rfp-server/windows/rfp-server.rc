@@ -1,0 +1,30 @@
+// RustFilesPlus Server's Windows resources (Krenaktron fork, 2026-12-18): the icon Explorer, the Start menu and Installed
+// apps show, and the name and version Windows shows (Properties, the administrator prompt). Compiled into rfp-server.res
+// by windows/make-res.sh (Zig's resource compiler); build.rs links the .res, so building needs no resource compiler.
+1 ICON "rustfilesplus-server.ico"
+
+1 VERSIONINFO
+FILEVERSION 0,1,0,0
+PRODUCTVERSION 0,1,0,0
+FILEOS 0x40004
+FILETYPE 0x1
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "CompanyName", "Krenaktron"
+      VALUE "FileDescription", "RustFilesPlus Server"
+      VALUE "FileVersion", "0.1.0"
+      VALUE "InternalName", "rfp-server"
+      VALUE "LegalCopyright", "MIT License"
+      VALUE "OriginalFilename", "rfp-server.exe"
+      VALUE "ProductName", "RustFilesPlus Server"
+      VALUE "ProductVersion", "0.1.0"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END
