@@ -36,6 +36,9 @@ final class BrowserTab {
     var fromWatch = false
     /// Krenaktron fork: an operation of this app happened while the tab was not shown: it is listed again when shown.
     var stale = false
+    /// Krenaktron fork: the layout this tab shows (Details, Columns, Tiles…): each tab keeps its own, a folder without one
+    /// of its own opens in it, and results use it. Unused with Layout › Same layout and sort in every folder.
+    var view: ViewMode?
     var loadingDelay: Task<Void, Never>?
 
     func cancelLoadingDelay() {
@@ -643,6 +646,11 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
         }
         l.onError = { [weak self] text in self?.showError(text) }
         l.onReload = { names, rename in pane { $0.reload(selecting: names, rename: rename) }() }
+        // Krenaktron fork: the layout chosen belongs to the tab shown in this pane
+        l.onViewModeChanged = { [weak self, weak l] mode in
+            guard let self, let l else { return }
+            for (t, pl) in self.panes where pl === l { t.view = mode }
+        }
         l.commandBar.filter.action = { _ in pane { $0.focusSearch(nil) }() }
     }
 
@@ -754,7 +762,15 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
         } else if let root = t.diskRoot {
             t.disk = l.showDiskUsage(root, scan: t.disk) { [weak t] scan in t?.disk = scan }
         } else if let folder = t.folder {
-            if t.archive == nil, t.searchSpec == nil { l.prepareLayout(for: t.url) }
+            // Krenaktron fork: results take the tab's own layout; a folder its own, else the tab's
+            if Self.isResults(t) {
+                l.useTabLayout(t.view)
+            } else if t.archive == nil {
+                l.prepareLayout(for: t.url, tabView: t.view)
+            }
+            // the tab remembers the layout it shows now (the folder's, the default, or one chosen in it): a search started
+            // here opens in it, so searches in different tabs keep different layouts side by side
+            if !AppSettings.syncLayout { t.view = l.viewMode }
             l.show(folder, at: t.url, selecting: t.selection, scrollTo: t.scrollY, archive: t.archive)
         } else if let error = t.error {
             l.show(error: error.text, at: t.url, needsAccess: error.needsAccess)

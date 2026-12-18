@@ -7,6 +7,12 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 ## Unreleased
 
 ### Added
+- **Each tab keeps its own layout, and each folder remembers its own, as in Finder** (owner's decision, 2026-12-18). Layout ›
+  Same layout and sort in every folder is now off by default (rustyfiles had it on: changing to Columns in one tab changed
+  every tab). A folder without a layout of its own opens in the tab's; the tab remembers the layout it shows (the folder's,
+  the default or one chosen in it), and a search started in it, any kind, opens in that layout, so searches in different tabs
+  keep different layouts side by side; changing the layout of results changes only that tab and is not kept as a folder's.
+  Seen working by the owner.
 - **Every tab follows an edit, each in the cheapest way** (owner's decisions, 2026-12-18). Every operation that can be undone
   (rename, move, new, delete, compress, ungroup…) now tells all windows what it touched and what moved where; before, a rename
   in the list told only its own pane. A folder tab the operation touched is listed again (the hidden ones when shown again);

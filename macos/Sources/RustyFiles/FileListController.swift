@@ -640,8 +640,19 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
 
     // MARK: view mode
 
+    /// Krenaktron fork: tells the window which layout the tab shown here now has.
+    var onViewModeChanged: ((ViewMode) -> Void)?
+
+    /// Krenaktron fork: results (a search, the instant search, a tag) in the layout of their tab.
+    func useTabLayout(_ mode: ViewMode?) {
+        guard !AppSettings.syncLayout, let mode, mode != viewMode else { return }
+        viewMode = mode
+        applyViewModeQuietly()
+    }
+
     func setViewMode(_ mode: ViewMode) {
         guard mode != viewMode else { return }
+        onViewModeChanged?(mode)
         let keep = selectedRows
         let wasFocused = isFocused
         viewMode = mode
@@ -3884,10 +3895,11 @@ extension FileListController {
     }
 
     /// Before a folder opens: its own layout (each folder keeps its own), else the defaults.
-    func prepareLayout(for url: URL) {
+    func prepareLayout(for url: URL, tabView: ViewMode? = nil) {
         guard !AppSettings.syncLayout else { return }
         let l = FolderLayouts.get(url)
-        let mode = l?.view ?? AppSettings.defaultView
+        // Krenaktron fork: a folder without a layout of its own opens in the tab's (Finder keeps the window's view)
+        let mode = l?.view ?? tabView ?? AppSettings.defaultView
         if mode != viewMode {
             viewMode = mode
             applyViewModeQuietly()
@@ -3921,7 +3933,8 @@ extension FileListController {
 
     /// Each folder keeps its own: the current layout is written for it.
     func rememberLayout() {
-        guard !AppSettings.syncLayout, let url, archive == nil else { return }
+        // (results are not a folder: their layout is their tab's)
+        guard !AppSettings.syncLayout, let url, url.isFileURL, archive == nil else { return }
         FolderLayouts.set(url, .init(view: viewMode, sort: sortKey, ascending: ascending, group: groupBy))
     }
 }

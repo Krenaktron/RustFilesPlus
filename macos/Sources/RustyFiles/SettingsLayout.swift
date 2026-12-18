@@ -34,8 +34,10 @@ extension AppSettings {
     static let wheelNotches = [3, 2, 1, 1, 1]
     static let wheelThresholds: [CGFloat] = [90, 55, 32, 18, 9]
 
+    /// Krenaktron fork: off by default (owner's decision, 2026-12-18): each folder remembers its own layout, as in Finder,
+    /// and each tab keeps its own; on, a layout changed anywhere changes it everywhere (rustyfiles' default).
     static var syncLayout: Bool {
-        get { d.object(forKey: "syncLayout") == nil ? true : d.bool(forKey: "syncLayout") }
+        get { d.object(forKey: "syncLayout") == nil ? false : d.bool(forKey: "syncLayout") }
         set { store(newValue, "syncLayout") }
     }
 
