@@ -747,10 +747,12 @@ impl Window {
                 let mut copy = false;
                 egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
                     self.card(ui, |ui| {
-                        ui.label(RichText::new(self.t.get("mac_address")).size(12.5).color(l.text2));
-                        ui.add_space(4.0);
                         ui.horizontal(|ui| {
-                            ui.label(RichText::new(&address).monospace().size(20.0).color(l.text));
+                            ui.vertical(|ui| {
+                                ui.spacing_mut().item_spacing.y = 4.0;
+                                ui.label(RichText::new(self.t.get("mac_address")).size(12.5).color(l.text2));
+                                ui.label(RichText::new(&address).monospace().size(20.0).color(l.text));
+                            });
                             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                                 let copied = self.copied.is_some_and(|t| t.elapsed() < Duration::from_secs(2));
                                 let label = if copied { self.t.get("copied") } else { self.t.get("copy") };
@@ -978,6 +980,8 @@ pub fn run(data: &Path, uninstall: bool) -> bool {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title(title)
+            // the RustFilesPlus icon in the title bar and the taskbar (128 px, straight RGBA from macos/rustfilesplus-logo.svg)
+            .with_icon(egui::IconData { rgba: include_bytes!("../assets/icon-128.rgba").to_vec(), width: 128, height: 128 })
             .with_inner_size([960.0, 660.0])
             .with_min_inner_size([800.0, 560.0])
             .with_maximize_button(false),
