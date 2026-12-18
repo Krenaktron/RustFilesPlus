@@ -6,7 +6,13 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 
 ## Unreleased
 
-### Added
+#### Fixed
+- **A PC that disconnected this Mac says so.** After Disconnect every Mac on the PC (or a server installed again), the
+  search box said "no NTFS disk connected" and the share's menu still showed Include in Instant Search checked. Now the box
+  says that computer no longer lets this Mac search, and how to come back (the whole text on hover); the menu item is
+  unchecked, and choosing it pairs again through that share.
+
+## Added
 - **RustFilesPlus Server has its own window** (drawn natively with egui, no web view), in Windows' light or dark theme and
   accent colour, with Segoe UI and Google's Material Symbols. Installing: a rail of steps (Welcome, Install, Disks, On the Mac)
   and cards. Installed, the Start menu entry opens the manager: **Overview** (the server's state, disks ready, files and

@@ -551,6 +551,8 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
     /// The hint shows while the box is shown and empty, as a placeholder does.
     private func updateHint() {
         hintLabel.isHidden = field.isHidden || !field.stringValue.isEmpty || hintLabel.stringValue.isEmpty
+        // a hint longer than the box (a computer that refused this Mac, and the way back) is read whole on hover
+        field.toolTip = hintLabel.isHidden ? nil : hintLabel.stringValue
     }
 
     override func viewDidChangeEffectiveAppearance() {

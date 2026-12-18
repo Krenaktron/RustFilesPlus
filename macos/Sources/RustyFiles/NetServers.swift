@@ -90,13 +90,25 @@ final class NetServers {
     /// Disks and items of the computers that answered, for the search box's hint ("" when none).
     var hintPart: String {
         let ok = AppSettings.netServers.compactMap { computers[$0]?.error == nil ? computers[$0]?.status : nil }
-        guard !ok.isEmpty else { return "" }
+        // a computer that no longer lets this Mac in (its Macs were disconnected, or its server installed again) says so,
+        // with the way back; one that is only off says nothing (owner, 2026-12-18)
+        let refused = AppSettings.netServers.filter { computers[$0]?.error.map(Self.refuses) ?? false }
+        let back = refused.map { String(localized: "“\(Self.host(of: $0))” no longer lets this Mac search: right-click one of its shares › Include in Instant Search") }
+        guard !ok.isEmpty else { return back.joined(separator: " · ") }
         let disks = ok.reduce(0) { $0 + $1.volumes.count }
         let items = ok.flatMap(\.volumes).reduce(UInt64(0)) { $0 + $1.files + $1.folders }
         let line = String(localized: "\(ok.count.formatted()) network computers · \(disks.formatted()) disks · \(items.formatted()) items")
         // a disk the computer is still reading (its first start: no kept index yet) is not searched yet: said so
         let reading = ok.flatMap(\.volumes).filter { $0.state != "ready" }.map(\.letter)
-        return reading.isEmpty ? line : line + " · " + String(localized: "reading \(reading.joined(separator: " "))…")
+        let all = reading.isEmpty ? line : line + " · " + String(localized: "reading \(reading.joined(separator: " "))…")
+        return ([all] + back).joined(separator: " · ")
+    }
+
+    /// The computer answered but refused this Mac: a pairing it no longer knows ("not paired") or another certificate (its
+    /// server installed again). Including one of its shares again pairs anew.
+    nonisolated static func refuses(_ error: String) -> Bool {
+        let e = error.lowercased()
+        return e.contains("not paired") || e.contains("certificate")
     }
 
     func start() {
@@ -260,7 +272,8 @@ final class NetServers {
     static func menu(_ b: MenuBuilder, for url: URL?) {
         guard let url, let (host, share, mount) = share(of: url) else { return }
         let known = shared.address(forHost: host)
-        let on = known.map { shared.isOn($0, share) } ?? false
+        // checked only while the computer lets this Mac in: refused, it is not searched, whatever the settings say
+        let on = known.map { shared.isOn($0, share) && shared.computers[$0]?.error.map(refuses) != true } ?? false
         b.add(String(localized: "Include “\(share)” in Instant Search"), "zap", checked: on) {
             if let a = known, shared.computers[a]?.error == nil {
                 shared.setShare(a, share, on: !on)
