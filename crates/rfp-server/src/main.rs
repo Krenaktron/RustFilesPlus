@@ -13,6 +13,7 @@ mod namequery;
 #[path = "../../rf-mac/src/netproto.rs"]
 mod netproto;
 
+mod disks;
 mod index;
 mod keepawake;
 mod macs;
@@ -131,7 +132,7 @@ fn serve_file(path: &str, letter: &str) {
         eprintln!("{path}: {e}");
         std::process::exit(1)
     });
-    let served = net::Served { letter: letter.to_string(), label: "test".into(), serial: 0, index: Some(ix), state: "ready".into() };
+    let served = net::Served { index: Some(ix), state: "ready".into(), ..net::Served::new(letter, "test", 0) };
     let share = net::ShareInfo { name: "TEST".into(), letter: letter.to_string(), inside: String::new() };
     let sync = net::Sync::new(1);
     sync.leave(0);
@@ -143,32 +144,65 @@ fn serve_file(path: &str, letter: &str) {
     }))
 }
 
-/// Every NTFS volume of this computer, each read in the background (searchable as soon as it is read), and its shares.
+/// Every NTFS volume of this computer, each read in the background (searchable as soon as it is read), and its shares. Both
+/// are looked at again every 5 s: a USB case that wakes after Windows started the service, a disk plugged in or taken out, a
+/// new share (2026-12-19: the service came up 16 s after Windows, before the case, and never saw its two disks).
 #[cfg(windows)]
 fn serve_volumes() {
-    let vols = volumes::ntfs_volumes();
-    let shares = volumes::shares()
+    let state = std::sync::Arc::new(net::State {
+        volumes: std::sync::RwLock::new(Vec::new()),
+        shares: std::sync::RwLock::new(Vec::new()),
+        data: data_dir(),
+        sync: net::Sync::new(0),
+    });
+    look_for_disks(&state, true);
+    let data = data_dir();
+    std::thread::spawn(move || keepawake::run(data));
+    let watched = state.clone();
+    std::thread::spawn(move || {
+        loop {
+            std::thread::sleep(std::time::Duration::from_secs(5));
+            look_for_disks(&watched, false);
+        }
+    });
+    run(state)
+}
+
+/// The disks and shares there are now; a thread for each disk that needs one.
+#[cfg(windows)]
+fn look_for_disks(state: &std::sync::Arc<net::State>, first: bool) {
+    let shares: Vec<_> = volumes::shares()
         .iter()
         .filter_map(|s| s.place().map(|(letter, inside)| net::ShareInfo { name: s.name.clone(), letter, inside }))
         .collect();
-    let served = vols
-        .iter()
-        .map(|v| net::Served { letter: v.letter.clone(), label: v.label.clone(), serial: v.serial, index: None, state: "reading".into() })
-        .collect();
-    let count = vols.len();
-    let state = std::sync::Arc::new(net::State {
-        volumes: std::sync::RwLock::new(served),
-        shares: std::sync::RwLock::new(shares),
-        data: data_dir(),
-        sync: net::Sync::new(count),
-    });
-    let data = data_dir();
-    std::thread::spawn(move || keepawake::run(data));
-    for (i, v) in vols.into_iter().enumerate() {
-        let state = state.clone();
-        std::thread::spawn(move || follow(state, i, v.letter, v.serial));
+    *state.shares.write().unwrap_or_else(|e| e.into_inner()) = shares;
+    let found: Vec<_> =
+        volumes::ntfs_volumes().into_iter().map(|v| disks::Found { letter: v.letter, label: v.label, serial: v.serial }).collect();
+    let (start, changed) = disks::settle(state, &found);
+    if !first {
+        for c in changed {
+            eprintln!("rfp-server: {c}");
+        }
     }
-    run(state)
+    for i in start {
+        let state = state.clone();
+        std::thread::spawn(move || {
+            let (letter, serial) = {
+                let all = state.volumes.read().unwrap_or_else(|e| e.into_inner());
+                (all[i].letter.clone(), all[i].serial)
+            };
+            let how = follow(&state, i, letter, serial);
+            // the index of a disk that went away is on this computer's disk: not kept in memory too
+            let mut all = state.volumes.write().unwrap_or_else(|e| e.into_inner());
+            if how == disks::Followed::No {
+                all[i].index = None;
+                all[i].state = "reading".into();
+            }
+            all[i].followed = how;
+            drop(all);
+            state.sync.leave(i);
+        });
+    }
 }
 
 /// `[off | D: F: …] [--every SECONDS]`: `None` when nothing is asked (only show the choice).
@@ -256,9 +290,9 @@ fn client_pair(addr: &str, share: &str, mount: &str) {
 /// journal; the whole MFT is read only when there is no kept index or the journal cannot say what changed (it was reset, or
 /// wrapped while the server was off). Then the journal is followed every 3 s for the life of the server: a file created,
 /// renamed, moved or deleted is found in seconds. The index and the journal position are kept again every 5 minutes of
-/// changes and after each whole read.
+/// changes and after each whole read. Ends when the disk went away (`No`), or once read when it has no journal (`Once`).
 #[cfg(windows)]
-fn follow(state: std::sync::Arc<net::State>, i: usize, letter: String, serial: u32) {
+fn follow(state: &net::State, i: usize, letter: String, serial: u32) -> disks::Followed {
     use std::time::Duration;
     let base = data_dir().join("index").join(format!("{}-{:08X}", letter.trim_end_matches(':'), serial));
     let (kept, mark) = (base.with_extension("idx"), base.with_extension("usn"));
@@ -282,11 +316,10 @@ fn follow(state: std::sync::Arc<net::State>, i: usize, letter: String, serial: u
         }
     };
     // a volume whose journal is turned off (or cannot be opened) is read once, as before: never read again in a loop
-    let vol = usn::Volume::open(&letter)
-        .and_then(|v| v.journal().map(|_| v))
-        .map_err(|e| eprintln!("rfp-server: {letter}: no change journal ({e}): read once"))
-        .ok();
-    let boot = vol.as_ref().and_then(|v| v.boot().ok());
+    let open = || usn::Volume::open(&letter).and_then(|v| v.journal().map(|_| v));
+    let mut vol = open().map_err(|e| eprintln!("rfp-server: {letter}: no change journal ({e}): read once")).ok();
+    let mut boot = vol.as_ref().and_then(|v| v.boot().ok());
+    let present = || state.volumes.read().unwrap_or_else(|e| e.into_inner())[i].present;
     // where the kept index stopped in the journal
     let mut pos: Option<usn::Journal> = std::fs::read_to_string(&mark).ok().and_then(|t| {
         let mut p = t.split_whitespace();
@@ -301,21 +334,29 @@ fn follow(state: std::sync::Arc<net::State>, i: usize, letter: String, serial: u
         Err(_) => pos = None,
     }
     // the records that changed, as they are now; `None` when the journal cannot say (read the whole MFT)
-    let changes = |at: usn::Journal| -> Option<(Vec<(u32, Option<mft::Record>)>, usn::Journal)> {
+    let changes = |vol: &Option<usn::Volume>, boot: &Option<mft::Boot>, at: usn::Journal| -> Option<(Vec<(u32, Option<mft::Record>)>, usn::Journal)> {
         let (vol, boot) = (vol.as_ref()?, boot.as_ref()?);
         let (numbers, next) = vol.changed(at.id, at.next).ok()?;
         // a change too large to follow record by record (a whole disk copied): read again
         if numbers.len() > 1_000_000 {
             return None;
         }
+        let mut unread = false;
         let list = numbers
             .into_iter()
             .filter_map(|n| match vol.record(n, boot.record_size as usize, boot.bytes_per_sector as usize) {
                 Ok(Some(rec)) => Some((n, mft::parse_record(&rec, n as u64))),
                 Ok(None) => Some((n, None)),
-                Err(_) => None,
+                Err(_) => {
+                    unread = true;
+                    None
+                }
             })
             .collect();
+        // the disk went away half way: these changes are asked again when it is back, not skipped
+        if unread && vol.journal().is_err() {
+            return None;
+        }
         Some((list, usn::Journal { next, ..at }))
     };
     let mut changed_since_kept = 0usize;
@@ -326,10 +367,22 @@ fn follow(state: std::sync::Arc<net::State>, i: usize, letter: String, serial: u
     let mut first = true;
     let mut turn = state.sync.now();
     loop {
+        if !present() {
+            if changed_since_kept > 0 {
+                keep(pos);
+            }
+            return disks::Followed::No;
+        }
         // caught up from the journal, or read whole
         let caught = pos.and_then(|at| {
             let t = Instant::now();
-            let (list, now) = changes(at)?;
+            let (list, now) = changes(&vol, &boot, at).or_else(|| {
+                // the disk was taken out and put back: what was open on it is dead, the journal goes on where it was
+                let again = open().ok()?;
+                boot = again.boot().ok();
+                vol = Some(again);
+                changes(&vol, &boot, at)
+            })?;
             let n = list.len();
             // nothing changed: the index stays as it is (no work every 3 s on an idle disk)
             if n == 0 {
@@ -353,10 +406,18 @@ fn follow(state: std::sync::Arc<net::State>, i: usize, letter: String, serial: u
                 told += n;
                 pos = Some(now);
             }
+            // the disk does not answer now (taken out and put back, a USB case that reset): what is known of it stays, and it
+            // is tried again at once instead of being read whole
+            None if usn::Volume::open(&letter).is_err()
+                && state.volumes.read().unwrap_or_else(|e| e.into_inner())[i].index.is_some() =>
+            {
+                wait_while(present, Duration::from_secs(3));
+                continue;
+            }
             None => {
                 // the journal failed right after a whole read: wait instead of reading 2 GB again and again
                 if last_full.is_some_and(|t| t.elapsed() < Duration::from_secs(600)) {
-                    std::thread::sleep(Duration::from_secs(60));
+                    wait_while(present, Duration::from_secs(60));
                     continue;
                 }
                 last_full = Some(Instant::now());
@@ -381,7 +442,9 @@ fn follow(state: std::sync::Arc<net::State>, i: usize, letter: String, serial: u
                             all[i].state = e.to_string();
                         }
                         drop(all);
-                        std::thread::sleep(Duration::from_secs(60));
+                        // asked again in a minute, whatever the last whole read was
+                        last_full = None;
+                        wait_while(present, Duration::from_secs(60));
                         continue;
                     }
                 }
@@ -399,11 +462,19 @@ fn follow(state: std::sync::Arc<net::State>, i: usize, letter: String, serial: u
         }
         // without a journal (it could not be opened) the index stays as read
         if vol.is_none() || boot.is_none() {
-            state.sync.leave(i);
-            return;
+            return disks::Followed::Once;
         }
         // 3 s, or at once when a Mac asks for a sync (it waits for this turn to be done)
         turn = state.sync.rest(i, turn, Duration::from_secs(3));
+    }
+}
+
+/// Waits `time`, or less when `there` stops being true (the disk went away).
+#[cfg(windows)]
+fn wait_while(there: impl Fn() -> bool, time: std::time::Duration) {
+    let t = Instant::now();
+    while t.elapsed() < time && there() {
+        std::thread::sleep(std::time::Duration::from_secs(1));
     }
 }
 

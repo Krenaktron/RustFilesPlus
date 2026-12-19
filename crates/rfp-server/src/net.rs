@@ -51,6 +51,27 @@ pub struct Served {
     pub index: Option<VolumeIndex>,
     /// "ready", "reading", or the error of the last read.
     pub state: String,
+    /// The disk is connected now. One that went away keeps its place (disks.rs) but is not listed nor searched.
+    pub present: bool,
+    /// Looks in a row that did not find it.
+    pub misses: u8,
+    pub followed: crate::disks::Followed,
+}
+
+impl Served {
+    /// A disk just found, not read yet.
+    pub fn new(letter: &str, label: &str, serial: u32) -> Served {
+        Served {
+            letter: letter.into(),
+            label: label.into(),
+            serial,
+            index: None,
+            state: "reading".into(),
+            present: true,
+            misses: 0,
+            followed: crate::disks::Followed::No,
+        }
+    }
 }
 
 pub struct State {
@@ -74,6 +95,15 @@ pub struct Sync {
 impl Sync {
     pub fn new(volumes: usize) -> Sync {
         Sync { turn: std::sync::Mutex::new((0, vec![0; volumes])), wake: std::sync::Condvar::new() }
+    }
+
+    /// One more disk (found after the start): its place.
+    pub fn add(&self) -> usize {
+        let mut g = self.turn.lock().unwrap_or_else(|e| e.into_inner());
+        // caught up with every sync asked so far: one already waiting does not wait for it
+        let now = g.0;
+        g.1.push(now);
+        g.1.len() - 1
     }
 
     /// For disk `i`'s thread: says it caught up with `done`, then waits until a sync is asked or `wait` passes. The answer
@@ -213,7 +243,7 @@ fn client(tcp: TcpStream, config: Arc<rustls::ServerConfig>, state: &State, toke
             let wanted: Vec<String> = ask.split_whitespace().skip(1).map(str::to_ascii_uppercase).collect();
             let of: Vec<usize> = {
                 let v = state.volumes.read().unwrap_or_else(|e| e.into_inner());
-                v.iter().enumerate().filter(|(_, s)| wanted.contains(&s.letter.to_ascii_uppercase())).map(|(i, _)| i).collect()
+                v.iter().enumerate().filter(|(_, s)| s.present && wanted.contains(&s.letter.to_ascii_uppercase())).map(|(i, _)| i).collect()
             };
             if wanted.is_empty() || !of.is_empty() {
                 state.sync.now_all(&of);
@@ -251,7 +281,7 @@ fn random_u64() -> u64 {
 /// The challenge for a share: a file of it, a piece of that file, its place on this computer and a random number.
 fn challenge(state: &State, share: &ShareInfo) -> Option<(Challenge, String)> {
     let volumes = state.volumes.read().unwrap_or_else(|e| e.into_inner());
-    let ix = volumes.iter().find(|v| v.letter.eq_ignore_ascii_case(&share.letter))?.index.as_ref()?;
+    let ix = volumes.iter().find(|v| v.present && v.letter.eq_ignore_ascii_case(&share.letter))?.index.as_ref()?;
     let (dir, name, size) = ix.pick_file(&share.inside, random_u64())?;
     let inside = format!("{}/{name}", &dir[share.inside.len()..]);
     let len = size.min(4096);
@@ -283,7 +313,7 @@ fn answer_pair<S: std::io::Read + Write>(input: &mut BufReader<S>, state: &State
     let Ok(ask) = serde_json::from_str::<PairAsk>(json) else { return say(input, "ERR not a pairing request".into()) };
     let share = state.shares.read().unwrap_or_else(|e| e.into_inner()).iter().find(|s| s.name.eq_ignore_ascii_case(&ask.share)).cloned();
     let Some(share) = share else { return say(input, format!("ERR this computer has no share called {}", ask.share)) };
-    let ready = state.volumes.read().unwrap_or_else(|e| e.into_inner()).iter().any(|v| v.letter.eq_ignore_ascii_case(&share.letter) && v.index.is_some());
+    let ready = state.volumes.read().unwrap_or_else(|e| e.into_inner()).iter().any(|v| v.present && v.letter.eq_ignore_ascii_case(&share.letter) && v.index.is_some());
     if !ready {
         // the client knows this one: it tries again a little later
         return say(input, "ERR busy: the disk is still being read".into());
@@ -317,6 +347,7 @@ pub fn listing(state: &State) -> Listing {
     Listing {
         volumes: volumes
             .iter()
+            .filter(|v| v.present)
             .map(|v| VolumeInfo {
                 letter: v.letter.clone(),
                 label: v.label.clone(),
@@ -333,7 +364,7 @@ pub fn listing(state: &State) -> Listing {
 fn search(state: &State, a: &SearchAsk, out: &mut impl Write) -> std::io::Result<()> {
     let volumes = state.volumes.read().unwrap_or_else(|e| e.into_inner());
     let mut hits = Vec::new();
-    for v in volumes.iter() {
+    for v in volumes.iter().filter(|v| v.present) {
         if let Some(ix) = &v.index {
             for h in ix.search(&a.q, a.hidden) {
                 hits.push((v.letter.as_str(), h));
