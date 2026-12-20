@@ -82,24 +82,42 @@ final class NetServers {
     /// the others left out once the computer says which it has.
     private var onlyShare: [String: String] = [:]
 
-    /// The computers that answered last time: the instant search asks them.
+    /// The shares connected (mounted) on this Mac now, by computer, in lower case. The one answer to "what is connected":
+    /// the search, the box's hint, its disk list and Settings all follow it (owner, 2026-12-19: ejected ones stayed listed).
+    private var connected: [String: Set<String>] = [:]
+
+    func isConnected(_ address: String, _ share: String) -> Bool { connected[address]?.contains(share.lowercased()) ?? false }
+
+    /// The computers that answered last time and have a share connected here: the instant search asks them.
     var ready: [NetServer] {
-        AppSettings.netServers.compactMap { a in computers[a].flatMap { $0.error == nil && $0.status != nil ? $0.server : nil } }
+        AppSettings.netServers.compactMap { a in
+            computers[a].flatMap { $0.error == nil && $0.status != nil && connected[a]?.isEmpty == false ? $0.server : nil }
+        }
+    }
+
+    /// The disks of a computer that answers, each with its shares connected on this Mac; a disk with none is left out.
+    func connectedDisks(_ address: String) -> [(disk: NetVolume, shares: [String])] {
+        guard let c = computers[address], c.error == nil else { return [] }
+        return (c.status?.volumes ?? []).compactMap { v in
+            let here = v.shares.filter { isConnected(address, $0) }
+            return here.isEmpty ? nil : (v, here)
+        }
     }
 
     /// Disks and items of the computers that answered, for the search box's hint ("" when none).
     var hintPart: String {
-        let ok = AppSettings.netServers.compactMap { computers[$0]?.error == nil ? computers[$0]?.status : nil }
+        // what is searched: the connected shares that are checked
+        let ok = AppSettings.netServers.map { a in connectedDisks(a).filter { $0.shares.contains { isOn(a, $0) } }.map(\.disk) }.filter { !$0.isEmpty }
         // a computer that no longer lets this Mac in (its Macs were disconnected, or its server installed again) says so,
         // with the way back; one that is only off says nothing (owner, 2026-12-18)
         let refused = AppSettings.netServers.filter { computers[$0]?.error.map(Self.refuses) ?? false }
         let back = refused.map { String(localized: "“\(Self.host(of: $0))” no longer lets this Mac search: right-click one of its shares › Include in Instant Search") }
         guard !ok.isEmpty else { return back.joined(separator: " · ") }
-        let disks = ok.reduce(0) { $0 + $1.volumes.count }
-        let items = ok.flatMap(\.volumes).reduce(UInt64(0)) { $0 + $1.files + $1.folders }
+        let disks = ok.reduce(0) { $0 + $1.count }
+        let items = ok.flatMap { $0 }.reduce(UInt64(0)) { $0 + $1.files + $1.folders }
         let line = String(localized: "\(ok.count.formatted()) network computers · \(disks.formatted()) disks · \(items.formatted()) items")
         // a disk the computer is still reading (its first start: no kept index yet) is not searched yet: said so
-        let reading = ok.flatMap(\.volumes).filter { $0.state != "ready" }.map(\.letter)
+        let reading = ok.flatMap { $0 }.filter { $0.state != "ready" }.map(\.letter)
         let all = reading.isEmpty ? line : line + " · " + String(localized: "reading \(reading.joined(separator: " "))…")
         return ([all] + back).joined(separator: " · ")
     }
@@ -197,6 +215,7 @@ final class NetServers {
             guard !share.isEmpty else { continue }
             mounted.append((host.lowercased(), share.lowercased(), url.path))
         }
+        var now: [String: Set<String>] = [:]
         for (address, c) in computers {
             let host = Self.host(of: address)
             var map: [String: String] = [:]
@@ -209,7 +228,12 @@ final class NetServers {
                 }
             }
             c.server.setMounts(mounts: map)
+            now[address] = Set(map.keys.map { $0.lowercased() })
         }
+        guard now != connected else { return }
+        connected = now
+        applyOffShares()
+        changed() // a search on screen is run again: what was ejected leaves it, what was connected comes in
     }
 
     /// "192.168.1.20:47800" → "192.168.1.20".
@@ -223,14 +247,17 @@ final class NetServers {
 
     // MARK: choosing the shares
 
-    /// Gives each computer the shares left out (Settings and the right-click menu choose them).
+    /// Gives each computer the shares left out: the ones unchecked (Settings, the disk list, the right-click menu) and the
+    /// ones not connected on this Mac, whose files could not be opened.
     func applyOffShares() {
         let off = AppSettings.netOffShares
         for (address, c) in computers {
-            c.server.setOffShares(shares: off.compactMap { e in
+            let unchecked = off.compactMap { e -> String? in
                 let p = e.split(separator: "|", maxSplits: 1).map(String.init)
                 return p.count == 2 && p[0] == address ? p[1] : nil
-            })
+            }
+            let away = (c.status?.volumes ?? []).flatMap(\.shares).filter { !isConnected(address, $0) }
+            c.server.setOffShares(shares: unchecked + away)
         }
     }
 
@@ -375,7 +402,8 @@ final class NetServers {
                 for share in v.shares {
                     rows.append(.card(
                         title: share,
-                        detail: String(localized: "\(v.letter) \(v.label) on \(address)"),
+                        detail: String(localized: "\(v.letter) \(v.label) on \(address)")
+                            + (shared.isConnected(address, share) ? "" : " · " + String(localized: "Not connected")),
                         icon: "hard-drive",
                         control: .toggle(get: { shared.isOn(address, share) }, set: { shared.setShare(address, share, on: $0) })))
                 }

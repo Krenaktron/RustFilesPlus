@@ -13,6 +13,10 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
   from its kept index and the change journal. Tested on Windows with a virtual disk: arriving, leaving, coming back, and
   taken out and put back at once.
 - **The search box's disk list has the same margin on every side** (its text touched the left edge).
+- **The instant search follows the shares connected on this Mac.** A network computer's shares were listed and searched even
+  when they were not connected, so an ejected one stayed in the disk list and its files in the results. The results, the
+  disk list, the box's count and Settings now follow what is connected, at once, also while a search or the list is open.
+  The list shows the computer's name instead of its address; Settings says which shares are not connected.
 - **A PC that disconnected this Mac says so.** After Disconnect every Mac on the PC (or a server installed again), the
   search box said "no NTFS disk connected" and the share's menu still showed Include in Instant Search checked. Now the box
   says that computer no longer lets this Mac search, and how to come back (the whole text on hover); the menu item is

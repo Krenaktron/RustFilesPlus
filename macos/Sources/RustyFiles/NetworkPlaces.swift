@@ -71,6 +71,9 @@ final class NetworkPlaces {
         look()
     }
 
+    /// The name of the computer at `host`, once the network said it.
+    func name(ofHost host: String) -> String? { computers.first { $0.host.lowercased() == host.lowercased() }?.name }
+
     /// Asks the network which Windows computers are there (3 s, off the main thread).
     func look() {
         guard !looking, AppSettings.showsSection(.network) else { return }

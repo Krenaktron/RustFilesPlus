@@ -251,7 +251,30 @@ final class InstantDisksFlyout: NSViewController {
     private static let width: CGFloat = 300
     private static let margin: CGFloat = 16
 
+    /// What the list shows: the disks of this Mac and the shares, connected now.
+    private var shown: [String] = []
+    private static var now: [String] {
+        NtfsDisks.knownDisks.filter(\.connected).map(\.uuid) + AppSettings.netServers.flatMap { a in
+            NetServers.shared.connectedDisks(a).flatMap { d in d.shares.map { "\(a)|\($0)" } }
+        }
+    }
+
     override func loadView() {
+        view = NSView()
+        fill()
+        // a disk or a share connected or ejected while the list is open comes in or goes at once (owner, 2026-12-19)
+        for name in [Notification.Name.rfNetServersChanged, .rfNtfsIndexChanged] {
+            NotificationCenter.default.addObserver(self, selector: #selector(connectedChanged), name: name, object: nil)
+        }
+    }
+
+    @objc private func connectedChanged() {
+        if Self.now != shown { fill() }
+    }
+
+    private func fill() {
+        shown = Self.now
+        view.subviews.forEach { $0.removeFromSuperview() }
         let stack = NSStackView()
         stack.orientation = .vertical
         stack.alignment = .leading
@@ -294,14 +317,14 @@ final class InstantDisksFlyout: NSViewController {
 
         // Krenaktron fork: the network computers, each with its shares
         let net = NetServers.shared
-        let answering = AppSettings.netServers.filter { net.computers[$0]?.error == nil && net.computers[$0]?.status != nil }
+        let answering = AppSettings.netServers.filter { !net.connectedDisks($0).isEmpty }
         add(heading(String(localized: "Network")))
         if answering.isEmpty { add(note(String(localized: "No network computer connected"))) }
         for address in answering {
-            let shares = (net.computers[address]?.status?.volumes ?? []).flatMap { v in
-                v.shares.map { (share: $0, label: v.label.isEmpty ? v.letter : v.label) }
+            let shares = net.connectedDisks(address).flatMap { d in
+                d.shares.map { (share: $0, label: d.disk.label.isEmpty ? d.disk.letter : d.disk.label) }
             }
-            let who = note(address)
+            let who = note(NetworkPlaces.shared.name(ofHost: NetServers.host(of: address)) ?? address)
             add(who)
             for s in shares {
                 add(box("\(s.share) · \(s.label)", on: net.isOn(address, s.share), id: "share:\(address)|\(s.share)"))
@@ -313,7 +336,7 @@ final class InstantDisksFlyout: NSViewController {
             : String(localized: "The same choice as Settings › Instant search. Another computer: right-click one of its shares › Include in Instant Search.")))
         // the same margin on the four sides (owner, 2026-12-19): the stack's own insets were not kept, its rows' fixed width
         // filled the popover from edge to edge
-        let root = NSView()
+        let root = view
         stack.translatesAutoresizingMaskIntoConstraints = false
         root.addSubview(stack)
         NSLayoutConstraint.activate([
@@ -322,7 +345,7 @@ final class InstantDisksFlyout: NSViewController {
             stack.topAnchor.constraint(equalTo: root.topAnchor, constant: Self.margin),
             root.bottomAnchor.constraint(equalTo: stack.bottomAnchor, constant: Self.margin),
         ])
-        view = root
+        preferredContentSize = root.fittingSize // the popover follows
     }
 
     @objc private func toggled(_ sender: NSButton) {
