@@ -257,6 +257,11 @@ final class NetServers {
         return share.isEmpty ? nil : (host, share, volume.path)
     }
 
+    /// The shares a computer with RustFilesPlus Server says it has, by any of its addresses and names.
+    func shares(ofHosts names: Set<String>) -> [String] {
+        computers.filter { names.contains(Self.host(of: $0.key)) }.flatMap { $0.value.status?.volumes.flatMap(\.shares) ?? [] }
+    }
+
     /// What went wrong, in words (the core's errors carry their message).
     nonisolated static func text(_ e: Error) -> String {
         if let e = e as? NtfsError, case .Failed(let message) = e { return message }

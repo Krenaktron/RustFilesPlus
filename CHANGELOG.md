@@ -7,12 +7,24 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 ## Unreleased
 
 #### Fixed
+- **Disks that wake after RustFilesPlus Server are served.** The server looked for disks only when it started: a USB case
+  still waking when Windows started the service was never listed nor searched. Disks and shares are now looked for every
+  5 seconds. A disk that arrives is read, one that leaves is no longer listed nor searched, and one that comes back goes on
+  from its kept index and the change journal. Tested on Windows with a virtual disk: arriving, leaving, coming back, and
+  taken out and put back at once.
+- **The search box's disk list has the same margin on every side** (its text touched the left edge).
 - **A PC that disconnected this Mac says so.** After Disconnect every Mac on the PC (or a server installed again), the
   search box said "no NTFS disk connected" and the share's menu still showed Include in Instant Search checked. Now the box
   says that computer no longer lets this Mac search, and how to come back (the whole text on hover); the menu item is
   unchecked, and choosing it pairs again through that share.
 
 ## Added
+- **Network computers in the sidebar.** A Network section, after Drives, lists the computers that share files on the local
+  network: Windows computers (WS-Discovery, with their NetBIOS name) and the ones announced by Bonjour (Macs, NAS, Linux).
+  A computer opens to its shares: the mounted ones, and all of them when it has RustFilesPlus Server; a share not mounted
+  is drawn quieter, and a click mounts and opens it. A computer whose shares are not known yet is connected to, and macOS
+  asks which share. Right-click: Connect, Copy path, Refresh. Shown, hidden or moved in Settings › Appearance › Sidebar
+  sections. Tested with a Windows computer; not tested: another Mac, a NAS, a computer with no saved password.
 - **RustFilesPlus Server has its own window** (drawn natively with egui, no web view), in Windows' light or dark theme and
   accent colour, with Segoe UI and Google's Material Symbols. Installing: a rail of steps (Welcome, Install, Disks, On the Mac)
   and cards. Installed, the Start menu entry opens the manager: **Overview** (the server's state, disks ready, files and

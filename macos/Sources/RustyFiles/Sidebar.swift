@@ -7,7 +7,7 @@ import AppKit
 @MainActor
 final class SidebarView: FlippedView {
     // Krenaktron fork: pinSection and pinSpacer, the Pinned zone's sections and spacers (PinBoard.swift)
-    enum Kind { case home, place, pinned, cloud, drive, tag, tree, downloads, trash, settings, header, pinSection, pinSpacer }
+    enum Kind { case home, place, pinned, cloud, drive, tag, tree, downloads, trash, settings, header, pinSection, pinSpacer, network }
 
     struct Item {
         let kind: Kind
@@ -32,6 +32,8 @@ final class SidebarView: FlippedView {
         var pinID: String? = nil
         var tint: NSColor? = nil
         var isFile = false
+        /// Krenaktron fork: a network share not mounted on this Mac (drawn quieter).
+        var away = false
         var onBoard: Bool { pinID != nil }
     }
 
@@ -228,6 +230,7 @@ final class SidebarView: FlippedView {
         }
         NotificationCenter.default.addObserver(self, selector: #selector(refreshEjectIndicators), name: Self.ejectStateChanged, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(volumesChanged), name: .rfPinsChanged, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(volumesChanged), name: .rfNetworkPlacesChanged, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(settingsChanged(_:)), name: .rfSettingsChanged, object: nil)
         // Krenaktron fork: the folder tree follows moves, copies, renames and deletes made in the app
         NotificationCenter.default.addObserver(self, selector: #selector(foldersChanged(_:)), name: .rfFoldersChanged, object: nil)
@@ -326,6 +329,10 @@ final class SidebarView: FlippedView {
                         }
                     }
                 }
+            case .network:
+                // Krenaktron fork: the computers of the local network and their shares
+                let found = NetworkPlaces.items()
+                if !found.isEmpty { addSection(.network, String(localized: "Network")) { found } }
             case .tree:
                 addSection(.tree, String(localized: "Folders")) {
                     treeItems(fm.homeDirectoryForCurrentUser, depth: 0, icon: "house")
@@ -391,6 +398,10 @@ final class SidebarView: FlippedView {
         // Krenaktron fork: a pinned file opens in its app; a section folds
         if item.kind == .pinSection, let id = item.pinID { return PinBoard.toggleFold(id) }
         if item.kind == .pinSpacer { return }
+        // Krenaktron fork: a network computer, or a share not mounted yet
+        if item.kind == .network, item.url?.isFileURL != true {
+            return NetworkPlaces.clicked(item, window: window) { [weak self] in self?.onSelect?(Item(kind: .drive, title: "", icon: "", url: $0)) }
+        }
         if item.isFile, let url = item.url {
             NSWorkspace.shared.open(url)
             return
@@ -730,14 +741,14 @@ final class SidebarListView: HoverView {
                     p.textSecondary.setStroke()
                     NSBezierPath(ovalIn: dot.insetBy(dx: 0.5, dy: 0.5)).stroke()
                 }
-            } else if item.kind == .tree {
+            } else if item.kind == .tree || item.kind == .network {
                 // indented by depth; a chevron before the folders that have folders inside
                 let x = r.minX + 4 + CGFloat(item.depth) * 14
                 if item.expandable {
                     Draw.icon(item.expanded ? "chevron-down" : "chevron-right", in: NSRect(x: x, y: r.minY, width: 12, height: r.height), size: 12, color: p.textTertiary)
                 }
-                Draw.icon(item.icon, in: NSRect(x: x + 14, y: r.minY, width: 16, height: r.height), size: 16, color: p.accent)
-                Draw.text(item.title, in: NSRect(x: x + 14 + 16 + 8, y: r.minY, width: max(r.maxX - (x + 38) - 4, 0), height: r.height), font: Self.itemFont, color: p.text)
+                Draw.icon(item.icon, in: NSRect(x: x + 14, y: r.minY, width: 16, height: r.height), size: 16, color: item.kind == .network ? (item.away ? p.textTertiary : p.textSecondary) : p.accent)
+                Draw.text(item.title, in: NSRect(x: x + 14 + 16 + 8, y: r.minY, width: max(r.maxX - (x + 38) - 4, 0), height: r.height), font: Self.itemFont, color: item.away ? p.textSecondary : p.text)
                 continue
             } else {
                 Draw.icon(item.icon, in: NSRect(x: r.minX + 8, y: r.minY, width: 16, height: r.height), size: 16, color: iconColor)
@@ -778,7 +789,7 @@ final class SidebarListView: HoverView {
 
     /// A middle click on a place opens it in a new tab (issue 325).
     override func otherMouseUp(with event: NSEvent) {
-        guard event.buttonNumber == 2, let i = index(at: convert(event.locationInWindow, from: nil)), let url = items[i].url, !items[i].isFile else { return }
+        guard event.buttonNumber == 2, let i = index(at: convert(event.locationInWindow, from: nil)), let url = items[i].url, !items[i].isFile, items[i].kind != .network || url.isFileURL else { return }
         owner?.onOpenInNewTab?(url)
     }
 
@@ -892,6 +903,10 @@ final class SidebarListView: HoverView {
     override func menu(for event: NSEvent) -> NSMenu? {
         // Krenaktron fork: the Pinned heading, its sections and spacers have menus of their own
         if let i = rowIndex(at: convert(event.locationInWindow, from: nil)), let m = boardMenu(items[i]) { return m }
+        // Krenaktron fork: a network computer, or a share not mounted yet
+        if let i = index(at: convert(event.locationInWindow, from: nil)), items[i].kind == .network, items[i].url?.isFileURL != true, let owner {
+            return NetworkPlaces.menu(items[i], window: window) { [weak owner] in owner?.onSelect?(SidebarView.Item(kind: .drive, title: "", icon: "", url: $0)) }
+        }
         guard let i = index(at: convert(event.locationInWindow, from: nil)), let url = items[i].url, url.isFileURL,
             items[i].kind != .trash, let owner
         else { return nil }
@@ -907,7 +922,7 @@ final class SidebarListView: HoverView {
             pinItems(b, id: id)
             return b.done()
         }
-        let b = owner.folderMenu(url, pinnable: item.kind != .drive) { owner.clicked(item) }
+        let b = owner.folderMenu(url, pinnable: item.kind != .drive && item.kind != .network) { owner.clicked(item) }
         if let id = item.pinID {
             b.separator()
             pinItems(b, id: id)

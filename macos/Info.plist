@@ -173,11 +173,12 @@
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_rustyfiles._udp</string>
+		<string>_smb._tcp</string>
 	</array>
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Ferry finds rustyfiles on your other devices on this network, to send files to them.</string>
+	<string>The sidebar lists the computers that share files on this network, the instant search asks the ones with RustFilesPlus Server, and Ferry sends files to your other devices.</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 	<key>NSSupportsAutomaticTermination</key>

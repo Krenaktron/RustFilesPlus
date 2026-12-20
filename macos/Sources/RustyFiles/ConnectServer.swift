@@ -36,7 +36,7 @@ enum ConnectServer {
         mount(url, window: window, then: open)
     }
 
-    private static func mount(_ url: URL, window: NSWindow?, then open: @escaping (URL) -> Void) {
+    static func mount(_ url: URL, window: NSWindow?, then open: @escaping (URL) -> Void) {
         let job = StatusCenter.shared.add(title: String(localized: "Connecting to \(url.host ?? url.absoluteString)"), folder: nil, cancel: nil)
         // macOS asks for the name and password itself when the server wants them
         let ui = NSMutableDictionary()

@@ -159,7 +159,7 @@ extension AppSettings {
     // MARK: sidebar and Home sections
 
     enum SidebarSection: String, CaseIterable {
-        case libraries, pinned, cloud, tree, tags, drives
+        case libraries, pinned, cloud, tree, tags, drives, network // Krenaktron fork: network
 
         var title: String {
             switch self {
@@ -169,12 +169,13 @@ extension AppSettings {
             case .tree: String(localized: "Folder tree")
             case .tags: String(localized: "Tags")
             case .drives: String(localized: "Drives")
+            case .network: String(localized: "Network")
             }
         }
     }
 
     // Match the original sidebar order, independent of the old settings toggle order.
-    static let defaultSidebarSectionOrder: [SidebarSection] = [.libraries, .pinned, .cloud, .drives, .tree, .tags]
+    static let defaultSidebarSectionOrder: [SidebarSection] = [.libraries, .pinned, .cloud, .drives, .network, .tree, .tags]
 
     static func normalizedSidebarSectionOrder(_ saved: [String]) -> [SidebarSection] {
         var seen = Set<SidebarSection>()

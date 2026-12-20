@@ -24,6 +24,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Krenaktron fork: the NTFS disks connected are read for the instant search (NtfsDisks.swift)
         NtfsDisks.shared.start()
         NetServers.shared.start() // Krenaktron fork: the disks of network computers
+        NetworkPlaces.shared.start() // Krenaktron fork: the network computers in the sidebar
         UndoNotice.start()
         // Krenaktron fork: Settings › General › Keep disks awake (KeepAwake.swift)
         DiskKeepAwake.shared.apply()
