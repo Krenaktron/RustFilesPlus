@@ -1,4 +1,5 @@
 {
+"“%@” is in use and was not ejected. Used by: %@": "“%@” sedang digunakan dan tidak dikeluarkan. Digunakan oleh: %@",
 "Instant search speed": "Kelajuan carian segera",
 "Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "Mencari %@ pada setiap cakera NTFS yang disambungkan, pada Mac ini atau pada komputer rangkaian, dengan carian segera (jadual fail cakera) dan dengan carian standard, yang menyusuri folder selama 20 saat paling lama. Sehingga setengah minit bagi setiap cakera.",
 "standard search %@": "carian standard %@",

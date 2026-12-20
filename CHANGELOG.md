@@ -7,6 +7,12 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 ## Unreleased
 
 #### Fixed
+- **Ejecting a network share no longer waits 10 seconds.** macOS asks every running program before it disconnects a disk and
+  waits 10 s for one that does not answer; the first share ejected after a while took 10 to 11 s. A network share is now
+  disconnected straight away (0.1 to 0.3 s measured). One kept open only by
+  macOS's thumbnail maker (it holds the last big pictures long after their thumbnails are done) is freed first. One with a file
+  open in another program is still refused, and the message now names the program instead of "OSStatus error -47".
+  Disks plugged into the Mac are ejected as before. Where: the eject button and menu of Drives (`Mounts.disconnect`).
 - **No more wait cursor when a computer's shares are connected.** The window asked every connected share for its free space, name and address several times for each share connected (and every 20 seconds), and waited for the computer at the other end. It now reads the list macOS already keeps, which waits for nobody (`Mounts.swift`); pinned places and tree folders on a share are read in the background, and several shares connected in a row draw the sidebar and Home once. Measured with one share reconnected: 190 ms of volume queries on the window's thread before, none after. Where: sidebar, Home, instant search.
 - **Disks that wake after RustFilesPlus Server are served.** The server looked for disks only when it started: a USB case
   still waking when Windows started the service was never listed nor searched. Disks and shares are now looked for every

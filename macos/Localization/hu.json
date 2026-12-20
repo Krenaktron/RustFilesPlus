@@ -1,4 +1,5 @@
 {
+"“%@” is in use and was not ejected. Used by: %@": "A(z) „%@” használatban van, ezért nem lett kiadva. Használja: %@",
 "Instant search speed": "Az azonnali keresés sebessége",
 "Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "Ezt keresi: %@, minden csatlakoztatott NTFS-lemezen, ezen a Macen vagy egy hálózati számítógépen, az azonnali kereséssel (a lemez fájltáblája) és a normál kereséssel, amely legfeljebb 20 másodpercig járja be a mappákat. Lemezenként legfeljebb fél perc.",
 "standard search %@": "normál keresés %@",

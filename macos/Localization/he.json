@@ -1,4 +1,5 @@
 {
+"“%@” is in use and was not ejected. Used by: %@": "“%@” נמצא בשימוש ולא הוצא. בשימוש על ידי: %@",
 "Instant search speed": "מהירות החיפוש המיידי",
 "Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "מחפש %@ בכל כונן NTFS מחובר, ב-Mac הזה או במחשב ברשת, בחיפוש המיידי (טבלת הקבצים של הכונן) ובחיפוש הרגיל, שעובר על התיקיות במשך 20 שניות לכל היותר. עד חצי דקה לכל כונן.",
 "standard search %@": "חיפוש רגיל %@",

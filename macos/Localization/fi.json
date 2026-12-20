@@ -1,4 +1,5 @@
 {
+"“%@” is in use and was not ejected. Used by: %@": "”%@” on käytössä, eikä sitä poistettu. Käyttäjä: %@",
 "Instant search speed": "Pikahaun nopeus",
 "Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "Etsii %@ jokaiselta yhdistetyltä NTFS-levyltä, tällä Macilla tai verkon tietokoneella, pikahaulla (levyn tiedostotaulukko) ja tavallisella haulla, joka käy kansioita läpi enintään 20 sekuntia. Enintään puoli minuuttia levyä kohti.",
 "standard search %@": "tavallinen haku %@",

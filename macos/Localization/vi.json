@@ -1,4 +1,5 @@
 {
+"“%@” is in use and was not ejected. Used by: %@": "“%@” đang được sử dụng và chưa được tháo. Được dùng bởi: %@",
 "Instant search speed": "Tốc độ tìm kiếm tức thì",
 "Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "Tìm %@ trên mỗi ổ đĩa NTFS đang kết nối, trên máy Mac này hoặc trên máy tính trong mạng, bằng tìm kiếm tức thì (bảng tệp của ổ đĩa) và bằng tìm kiếm tiêu chuẩn, duyệt các thư mục trong tối đa 20 giây. Tối đa nửa phút cho mỗi ổ đĩa.",
 "standard search %@": "tìm kiếm tiêu chuẩn %@",

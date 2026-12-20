@@ -1,4 +1,5 @@
 {
+"“%@” is in use and was not ejected. Used by: %@": "“%@”이(가) 사용 중이어서 추출되지 않았습니다. 사용 중인 앱: %@",
 "Instant search speed": "즉시 검색 속도",
 "Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "이 Mac 또는 네트워크 컴퓨터에 연결된 각 NTFS 디스크에서 %@ 파일을 즉시 검색(디스크의 파일 테이블)과 폴더를 최대 20초 동안 훑는 일반 검색으로 찾습니다. 디스크당 최대 30초 정도 걸립니다.",
 "standard search %@": "일반 검색 %@",

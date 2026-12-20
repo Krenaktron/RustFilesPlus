@@ -1,4 +1,5 @@
 {
+"“%@” is in use and was not ejected. Used by: %@": "„%@” se koristi i nije izbačen. Koristi ga: %@",
 "Instant search speed": "Brzina trenutačnog pretraživanja",
 "Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "Traži %@ na svakom povezanom NTFS disku, na ovom Macu ili na računalu u mreži, trenutačnim pretraživanjem (tablica datoteka diska) i standardnim pretraživanjem, koje obilazi mape najviše 20 sekundi. Do pola minute po disku.",
 "standard search %@": "standardno pretraživanje %@",

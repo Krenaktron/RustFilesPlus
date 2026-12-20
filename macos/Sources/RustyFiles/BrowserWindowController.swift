@@ -1471,7 +1471,11 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
         // The directory watcher holds an open descriptor that can prevent ejecting.
         watchers.removeAll()
         Task.detached(priority: .userInitiated) {
-            let result = Result { try NSWorkspace.shared.unmountAndEjectDevice(at: volume) }
+            let result = Result { if !Mounts.disconnect(volume) { try NSWorkspace.shared.unmountAndEjectDevice(at: volume) } }
+            // which programs hold it, instead of macOS's bare error number
+            var users: [String] = []
+            if case .failure = result { users = Mounts.users(of: volume.path) }
+            let inUse = users.isEmpty ? nil : users.joined(separator: ", ")
             await MainActor.run { [weak self] in
                 SidebarView.endEject(volume)
                 switch result {
@@ -1480,7 +1484,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
                     self?.watch()
                 case .failure(let error):
                     self?.watch()
-                    self?.showError(error.localizedDescription)
+                    self?.showError(inUse.map { String(localized: "“\(volume.lastPathComponent)” is in use and was not ejected. Used by: \($0)") } ?? error.localizedDescription)
                 }
             }
         }

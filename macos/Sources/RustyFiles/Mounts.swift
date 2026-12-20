@@ -3,7 +3,7 @@
 // the window waits for the computer at the other end (0.4 s a time with ten shares and an idle PC; much more with a busy one),
 // several times for each share connected. The kernel's own list has the same names, addresses and free space and waits for nobody.
 
-import Foundation
+import AppKit
 
 enum Mounts {
     struct Mount: Sendable {
@@ -55,6 +55,64 @@ enum Mounts {
         }
         lock.withLock { kept = (now, DispatchTime.now().uptimeNanoseconds) }
         return now
+    }
+
+    /// Disconnects a network share straight away. macOS's usual way asks every running program first and waits 10 s for one that
+    /// does not answer, which is for disks that can be unplugged; a share in use is refused here too (an open file), and then
+    /// false: the usual way asks its program to let go. Not on the main thread.
+    static func disconnect(_ volume: URL) -> Bool {
+        let now = all()
+        guard let share = now.first(where: { $0.path == volume.path }), share.isNetwork else { return false }
+        // the folders macOS connected by itself inside it go first, the deepest before
+        let inside = now.filter { $0.path.hasPrefix(share.path + "/") }.sorted { $0.path.utf8.count > $1.path.utf8.count }
+        guard inside.allSatisfy(\.isNetwork) else { return false }
+        return inside.allSatisfy { letGo($0.path) } && letGo(share.path)
+    }
+
+    private static func letGo(_ path: String) -> Bool {
+        // up to 3 s for what ends by itself: a folder this app is reading, the thumbnail maker closing
+        let end = DispatchTime.now() + 3
+        repeat {
+            if unmount(path, 0) == 0 { return true }
+            guard errno == EBUSY else { return false }
+            let holders = holders(of: path)
+            // macOS's thumbnail maker keeps the last big pictures open long after their thumbnails are done. It only reads,
+            // and macOS starts it again for the next thumbnail. Another program is judged once it is gone: one that only
+            // watches a folder holds nothing back.
+            let thumbnailers = holders.filter(\.isThumbnailer)
+            if thumbnailers.isEmpty, holders.contains(where: { $0.pid != getpid() }) { return false }
+            for h in thumbnailers { kill(h.pid, SIGTERM) }
+            usleep(100_000)
+        } while DispatchTime.now() < end
+        return false
+    }
+
+    private struct Holder {
+        let pid: pid_t
+        let program: String
+        var isThumbnailer: Bool {
+            program.hasPrefix("/System/Library/ExtensionKit/Extensions/") && program.contains("ThumbnailExtension.appex/")
+        }
+    }
+
+    /// The programs of this account with something open on the disk mounted at `path`.
+    private static func holders(of path: String) -> [Holder] {
+        var pids = [pid_t](repeating: 0, count: 4096)
+        let size = MemoryLayout<pid_t>.size
+        let got = proc_listpidspath(UInt32(PROC_ALL_PIDS), 0, path, UInt32(PROC_LISTPIDSPATH_PATH_IS_VOLUME), &pids, Int32(pids.count * size))
+        guard got > 0 else { return [] }
+        return Set(pids.prefix(Int(got) / size)).filter { $0 > 0 }.map { pid in
+            var name = [UInt8](repeating: 0, count: 4096)
+            let n = proc_pidpath(pid, &name, UInt32(name.count))
+            return Holder(pid: pid, program: String(decoding: name.prefix(Int(max(0, n))), as: UTF8.self))
+        }
+    }
+
+    /// The names of the other programs using a disk, for the message when it cannot be ejected.
+    static func users(of path: String) -> [String] {
+        Set(holders(of: path).filter { $0.pid != getpid() && !$0.program.isEmpty }.map { h in
+            NSRunningApplication(processIdentifier: h.pid)?.localizedName ?? (h.program as NSString).lastPathComponent
+        }).sorted()
     }
 
     /// The same, at most a second old: for what is asked row by row.

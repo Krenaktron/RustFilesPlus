@@ -1,4 +1,5 @@
 {
+"“%@” is in use and was not ejected. Used by: %@": "«%@»-ն օգտագործվում է և չի հանվել։ Օգտագործում է՝ %@",
 "Instant search speed": "Ակնթարթային որոնման արագությունը",
 "Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "Որոնում է %@ յուրաքանչյուր միացված NTFS սկավառակում, այս Mac-ում կամ ցանցի համակարգչում, ակնթարթային որոնմամբ (սկավառակի ֆայլերի աղյուսակ) և սովորական որոնմամբ, որն անցնում է պանակներով առավելագույնը 20 վայրկյան։ Մինչև կես րոպե մեկ սկավառակի համար։",
 "standard search %@": "սովորական որոնում %@",

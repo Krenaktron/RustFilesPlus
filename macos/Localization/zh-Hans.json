@@ -1,4 +1,5 @@
 {
+"“%@” is in use and was not ejected. Used by: %@": "“%@”正在使用，未能推出。使用者：%@",
 "Instant search speed": "即时搜索速度",
 "Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "在每个已连接的 NTFS 磁盘上（此 Mac 或网络上的电脑）查找 %@：先用即时搜索（磁盘的文件表），再用逐个遍历文件夹、最多 20 秒的标准搜索。每个磁盘最多半分钟。",
 "standard search %@": "标准搜索 %@",

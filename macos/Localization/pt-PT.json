@@ -1,4 +1,5 @@
 {
+"“%@” is in use and was not ejected. Used by: %@": "“%@” está a ser utilizado e não foi ejetado. Utilizado por: %@",
 "Instant search speed": "Velocidade da pesquisa instantânea",
 "Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "Procura %@ em cada disco NTFS ligado, neste Mac ou num computador da rede, com a pesquisa instantânea (a tabela de ficheiros do disco) e com a pesquisa padrão, que percorre as pastas durante 20 segundos no máximo. Até meio minuto por disco.",
 "standard search %@": "pesquisa padrão %@",
