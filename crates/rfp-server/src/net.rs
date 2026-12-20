@@ -370,11 +370,16 @@ fn search(state: &State, a: &SearchAsk, out: &mut impl Write) -> std::io::Result
     let volumes = state.volumes.read().unwrap_or_else(|e| e.into_inner());
     let mut hits = Vec::new();
     // only the disks asked for are searched, and only what is in the folders asked for is sent
+    // what no share shows is never sent, whoever asks: a name in a disk that is not shared is the PC owner's business
+    let shown: Vec<Place> = state.shares.read().unwrap_or_else(|e| e.into_inner()).iter().map(|s| Place { v: s.letter.clone(), d: s.inside.clone() }).collect();
     let asked = |letter: &str| a.within.is_empty() || a.within.iter().any(|p| p.v.eq_ignore_ascii_case(letter));
     for v in volumes.iter().filter(|v| v.present && asked(&v.letter)) {
         if let Some(ix) = &v.index {
             for h in ix.search(&a.q, a.hidden) {
                 if !a.within.is_empty() && !a.within.iter().any(|p| p.holds(&v.letter, &h.dir)) {
+                    continue;
+                }
+                if !shown.iter().any(|p| p.holds(&v.letter, &h.dir)) {
                     continue;
                 }
                 hits.push((v.letter.as_str(), h));

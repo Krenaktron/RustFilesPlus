@@ -1,6 +1,6 @@
 # What RustFilesPlus adds to rustyfiles
 
-RustFilesPlus 1.1.0 is based on **rustyfiles 1.2.1** (commit `0b490c3`, 2026-12-13) by Özer Güzel
+RustFilesPlus 1.2.0 is based on **rustyfiles 1.2.1** (commit `0b490c3`, 2026-12-13) by Özer Güzel
 (gelenmedya), MIT. Everything below is new in RustFilesPlus; everything else is rustyfiles.
 Code written for the fork is marked with the comment `Krenaktron fork`.
 
@@ -8,15 +8,15 @@ Code written for the fork is marked with the comment `Krenaktron fork`.
 
 ## Instant search of NTFS disks
 
-- **Lightning button** next to the search box: the box turns into a search of every NTFS disk
+- **Lightning button** in the search box: the box turns into a search of every NTFS disk
   connected, read from each disk's **Master File Table (MFT)** instead of walking its folders.
 - **Read-only, from start to end.** A small helper (`rf-mft-helper`, a LaunchDaemon installed once
   with your password) opens the raw partition read-only, checks the NTFS signature and sends only the
   MFT bytes over a socket that only your account can open. Parsing, paths and the index are made in
   the app, without privileges.
 - **Index kept on the Mac** (`~/Library/Caches/com.krenaktron.rustfilesplus/ntfs-index/<volume UUID>.idx`): a
-  disk is searchable about 0.1 s after it is connected, and while it is plugged in again the MFT is
-  read in the background and the index replaced ("updating…" in the box).
+  disk is searchable about 0.1 s after it is connected. Then only what changed since is asked from the disk's
+  change journal (USN); without a journal to go by, the MFT is read again in the background ("updating…" in the box).
 - **No result limit**: everything that matches is listed, sorted (2 million items in 0.3 s).
 - **Settings › Instant search**: search as you type or on Enter, the wait after typing, the disks
   searched, system and hidden files, exclusions (a folder, a file, or a name with `*` and `?`), and the
@@ -31,6 +31,68 @@ Code written for the fork is marked with the comment `Krenaktron fork`.
 | MFT read + index | about 16 s |
 | Index from the Mac's cache | about 0.1 s |
 | A search | 5 to 70 ms |
+
+## Instant search of the disks of a Windows PC
+
+A network share gives files, never the raw disk, so a Mac cannot read the MFT of a disk that is plugged into another
+computer. **RustFilesPlus Server** is a small program for that computer (Windows 10/11, 64-bit): it reads the file tables there
+and answers the Mac over the local network.
+
+**Setting it up**
+
+1. On the PC: download `RustFilesPlus-Server-<version>-windows-x64.exe` from the
+   [Releases page](https://github.com/Krenaktron/RustFilesPlus/releases/latest), open it and choose **Install**. It becomes a
+   Windows service that starts with the PC. The program is not signed: if SmartScreen appears, More info › Run anyway.
+2. On the PC: share the disks you want to open from the Mac (right-click the disk › Properties › Sharing › Advanced Sharing).
+3. On the Mac: connect to one of those shares (the sidebar's **Network** section, or Finder › Go › Connect to Server).
+4. On the Mac, in RustFilesPlus: right-click that share › **Include in Instant Search**. No code to type.
+
+**What it gives**
+
+- The PC's disks are searched **together with the Mac's**, in one list; each result is the file in the connected share, so
+  opening, Quick Look, dragging and renaming work as with any file.
+- **Only what is connected**: eject a share and it leaves the results, the disk list and the count at once.
+- **Folders open at once.** macOS asks for every item of a network folder apart; the server sends the whole list, live from the
+  disk. A folder of about 2,500 items: from 10.4 s to 37 ms for the list. Item counts and Finder tags come the same way.
+- **Always up to date**: the server follows each disk's change journal every 3 s, and reads it at once before a search.
+- **Keeps the PC's disks awake**, if you turn it on per disk in its window: a 4 KB read now and then, nothing written.
+- Its **window on the PC** (Start menu › RustFilesPlus Server): state, disks, the Mac's address with Copy, the computers with
+  access, each with its own Disconnect, update and uninstall.
+
+**What it never does**: write to your disks (its own files live in its program and data folders), send a file's contents, or
+connect to the internet. Details: [SECURITY.md](../SECURITY.md#rustfilesplus-server-windows).
+
+| A Windows PC with 4 NTFS disks, about 10 million files and folders; Mac on the same network | Time |
+| --- | --- |
+| Reading each disk's MFT the first time | 12 to 32 s |
+| The four disks searchable again after Windows restarts (kept index + journal) | under 2 s |
+| `.psd` in every disk, about 14,000 results | 0.28 s to receive, about 1.3 s on screen |
+| Opening a folder of about 5,000 items on screen | 0.2 s (0.9 s right after the PC starts) |
+
+## Network computers in the sidebar
+
+The **Network** section, after Drives, lists the computers that share files on the local network (Windows, and the ones announced
+by Bonjour). A computer opens to its shares; a click on one connects and opens it, with a spinner meanwhile. Ejecting a share
+takes a fraction of a second, and when a program holds a file of it open, the message names the program.
+
+## Two boxes: address and search
+
+The **address** is at the left and always shows the path, also of the selected result; the **search box** is at the right, with the
+instant search and the folder search as two buttons inside it. Settings › Instant search › Search box always open (on) keeps it
+in view; off, it shows only while a search is typed.
+
+## Tabs and layouts
+
+- **Each tab keeps its own layout, and each folder remembers its own**, as in Finder. To have one layout everywhere: Settings ›
+  Layout › Same layout and sort in every folder.
+- **Every tab follows an edit**: rename or move a file in one tab and the others, search results included, show it at once, without
+  searching again.
+- The **folder tree** shows the arrow only on folders that have subfolders; **Pinned** section titles sit in a pill.
+
+## Speed test of the instant search
+
+Settings › Speed test measures, on each NTFS disk connected now (the Mac's or a network computer's), the instant search against the
+standard one, which walks the folders and is stopped after 20 s. Read only.
 
 ## Search on Enter, with a classic Search button
 
@@ -241,6 +303,8 @@ Where each addition lives, for anyone looking for it.
 | **Help** | RustFilesPlus Guide, What RustFilesPlus Adds, RustFilesPlus Releases (opens the releases page; nothing is downloaded by itself) |
 | **Right-click** on files and on the folder background | Scripts (the tree of the scripts folder), Ungroup folder, and the colours, sections and spacers of Pinned |
 | **Preview pane** | A handle under the picture: drag for its height, double-click to fit the pane's width. Zoom (pinch, ⌘/⌥ + wheel, double click), drag to move (on text and Word pages a drag selects; holding Option shows the hand and the drag moves; the middle button moves too), fit button, page buttons, player with an Autoplay switch |
+| **Right-click on a network share** (sidebar, a folder in it, the list's background) | Include in Instant Search |
+| **Network** in the sidebar (new section) | The computers of the local network and their shares: Connect, Copy path, Refresh |
 | **Pinned** in the sidebar | Menus on the "Pinned" title, on each section, spacer and item: name in the sidebar, colour, spacing, collapse, unpin. Spacers show as a thin line |
 | **Command bar** (right-click on it) | Customize the command bar… / Done, Default, Hide the command bar. Any right-click menu ends with "Show the command bar" while it is hidden |
 | **App menu** | About, Hide and Quit say RustFilesPlus |
@@ -249,10 +313,11 @@ Where each addition lives, for anyone looking for it.
 
 | Page | What RustFilesPlus adds |
 | --- | --- |
-| **Instant search** (new page) | Search as you type (off: Enter or the Search button), wait after typing, recent searches, the disks searched, system and hidden files, exclusions, the reading service |
+| **Instant search** (new page) | Search box always open, network computers (Ask again, Remove, a switch per share), search as you type (off: Enter or the Search button), wait after typing, recent searches, the disks searched, system and hidden files, exclusions, the reading service |
+| **Speed test** | Instant search against the standard search, on each NTFS disk connected now |
 | **Disks** (new page) | Keep disks awake (off by default), read every 15 s … 10 min (1 min by default), and the list of connected disks, each with its own switch and the time of its last read |
 | **Files and folders** | Selecting with the mouse (Windows or Mac), Name Truncation and Keep at least N characters, Show the number of items in folders (off by default), Tap Option to go to the next item (off by default) |
-| **Layout** | ⌘+wheel sensitivity |
+| **Layout** | ⌘+wheel sensitivity; Same layout and sort in every folder is off by default |
 | **Appearance** | Play videos and sounds in the preview pane at once (Autoplay). Customize the command bar… (Customize…, Default). When the window is too narrow for the command bar: scroll sideways or the rest in a menu. Command bar buttons: copy path, tags, new folder with the selection, bulk rename, compress, extract, ungroup folder, scripts (auto scroll is a button of the top bar) |
 | **Keyboard shortcuts** | "Duplicate shortcuts" card at the top |
 | **Advanced** | System Access, the scripts folder, Export/Import that also carries the bookmarks bar, the Dock icon and the scripts |
@@ -261,4 +326,4 @@ Where each addition lives, for anyone looking for it.
 ## Translations
 
 Every text the fork adds is translated into all 48 languages of rustyfiles. The list of the fork's
-texts is `macos/tools/fork-l10n/keys.json`; `merge_tr.py` adds a language's translations to its file.
+texts is `macos/tools/fork-l10n/keys.json`; RustFilesPlus Server's window is in 13 of them, in English for the others; `merge_tr.py` adds a language's translations to its file.

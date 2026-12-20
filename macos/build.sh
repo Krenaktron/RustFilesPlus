@@ -9,6 +9,12 @@ CONFIG="${1:-release}"
 export MACOSX_DEPLOYMENT_TARGET=26.0
 SWIFT_SRC=macos/Sources
 
+# Krenaktron fork: the compilers write source paths into the programs (panic messages, asserts); the home folder's
+# name is the builder's, so it is written as "~" instead.
+export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$HOME=~"
+export CFLAGS="${CFLAGS:-} -ffile-prefix-map=$HOME=~"
+export CXXFLAGS="${CXXFLAGS:-} -ffile-prefix-map=$HOME=~"
+
 # rf-mac is a workspace of its own (the root workspace is the Windows app's); its build goes
 # to target/mac so it never disturbs the Windows build's files.
 RF_MAC=(--manifest-path crates/rf-mac/Cargo.toml --target-dir target/mac)

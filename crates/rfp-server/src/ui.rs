@@ -143,6 +143,30 @@ fn fonts(ctx: &egui::Context) {
     ctx.set_fonts(f);
 }
 
+/// Two equal columns, or one under the other when the page is narrow (a small screen or a big Windows scale).
+fn pairs(ui: &mut egui::Ui, count: usize, gap: f32, mut each: impl FnMut(&mut egui::Ui, usize)) {
+    if ui.available_width() < 400.0 {
+        for i in 0..count {
+            if i > 0 {
+                ui.add_space(gap);
+            }
+            each(ui, i);
+        }
+        return;
+    }
+    for row in (0..count).step_by(2) {
+        if row > 0 {
+            ui.add_space(gap);
+        }
+        ui.columns(2, |c| {
+            each(&mut c[0], row);
+            if row + 1 < count {
+                each(&mut c[1], row + 1);
+            }
+        });
+    }
+}
+
 fn strong(text: &str, size: f32, color: Color32) -> RichText {
     RichText::new(text).family(FontFamily::Name("strong".into())).size(size).color(color)
 }
@@ -390,16 +414,22 @@ impl Window {
 
     fn rail(&mut self, ui: &mut egui::Ui) {
         let l = self.look;
+        // a narrow window: the rail keeps only the icons, the names show on hover
+        let compact = ui.available_width() < 100.0;
         ui.add_space(4.0);
-        ui.horizontal(|ui| {
-            ui.spacing_mut().item_spacing.x = 8.0;
-            ui.label(glyph(icon::BOLT, 26.0, l.accent));
-            ui.vertical(|ui| {
-                ui.spacing_mut().item_spacing.y = 0.0;
-                ui.label(strong("RustFilesPlus", 16.0, l.text));
-                ui.label(RichText::new("Server").size(13.0).color(l.text2));
+        if compact {
+            ui.vertical_centered(|ui| ui.label(glyph(icon::BOLT, 26.0, l.accent)));
+        } else {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 8.0;
+                ui.label(glyph(icon::BOLT, 26.0, l.accent));
+                ui.vertical(|ui| {
+                    ui.spacing_mut().item_spacing.y = 0.0;
+                    ui.label(strong("RustFilesPlus", 16.0, l.text));
+                    ui.label(RichText::new("Server").size(13.0).color(l.text2));
+                });
             });
-        });
+        }
         ui.add_space(28.0);
         // installing: numbered steps that fill in; installed: tabs with their own icons
         let steps: Vec<(Page, String, &str)> = if self.managing {
@@ -428,6 +458,7 @@ impl Window {
             let current = Some(i) == here;
             let done = !self.managing && here.is_some_and(|h| i < h);
             let (rect, response) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 38.0), egui::Sense::click());
+            let response = if compact { response.on_hover_text(name.as_str()) } else { response };
             let hovered = self.managing && response.hovered();
             let fill = if current {
                 l.tint(l.accent, if l.dark { 0.22 } else { 0.14 })
@@ -450,9 +481,13 @@ impl Window {
                 (*own, l.text3)
             };
             let font = |size: f32, fam: &str| egui::FontId::new(size, FontFamily::Name(fam.into()));
-            ui.painter().text(egui::pos2(rect.left() + 14.0, rect.center().y), egui::Align2::LEFT_CENTER, g, font(20.0, "icons"), c);
-            let name_font = if current { font(14.5, "strong") } else { egui::FontId::proportional(14.5) };
-            ui.painter().text(egui::pos2(rect.left() + 44.0, rect.center().y), egui::Align2::LEFT_CENTER, name, name_font, if current { l.text } else { l.text2 });
+            if compact {
+                ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, g, font(20.0, "icons"), c);
+            } else {
+                ui.painter().text(egui::pos2(rect.left() + 14.0, rect.center().y), egui::Align2::LEFT_CENTER, g, font(20.0, "icons"), c);
+                let name_font = if current { font(14.5, "strong") } else { egui::FontId::proportional(14.5) };
+                ui.painter().text(egui::pos2(rect.left() + 44.0, rect.center().y), egui::Align2::LEFT_CENTER, name, name_font, if current { l.text } else { l.text2 });
+            }
             // installed: every page is a tab
             if self.managing {
                 let response = response.on_hover_cursor(egui::CursorIcon::PointingHand);
@@ -596,21 +631,24 @@ impl Window {
         match self.page {
             Page::Welcome => {
                 self.title(ui, &self.t.get("welcome_title"), &self.t.get("welcome_sub"));
-                ui.columns(2, |c| {
-                    self.card(&mut c[0], |ui| {
+                pairs(ui, 2, 10.0, |ui, i| {
+                    if i == 0 {
+                    self.card(ui, |ui| {
                         ui.label(strong(&self.t.get("does_title"), 15.0, l.text));
                         ui.add_space(10.0);
                         self.line(ui, icon::SEARCH, l.accent, &self.t.get("does_1"));
                         self.line(ui, icon::LAN, l.accent, &self.t.get("does_2"));
                         self.line(ui, icon::BOLT, l.accent, &self.t.get("does_3"));
                     });
-                    self.card(&mut c[1], |ui| {
+                    } else {
+                    self.card(ui, |ui| {
                         ui.label(strong(&self.t.get("never_title"), 15.0, l.text));
                         ui.add_space(10.0);
                         self.line(ui, icon::EDIT_OFF, l.good, &self.t.get("never_1"));
                         self.line(ui, icon::LOCK, l.good, &self.t.get("never_2"));
                         self.line(ui, icon::CLOUD_OFF, l.good, &self.t.get("never_3"));
                     });
+                    }
                 });
                 ui.add_space(14.0);
                 ui.horizontal_wrapped(|ui| {
@@ -665,10 +703,13 @@ impl Window {
                         ui.horizontal(|ui| {
                             ui.spacing_mut().item_spacing.x = 14.0;
                             ui.label(glyph(icon::DESKTOP_WINDOWS, 36.0, l.accent));
+                            // the words keep clear of the state at the right (about 120 points), wrapping on a narrow window
+                            let words = (ui.available_width() - 134.0).max(120.0);
                             ui.vertical(|ui| {
+                                ui.set_width(words);
                                 ui.spacing_mut().item_spacing.y = 2.0;
-                                ui.label(strong(&self.pc, 18.0, l.text));
-                                ui.label(RichText::new(format!("RustFilesPlus Server {} · {}", env!("CARGO_PKG_VERSION"), self.t.get("port_local"))).size(13.0).color(l.text2));
+                                ui.add(egui::Label::new(strong(&self.pc, 18.0, l.text)).truncate());
+                                ui.add(egui::Label::new(RichText::new(format!("RustFilesPlus Server {} · {}", env!("CARGO_PKG_VERSION"), self.t.get("port_local"))).size(13.0).color(l.text2)).wrap());
                             });
                             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                                 if !loaded {
@@ -692,21 +733,15 @@ impl Window {
                     // each number is a button to the section it counts (owner, 2026-12-18)
                     let mut go: Option<Page> = None;
                     // a 2 x 2 grid: two equal columns, two rows of equal cards (owner: keep the boxes aligned)
-                    ui.columns(2, |c| {
-                        if self.stat(&mut c[0], icon::HARD_DRIVE, &format!("{ready} / {}", disks.len()), &self.t.get("stat_disks")) {
-                            go = Some(Page::Disks);
-                        }
-                        if self.stat(&mut c[1], icon::SEARCH, &if loaded { group(items) } else { "…".into() }, &self.t.get("stat_items")) {
-                            go = Some(Page::Disks);
-                        }
-                    });
-                    ui.add_space(10.0);
-                    ui.columns(2, |c| {
-                        if self.stat(&mut c[0], icon::COFFEE, &awake.to_string(), &self.t.get("stat_awake")) {
-                            go = Some(Page::Disks);
-                        }
-                        if self.stat(&mut c[1], icon::LAPTOP_MAC, &self.t.get("stat_mac_value"), &self.t.get("stat_mac")) {
-                            go = Some(Page::Mac);
+                    pairs(ui, 4, 10.0, |ui, i| {
+                        let (g, value, what, to) = match i {
+                            0 => (icon::HARD_DRIVE, format!("{ready} / {}", disks.len()), self.t.get("stat_disks"), Page::Disks),
+                            1 => (icon::SEARCH, if loaded { group(items) } else { "…".into() }, self.t.get("stat_items"), Page::Disks),
+                            2 => (icon::COFFEE, awake.to_string(), self.t.get("stat_awake"), Page::Disks),
+                            _ => (icon::LAPTOP_MAC, self.t.get("stat_mac_value"), self.t.get("stat_mac"), Page::Mac),
+                        };
+                        if self.stat(ui, g, &value, &what) {
+                            go = Some(to);
                         }
                     });
                     if let Some(p) = go {
@@ -743,10 +778,10 @@ impl Window {
                 }
                 let mut toggles: Vec<(String, bool)> = Vec::new();
                 egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-                    for chunk in disks.chunks(2) {
-                        ui.columns(2, |c| {
-                            for (k, d) in chunk.iter().enumerate() {
-                                self.card(&mut c[k], |ui| {
+                    pairs(ui, disks.len(), 12.0, |ui, k| {
+                        let d = &disks[k];
+                            {
+                                self.card(ui, |ui| {
                                     ui.horizontal(|ui| {
                                         ui.spacing_mut().item_spacing.x = 12.0;
                                         ui.label(glyph(icon::HARD_DRIVE, 30.0, l.accent));
@@ -789,9 +824,8 @@ impl Window {
                                     }
                                 });
                             }
-                        });
-                        ui.add_space(12.0);
-                    }
+                    });
+                    ui.add_space(12.0);
                     if self.managing {
                         ui.label(RichText::new(self.t.get("keep_awake_sub")).size(12.5).color(l.text3));
                         ui.add_space(8.0);
@@ -1105,21 +1139,93 @@ impl eframe::App for Window {
             }
             ui.ctx().request_repaint_after(Duration::from_secs(3));
         }
+        // small screens and big scales: under 800 points the rail shrinks to its icons and the margins get smaller
+        let compact = ui.ctx().content_rect().width() < 800.0;
         egui::Panel::left("rail")
-            .exact_size(220.0)
+            .exact_size(if compact { 64.0 } else { 220.0 })
             .resizable(false)
-            .frame(egui::Frame::new().fill(l.rail).inner_margin(Margin::same(18)))
+            .frame(egui::Frame::new().fill(l.rail).inner_margin(Margin::same(if compact { 10 } else { 18 })))
             .show(ui, |ui| self.rail(ui));
         if self.has_actions() {
             egui::Panel::bottom("actions")
                 .exact_size(64.0)
                 .resizable(false)
-                .frame(egui::Frame::new().fill(l.bg).stroke(Stroke::new(1.0, l.border)).inner_margin(Margin::symmetric(24, 14)))
+                .frame(egui::Frame::new().fill(l.bg).stroke(Stroke::new(1.0, l.border)).inner_margin(Margin::symmetric(if compact { 16 } else { 24 }, 14)))
                 .show(ui, |ui| self.actions(ui));
         }
         egui::CentralPanel::default()
-            .frame(egui::Frame::new().fill(l.bg).inner_margin(Margin::symmetric(32, 28)))
+            .frame(egui::Frame::new().fill(l.bg).inner_margin(if compact { Margin::symmetric(18, 18) } else { Margin::symmetric(32, 28) }))
             .show(ui, |ui| self.page(ui));
+    }
+}
+
+/// Where and how big the window opens: never bigger than the screen it opens on (owner, 2026-12-18: an 800 x 600 screen too).
+/// Sizes are Windows points (pixels at 100 %, more at 125 % and up).
+struct Fit {
+    size: Vec2,
+    min: Vec2,
+    pos: egui::Pos2,
+    /// 1 normally; only a simulated screen (RFP_SIMULATE_SCREEN, for tests) draws bigger
+    zoom: f32,
+}
+
+impl Fit {
+    /// The usable part of the monitor under the mouse (without the taskbar), from Windows.
+    /// When Windows does not say, a small screen is assumed (800 x 600 at 100 %): small, never giant.
+    fn measure() -> Fit {
+        use windows::Win32::Foundation::POINT;
+        use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, MonitorFromPoint, MONITORINFO, MONITOR_DEFAULTTONEAREST};
+        use windows::Win32::UI::HiDpi::{GetDpiForMonitor, SetProcessDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, MDT_EFFECTIVE_DPI};
+        use windows::Win32::UI::WindowsAndMessaging::GetCursorPos;
+        // (left, top, width, height) in pixels, and the scale (1.0 = 100 %)
+        let (mut area, mut scale) = ((0.0f32, 0.0f32, 800.0f32, 552.0f32), 1.0f32);
+        unsafe {
+            // pixels, not the 96-dpi guess Windows gives a program that has not said it knows the scale
+            // (the window library says the same a moment later; saying it first is harmless)
+            let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+            let mut p = POINT::default();
+            let _ = GetCursorPos(&mut p);
+            let m = MonitorFromPoint(p, MONITOR_DEFAULTTONEAREST);
+            let mut info = MONITORINFO { cbSize: std::mem::size_of::<MONITORINFO>() as u32, ..Default::default() };
+            if GetMonitorInfoW(m, &mut info).as_bool() {
+                let r = info.rcWork;
+                if r.right > r.left && r.bottom > r.top {
+                    area = (r.left as f32, r.top as f32, (r.right - r.left) as f32, (r.bottom - r.top) as f32);
+                }
+                let (mut dx, mut dy) = (96u32, 96u32);
+                if GetDpiForMonitor(m, MDT_EFFECTIVE_DPI, &mut dx, &mut dy).is_ok() && dx >= 48 {
+                    scale = dx as f32 / 96.0;
+                }
+            }
+        }
+        // a test: "800x600@125" = that screen at that scale, drawn in the top-left corner of the real one
+        let mut zoom = 1.0;
+        let (left, top) = (area.0 / scale, area.1 / scale);
+        let (mut w, mut h) = (area.2 / scale, area.3 / scale);
+        if let Some((sw, sh, sp)) = std::env::var("RFP_SIMULATE_SCREEN").ok().and_then(|v| {
+            let (dims, pct) = v.split_once('@').unwrap_or((v.as_str(), "100"));
+            let (a, b) = dims.split_once('x')?;
+            Some((a.parse::<f32>().ok()?, b.parse::<f32>().ok()?, pct.parse::<f32>().ok()?))
+        }) {
+            let s = (sp / 100.0).max(0.5);
+            zoom = s / scale;
+            (w, h) = (sw / s, (sh - 48.0 * s) / s);
+        }
+        Fit::within(left, top, w, h, zoom)
+    }
+
+    /// The window inside a usable area of w x h points: 960 x 660 when there is room, at most 92 % of it otherwise,
+    /// centred; the smallest size never bigger than that. Points of the page (`zoom` turns them into Windows points).
+    fn within(left: f32, top: f32, w: f32, h: f32, zoom: f32) -> Fit {
+        const TITLE_BAR: f32 = 32.0;
+        let width = 960.0f32.min(w * 0.92).floor();
+        let height = 660.0f32.min(h * 0.92 - TITLE_BAR).max(200.0).floor();
+        Fit {
+            size: Vec2::new(width, height) * zoom,
+            min: Vec2::new(480.0f32.min(width), 360.0f32.min(height)) * zoom,
+            pos: egui::pos2(left + (w - width) * zoom / 2.0, top + ((h - height - TITLE_BAR) * zoom / 2.0).max(0.0)),
+            zoom,
+        }
     }
 }
 
@@ -1127,14 +1233,15 @@ impl eframe::App for Window {
 pub fn run(data: &Path, uninstall: bool) -> bool {
     let installed = setup::is_installed();
     let title = "RustFilesPlus Server";
+    let fit = Fit::measure();
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title(title)
             // the RustFilesPlus icon in the title bar and the taskbar (128 px, straight RGBA from macos/rustfilesplus-logo.svg)
             .with_icon(egui::IconData { rgba: include_bytes!("../assets/icon-128.rgba").to_vec(), width: 128, height: 128 })
-            .with_inner_size([960.0, 660.0])
-            .with_min_inner_size([800.0, 560.0])
-            .with_maximize_button(false),
+            .with_inner_size(fit.size)
+            .with_min_inner_size(fit.min)
+            .with_position(fit.pos),
         ..Default::default()
     };
     let data = data.to_path_buf();
@@ -1143,6 +1250,9 @@ pub fn run(data: &Path, uninstall: bool) -> bool {
         options,
         Box::new(move |cc| {
             fonts(&cc.egui_ctx);
+            if fit.zoom != 1.0 {
+                cc.egui_ctx.set_zoom_factor(fit.zoom);
+            }
             let look = Look::windows();
             let mut v = if look.dark { egui::Visuals::dark() } else { egui::Visuals::light() };
             v.panel_fill = look.bg;

@@ -4,9 +4,11 @@
 
 [Português abaixo](#português)
 
-**Status: planned, not started.** RustFilesPlus runs only on macOS today. Nothing here has been
-built for Linux or Windows yet. This page says what it would take, in what order, and how you can
-help it happen sooner.
+**Status (1.2.0, 2026-12-20): the first piece runs on Windows.** The file manager runs only on macOS. But its engine now runs on
+Windows too, in **RustFilesPlus Server**: a read-only Windows service that reads the disks of a PC and answers the Mac's instant
+search over the local network (64-bit Windows 10/11; see [FEATURES](FEATURES.md#instant-search-of-the-disks-of-a-windows-pc)). That is
+most of step 2 below, for Windows. Not started: searching on the PC itself (steps 1 and 3), and anything for Linux. This page says
+what it would take, in what order, and how you can help it happen sooner.
 
 ## Why it is possible
 
@@ -35,8 +37,8 @@ window described below, and the conveniences of the Mac version.
 
 | Layer | Mac today | Linux | Windows |
 | --- | --- | --- | --- |
-| **Engine** (MFT → index) | Pure Rust, std + rayon | Should compile almost as is. Not verified | Should compile almost as is. Not verified. rustyfiles' own Windows reader is the original |
-| **Disk access** | Read-only LaunchDaemon, accepts only `/dev/rdiskNsM` | Read-only systemd service, accepts only `/dev/sdXN` and `/dev/nvmeXnYpZ` | Reading a volume needs administrator rights: a read-only Windows service or a one-time elevated helper, for `\\.\X:` volumes |
+| **Engine** (MFT → index) | Pure Rust, std + rayon | Should compile almost as is. Not verified | **Runs** (RustFilesPlus Server, x86-64). rustyfiles' own Windows reader is the original |
+| **Disk access** | Read-only LaunchDaemon, accepts only `/dev/rdiskNsM` | Read-only systemd service, accepts only `/dev/sdXN` and `/dev/nvmeXnYpZ` | Reading a volume needs administrator rights: **done**, a read-only Windows service, for `\\.\X:` volumes |
 | **Finding NTFS disks** | DiskArbitration and `statfs` | `/proc/self/mountinfo` (`ntfs3`, `ntfs`, `fuseblk`) or `lsblk` | The drive list and `GetVolumeInformation` |
 | **Interface** | Swift / AppKit, about 34,000 lines, Mac only | New | New, or contributed to rustyfiles |
 | **Packaging** | Signed DMG | AppImage or `.deb` (Flatpak's sandbox blocks raw disks) | Installer or portable `.zip`; unsigned at first, so SmartScreen will warn |
@@ -90,9 +92,11 @@ project, decided later.
 
 ### O mesmo mapa, outras máquinas.
 
-**Situação: planejado, não iniciado.** Hoje o RustFilesPlus só roda no macOS. Nada daqui foi
-construído para Linux ou Windows ainda. Esta página diz o que seria preciso, em que ordem, e como
-você pode ajudar a fazer acontecer mais cedo.
+**Situação (1.2.0, 20/12/2026): a primeira peça roda no Windows.** O gerenciador de arquivos só roda no macOS. Mas o motor dele agora
+roda também no Windows, no **RustFilesPlus Server**: um serviço só de leitura que lê os discos de um PC e responde à busca instantânea
+do Mac pela rede local (Windows 10/11 de 64 bits). É a maior parte do degrau 2 abaixo, para Windows. Não começaram: buscar no
+próprio PC (degraus 1 e 3) e tudo do Linux. Esta página diz o que seria preciso, em que ordem, e como você pode ajudar a fazer
+acontecer mais cedo.
 
 ### Por que é possível
 
@@ -121,8 +125,8 @@ abaixo e as conveniências da versão para Mac.
 
 | Camada | Mac hoje | Linux | Windows |
 | --- | --- | --- | --- |
-| **Motor** (MFT → índice) | Rust puro, std + rayon | Deve compilar quase como está. Não conferido | Deve compilar quase como está. Não conferido. O leitor do rustyfiles para Windows é o original |
-| **Acesso ao disco** | LaunchDaemon só de leitura, aceita só `/dev/rdiskNsM` | Serviço systemd só de leitura, aceita só `/dev/sdXN` e `/dev/nvmeXnYpZ` | Ler um volume exige direitos de administrador: um serviço do Windows só de leitura ou um ajudante elevado uma vez, para volumes `\\.\X:` |
+| **Motor** (MFT → índice) | Rust puro, std + rayon | Deve compilar quase como está. Não conferido | **Roda** (RustFilesPlus Server, x86-64). O leitor do rustyfiles para Windows é o original |
+| **Acesso ao disco** | LaunchDaemon só de leitura, aceita só `/dev/rdiskNsM` | Serviço systemd só de leitura, aceita só `/dev/sdXN` e `/dev/nvmeXnYpZ` | Ler um volume exige direitos de administrador: **feito**, um serviço do Windows só de leitura, para volumes `\\.\X:` |
 | **Achar os discos NTFS** | DiskArbitration e `statfs` | `/proc/self/mountinfo` (`ntfs3`, `ntfs`, `fuseblk`) ou `lsblk` | A lista de unidades e `GetVolumeInformation` |
 | **Interface** | Swift / AppKit, cerca de 34 mil linhas, só Mac | Nova | Nova, ou contribuída ao rustyfiles |
 | **Distribuição** | DMG assinado | AppImage ou `.deb` (o isolamento do Flatpak bloqueia o disco bruto) | Instalador ou `.zip` portátil; sem assinatura no começo, então o SmartScreen vai avisar |

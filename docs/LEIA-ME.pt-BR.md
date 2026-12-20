@@ -7,7 +7,7 @@ e dois NVMe são indexados em cerca de um minuto. O motor é em **Rust**, por un
 código compila para macOS, Windows e Linux) e desempenho (velocidade de código nativo, com segurança
 de memória).
 
-O RustFilesPlus 1.1.0 é um **fork do [rustyfiles](https://github.com/gelenmedya/rustyfiles) 1.2.1**
+O RustFilesPlus 1.2.0 é um **fork do [rustyfiles](https://github.com/gelenmedya/rustyfiles) 1.2.1**
 (commit `0b490c3`, 13/12/2026), de Özer Güzel (gelenmedya), licença MIT. Tudo do rustyfiles continua;
 a lista completa do que foi acrescentado está em [FEATURES.md](FEATURES.md) (em inglês).
 
@@ -22,6 +22,19 @@ estado em que se encontra, sem garantia de qualquer tipo.
   sem terminar (1.063.995 itens, cerca de metade); ler a MFT e montar o índice leva
   ~16 s; com o índice guardado no Mac, a busca fica pronta em ~0,1 s ao ligar o disco; cada busca
   leva de 5 a 70 ms.
+- **Busca instantânea nos discos de um PC com Windows** (novo na 1.2.0): o **RustFilesPlus Server**, um programa pequeno para Windows
+  10/11, lê as tabelas de arquivos no próprio PC e responde ao Mac pela rede local. Os discos do PC entram na mesma busca dos do
+  Mac, e cada resultado abre pelo compartilhamento. Passo a passo em [Busca em um PC com Windows](#busca-em-um-pc-com-windows).
+- **Pastas da rede abrem na hora** quando o PC tem o servidor: uma pasta de cerca de 2.500 itens foi de 10,4 s para 37 ms (a lista).
+  Clicar e abrir não prende mais a janela.
+- **Rede na barra lateral**: os computadores que compartilham arquivos e seus compartilhamentos; um clique conecta e abre. Ejetar leva uma
+  fração de segundo, e se algum programa estiver usando um arquivo, o aviso diz qual.
+- **Tudo em sincronia com o que está conectado**: ejetou, sai da busca, da lista de discos e da contagem na mesma hora.
+- **Endereço e busca em duas caixas**: o caminho fica sempre à vista, inclusive o do resultado selecionado.
+- **Cada aba com seu layout**, e cada pasta lembra o dela, como no Finder. Toda aba acompanha uma edição feita em outra.
+- **Teste de velocidade da busca instantânea** em Ajustes › Teste de velocidade.
+- **HD NTFS religado ao Mac**: só o que mudou é lido, pelo diário de mudanças do disco (USN). Reinstale o serviço de leitura
+  (Extras) para ter isso.
 - **Manter discos acordados** (Ajustes › Discos, e Extras): os HDs externos não dormem. O app lê um
   pedacinho (4 KB) de cada disco escolhido na lista, de 15 s a 10 min (padrão 1 min): nos discos NTFS,
   um bloco da MFT pelo serviço de leitura (direto do disco, sem cache, sem depender de arquivos); nos
@@ -84,6 +97,8 @@ estado em que se encontra, sem garantia de qualquer tipo.
 | **Ajuda** | Guia do RustFilesPlus, O que o RustFilesPlus acrescenta, Versões do RustFilesPlus (abre a página de versões; nada é baixado sozinho) |
 | **Clique direito** nos arquivos e no fundo da pasta | Scripts (a árvore da pasta de scripts), Desagrupar pasta, e as cores, seções e espaçadores dos Fixados |
 | **Painel de pré-visualização** | Alça embaixo da imagem: arrastar muda a altura, clique duplo deixa a imagem na largura do painel. Zoom (pinça, ⌘/⌥ + roda, clique duplo), arrastar para mover, botão de encaixar, botões de página, player com switch de Reprodução automática |
+| **Clique direito num compartilhamento de rede** | Incluir na busca instantânea |
+| **Rede** na barra lateral (seção nova) | Os computadores da rede local e seus compartilhamentos: Conectar, Copiar caminho, Atualizar |
 | **Fixados** na barra lateral | Menus no título "Fixados", em cada seção, espaçador e item: nome na barra lateral, cor, espaçamento, recolher, desafixar. Espaçadores aparecem como uma linha fina |
 | **Barra de comandos** (clique direito nela) | Personalizar a barra de comandos… / Concluído, Padrão, Esconder a barra de comandos. Com a barra escondida, todo menu de clique direito termina com "Mostrar a barra de comandos" |
 | **Menu do app** | Sobre, Ocultar e Encerrar dizem RustFilesPlus |
@@ -92,7 +107,8 @@ estado em que se encontra, sem garantia de qualquer tipo.
 
 | Página | O que o RustFilesPlus acrescenta |
 | --- | --- |
-| **Busca instantânea** (página nova) | Buscar enquanto digita (desligado: Enter ou botão Buscar), espera depois de digitar, buscas recentes, discos pesquisados, arquivos de sistema e ocultos, exclusões, serviço de leitura |
+| **Busca instantânea** (página nova) | Caixa de busca sempre aberta, computadores da rede (um switch por compartilhamento), buscar enquanto digita (desligado: Enter ou botão Buscar), espera depois de digitar, buscas recentes, discos pesquisados, arquivos de sistema e ocultos, exclusões, serviço de leitura |
+| **Teste de velocidade** | A busca instantânea contra a busca padrão, em cada disco NTFS conectado |
 | **Discos** (página nova) | Manter discos acordados (desligado por padrão), ler a cada 15 s … 10 min (padrão 1 min) e a lista dos discos conectados, cada um com seu switch e a hora da última leitura |
 | **Arquivos e pastas** | Seleção com o mouse (Windows ou Mac), Truncamento de nomes e Manter pelo menos N caracteres, Mostrar o número de itens das pastas (desligado por padrão), Tocar em Option para ir ao item seguinte (desligado por padrão) |
 | **Layout** | Sensibilidade do ⌘+roda |
@@ -113,7 +129,7 @@ lá depois de reiniciar o Mac).
 
 ## Instalar
 
-1. Baixe o `RustFilesPlus-1.1.0.dmg` na [página de versões](https://github.com/Krenaktron/RustFilesPlus/releases/latest)
+1. Baixe o `RustFilesPlus-1.2.0.dmg` na [página de versões](https://github.com/Krenaktron/RustFilesPlus/releases/latest)
    (o SHA-256 de cada versão fica na pasta [releases/](../releases/), com o relatório do VirusTotal quando houver).
 2. Abra o DMG e arraste o RustFilesPlus para Aplicativos.
 3. O app **não é notarizado pela Apple**. Na primeira vez, clique com o botão direito nele em
@@ -121,6 +137,22 @@ lá depois de reiniciar o Mac).
 4. Siga **Extras › Acessos do sistema…**.
 
 Requisitos: macOS 26 ou mais novo, Apple Silicon.
+
+## Busca em um PC com Windows
+
+1. **No PC:** baixe o `RustFilesPlus-Server-1.2.0-windows-x64.exe` na
+   [página de versões](https://github.com/Krenaktron/RustFilesPlus/releases/latest), abra e escolha **Instalar**. Ele vira um serviço que
+   inicia com o Windows. O programa não tem assinatura paga: se o SmartScreen aparecer, Mais informações › Executar assim mesmo.
+2. **No PC:** compartilhe os discos que quer abrir no Mac (clique direito no disco › Propriedades › Compartilhamento ›
+   Compartilhamento Avançado).
+3. **No Mac:** conecte um desses compartilhamentos (seção **Rede** da barra lateral, ou Finder › Ir › Conectar ao Servidor).
+4. **No RustFilesPlus:** clique direito no compartilhamento › **Incluir na busca instantânea**. Nenhum código para digitar.
+
+O servidor **nunca grava nos seus discos, nunca envia o conteúdo de um arquivo e nunca se conecta à internet**. Responde só na rede
+local, com conexão criptografada, e cada computador tem a própria chave, que você desliga quando quiser na janela dele. Detalhes em
+[SECURITY.md](../SECURITY.md#rustfilesplus-server-windows) (em inglês).
+
+Ele guarda o índice na memória do PC: cerca de 1 GB para 10 milhões de arquivos e pastas.
 
 ## Compilar
 
@@ -161,7 +193,7 @@ RustFilesPlus o adaptou para o Mac. Conferido no código do **rustyfiles 1.2.1, 
   `/dev/rdiskNsM`, confere a assinatura NTFS, entrega só os bytes da MFT por um canal que só a sua
   conta usa), o `ntfsindex.rs` (um índice por disco, busca em todos os discos NTFS de uma vez, guardado
   no Mac e reaberto em 0,1 s) e a interface (botão raio, campo de busca instantânea, menu de discos,
-  janela Acessos do sistema). Ainda sem o diário USN: a tabela é relida em segundo plano.
+  janela Acessos do sistema). Desde a 1.2.0, o diário USN atualiza o índice (no servidor, com base no `usn.rs` do rustyfiles; no Mac, lido do disco bruto).
 
 Em resumo: **o conhecimento do formato é dele. Tornar isso real no Mac foi o que o RustFilesPlus
 fez**: chegar ao disco bruto com segurança e sem privilégios no app, funcionar com o NTFS da própria
@@ -173,7 +205,7 @@ do Özer Güzel.
 ## Próximos passos: Linux e Windows
 
 O motor é em Rust, então o mapa pode viajar. O plano, degrau por degrau, com o que já existe e o que
-não existe: **[LINUX-WINDOWS.md](LINUX-WINDOWS.md)** (em inglês e português). Planejado, não iniciado.
+não existe: **[LINUX-WINDOWS.md](LINUX-WINDOWS.md)** (em inglês e português). O serviço para Windows já existe (é o RustFilesPlus Server); a janela de busca no Windows e o Linux ainda não começaram.
 
 ## Apoie e construa junto
 

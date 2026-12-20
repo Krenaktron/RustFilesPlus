@@ -50,6 +50,32 @@ do not attach it to an issue.
 the service, its LaunchDaemon and its socket away. The scripts in `macos/ntfs-service/` show exactly
 what is installed and removed.
 
+**Catching up from the change journal** (since 1.2.0): the service also takes `JOURNAL /dev/rdiskNsM` (where the disk's change journal
+stands) and `CHANGES /dev/rdiskNsM …` (the MFT records of the files changed since a position). Still only MFT records, read only,
+never a file's contents.
+
+## RustFilesPlus Server (Windows)
+
+Optional, on a Windows PC whose disks you want to search from the Mac. It runs as a Windows service (Local System, which reading a
+raw disk needs).
+
+- **Reads only.** It opens the NTFS volumes for reading: their MFT, change journal, folder listings and Finder tags. It writes only in
+  its own folders (`C:\Program Files\RustFilesPlus Server`, `C:\ProgramData\RustFilesPlus Server`).
+- **What leaves the PC:** names, sizes, dates and attributes, item counts and Finder tags, and, for pairing, one SHA-256. **Never a
+  file's contents**: files open through Windows sharing, with your Windows password. Searches and folder listings answer only with
+  what the PC's shares show; of a disk that is not shared, only its letter, name and number of files.
+- **Local network only.** It listens on TCP 47800 and refuses addresses that are not local; its installer adds one Firewall rule (this
+  program, private networks, local subnet). It never connects to the internet.
+- **Encrypted, with a pinned certificate.** TLS with a certificate made on that PC; the Mac remembers its fingerprint at pairing and refuses
+  any other.
+- **Pairing without a code.** The Mac proves it can already open the share: the server asks for the SHA-256 of a random piece of a file in
+  it, with a random number and the certificate the Mac sees. Nothing is written and the piece does not travel. **So whoever can
+  open one share of that PC can pair**, and then see the names of the files in all of its shares: share disks only with people you
+  trust.
+- **A key per computer**, kept in the Mac's Keychain and revocable one by one in the server's window (On the Mac › Computers with
+  access). On the PC the keys, the certificate and the index (names, sizes, dates) are in the data folder: treat it as private.
+- **Uninstalling** removes the service, the Firewall rule and the program; the window asks whether to erase its data too.
+
 ## Trusting a download
 
 - The DMGs are signed with a **local certificate, not notarized by Apple**. macOS asks you to confirm
@@ -62,7 +88,7 @@ what is installed and removed.
 
 ## Scope
 
-In scope: the reading service, its socket and installer, the index files, and the features
+In scope: the reading service, RustFilesPlus Server, its socket and installer, the index files, and the features
 RustFilesPlus adds. Out of scope: macOS' own NTFS driver, other NTFS drivers, and problems that need
 an account that is already an administrator or root.
 

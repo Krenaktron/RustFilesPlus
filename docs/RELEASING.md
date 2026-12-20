@@ -23,19 +23,23 @@ The same steps, in the same order, every time. Two promises stand behind them:
    update both tables of *Menus and Settings at a glance* / *Onde fica cada coisa*.
 4. **Translations.** Every new text in all 48 languages (`macos/tools/fork-l10n/`); the build prints
    no "no translation".
-5. **Version.** `macos/VERSION`, the README and LEIA-ME badges and download names.
+5. **Version.** `macos/VERSION`, RustFilesPlus Server's (`crates/rfp-server/Cargo.toml` and `.lock`, `windows/rfp-server.rc` and
+   `make-res.sh`; the same number as the app), the README and LEIA-ME badges and download names.
 6. **Build and try.** `bash macos/build.sh release && bash macos/install.sh --release` (without
    `--release`, a build of a version already published is named `RustFilesPlus-<version>-dev.dmg`). Check that the installed
    app shows the new version, that `codesign -d -r-` still prints the same designated requirement
    (so macOS keeps every permission), and try each change in the real app, NTFS disks included.
 7. **Checksum.** `shasum -a 256` of the DMG into `releases/<version>/SHA256.txt`, and a row in
    `releases/README.md` with the date and the rustyfiles base.
-8. **Publish.** Push `krenaktron` to `main`. Create the tag on GitHub only, with the release (never
-   `git push --tags`: the local `v1.0.0` tag is rustyfiles' own). Attach the DMG and use the release
+8. **Nothing local.** Everything public is generic: no account, computer, disk, share, folder or client names, no
+   addresses of a real network. Look for them in the diff, in **every commit** about to be pushed, in the pictures and, with
+   `strings`, in the app and the server's `.exe`. Use names like `Data`, `Archive`, `192.168.1.20`.
+9. **Publish.** Push `krenaktron` to `main`. Create the tag on GitHub only, with the release (never
+   `git push --tags`: the local `v1.0.0` tag is rustyfiles' own). Attach the DMG and the server's `.exe` and use the release
    notes template below. Download the DMG as a visitor and check its SHA-256.
-9. **Tell people.** A short post on Patreon, in English and Portuguese, with the same list and a link
+10. **Tell people.** A short post on Patreon, in English and Portuguese, with the same list and a link
    to the release.
-10. **Notes.** Record the release (commit, tag, size, SHA-256) in the project notes.
+11. **Notes.** Record the release (commit, tag, size, SHA-256) in the project notes.
 
 ## When rustyfiles moves forward
 
@@ -94,18 +98,22 @@ Os mesmos passos, na mesma ordem, toda vez. Dois compromissos:
 3. **docs/FEATURES.md e docs/LEIA-ME.pt-BR.md.** Toda novidade descrita nos dois idiomas, e as duas
    tabelas *Menus and Settings at a glance* / *Onde fica cada coisa* atualizadas.
 4. **Traduções.** Todo texto novo nas 48 línguas; o build não mostra nenhum "no translation".
-5. **Versão.** `macos/VERSION`, os selos e nomes de download do README e do LEIA-ME.
+5. **Versão.** `macos/VERSION`, a do RustFilesPlus Server (`crates/rfp-server/Cargo.toml` e `.lock`, `windows/rfp-server.rc` e
+   `make-res.sh`; o mesmo número do app), os selos e nomes de download do README e do LEIA-ME.
 6. **Compilar e testar.** `bash macos/build.sh release && bash macos/install.sh --release` (sem
    `--release`, o build de uma versão já publicada se chama `RustFilesPlus-<versão>-dev.dmg`). Conferir a versão
    instalada, o mesmo requisito de assinatura (as permissões continuam valendo) e cada mudança no
    app de verdade, discos NTFS incluídos.
 7. **SHA-256.** Do DMG para `releases/<versão>/SHA256.txt`, e uma linha em `releases/README.md` com a
    data e a base do rustyfiles.
-8. **Publicar.** Enviar o `krenaktron` para o `main`. Criar a tag só no GitHub, junto com a Release
-   (nunca `git push --tags`). Anexar o DMG, usar o modelo de notas acima, baixar como visitante e
+8. **Nada local.** Tudo o que é público é genérico: nenhum nome de conta, computador, disco, compartilhamento, pasta ou cliente, nenhum
+   endereço de rede real. Procurar no diff, em **cada commit** a enviar, nos prints e, com `strings`, no app e no `.exe` do servidor.
+   Usar nomes como `Data`, `Archive`, `192.168.1.20`.
+9. **Publicar.** Enviar o `krenaktron` para o `main`. Criar a tag só no GitHub, junto com a Release
+   (nunca `git push --tags`). Anexar o DMG e o `.exe` do servidor, usar o modelo de notas acima, baixar como visitante e
    conferir o SHA-256.
-9. **Avisar.** Post curto no Patreon, em inglês e português, com a mesma lista e o link da Release.
-10. **Anotar.** Registrar a versão (commit, tag, tamanho, SHA-256) nas notas do projeto.
+10. **Avisar.** Post curto no Patreon, em inglês e português, com a mesma lista e o link da Release.
+11. **Anotar.** Registrar a versão (commit, tag, tamanho, SHA-256) nas notas do projeto.
 
 ### Quando o rustyfiles avançar
 

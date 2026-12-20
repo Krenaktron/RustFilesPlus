@@ -6,7 +6,170 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 
 ## Unreleased
 
-#### Fixed
+Nothing yet.
+
+## 1.2.0 (2026-12-20)
+
+Based on rustyfiles 1.2.1 (`0b490c3`) by Özer Güzel. Everything below was built in the fork. Its Windows parts use rustyfiles'
+own Windows code as their base: the MFT reader (`rf-win/src/mft.rs`) and the change journal (`rf-win/src/usn.rs`).
+
+The instant search reaches the disks of a Windows PC on the local network, through a small read-only program for Windows,
+**RustFilesPlus Server**, published for the first time with this version. Mac app and server go together: update both.
+
+### Added
+- **Instant search on the disks of network computers** (step 6 of the network search). A Windows PC running RustFilesPlus
+  Server is added with a right click on one of its shares mounted on the Mac (sidebar, a folder in it or the list's
+  background): **Include “share” in Instant Search**. Nothing to type: the Mac pairs by proving it opens that share (the
+  server picks a file of the share and asks for the SHA-256 of a piece of it, mixed with a random number and the certificate
+  the Mac sees; the Mac reads the piece through the share, the server on its disk; nothing is written, the piece never
+  travels). The server's token and certificate fingerprint are kept in the Keychain. Hits come with this Mac's own, sorted
+  together, each as the path of the file under the mounted share (`D:\Projects\logo.psd` → `/Volumes/Data/Projects/
+  logo.psd`), so opening, Quick Look and dragging work; what is outside every share is left out. The disk button of the
+  search box shows **This Mac** and **Network** apart, only what is connected, a box per share; Settings › Instant search ›
+  Network computers lists each computer (Ask again, Remove) and a switch per share. A computer that does not answer is
+  given up after 3 s; one still reading its disks is asked again every 15 s while pairing. Tried with the PC: pairing through Data, Archive and Work in
+  0.4–0.5 s, refused for a share that does not exist and for a share whose files were read from another share; ".psd" on the
+  PC through the app's core in 0.29 s (about 13,000 hits); the search and the menu seen working by the author. Not tried yet: two
+  network computers, a share mounted by the computer's name, a server reinstalled under a paired Mac.
+- **Folders of a computer with RustFilesPlus Server open at once.** Over a network share macOS asks for every item apart: a
+  folder of 2,500 items took 3 to 10 s. The server now reads the folder on its own disk when asked and sends the whole list
+  (names, sizes, dates, attributes); the number of items under each folder and the Finder tags come the same way. Opening,
+  copying and renaming go through the share as before. The Mac takes the list only when the
+  share's root was made at the same moment on both sides; with an older server, or one that does not answer, macOS lists the
+  folder as before. Update the server too. Where: every view, search results (tags).
+- **Network computers in the sidebar.** A Network section, after Drives, lists the computers that share files on the local
+  network: Windows computers (WS-Discovery, with their NetBIOS name) and the ones announced by Bonjour (Macs, NAS, Linux).
+  A computer opens to its shares: the mounted ones, and all of them when it has RustFilesPlus Server; a share not mounted
+  is drawn quieter, and a click mounts and opens it. A computer whose shares are not known yet is connected to, and macOS
+  asks which share. Right-click: Connect, Copy path, Refresh. Shown, hidden or moved in Settings › Appearance › Sidebar
+  sections. Tested with a Windows computer; not tested: another Mac, a NAS, a computer with no saved password.
+- **RustFilesPlus Server has its own window** (drawn natively with egui, no web view), in Windows' light or dark theme and
+  accent colour, with Segoe UI and Google's Material Symbols. Installing: a rail of steps (Welcome, Install, Disks, On the Mac)
+  and cards. Installed, the Start menu entry opens the manager: **Overview** (the server's state, disks ready, files and
+  folders found, disks kept awake; Maintenance with Update and Uninstall), **Disks** (each disk with its state, its count,
+  how it is shared and a Keep awake switch) and **On the Mac** (the address with Copy, the two steps, and the computers with
+  access, each with a key of its own and its own Disconnect, or all at once). The numbers are asked again every 3 seconds, so a server still starting
+  fills in by itself; text is not selectable and buttons show the hand cursor. Texts in 13 languages (English, Portuguese, Spanish, French, German, Italian, Dutch, Polish, Russian, Ukrainian and Turkish, with their variants); English in the others.
+- **RustFilesPlus Server has the RustFilesPlus icon, name and version** in Explorer, the Start menu, Installed apps, the title
+  bar and the administrator prompt (`windows/rfp-server.rc`, compiled once into `windows/rfp-server.res` by
+  `windows/make-res.sh`; `build.rs` links it, so building needs no resource compiler).
+- **RustFilesPlus Server installs itself for people.** A double click (no terminal) asks Windows for administrator permission
+  and opens an installer (its own window; on a PC without graphics, Windows' own dialogs) in the language Windows is shown in (English
+  otherwise), with buttons that say what they do: Install, Continue, Finish, Copy address; installed already, Update or
+  repair and Uninstall (with a confirmation). It copies the program to `C:\Program Files\RustFilesPlus Server`, makes the
+  service, one Windows Firewall rule (that program, TCP 47800, private networks, local subnet), an entry in Settings › Apps ›
+  Installed apps (Windows' own Uninstall opens its uninstall page) and a Start menu entry; the Mac's address comes on the last
+  page, after the install, with Copy. Uninstalling removes the service, the rule, the entry, the shortcut and the
+  program's folder (once it has closed); the settings, pairings and index stay for a later install unless its switch says to
+  erase them too. The same steps as commands: `install-all`, `uninstall-all`, `status`. Tried through
+  SSH on a Windows PC (install, update, Installed apps entry, Start menu, the Mac still paired); the windows seen by the author.
+  Not tried yet: a first install on a clean PC, an uninstall.
+- **RustFilesPlus Server answers `SYNC [D: F: …]`**: those disks read their change journal at once (3 s at most) and the
+  answer comes after. The Mac sends it before each network search, for the disks it searches only (the system disk, changing
+  all the time, is not waited for): a search right after a rename through the share finds the new name (measured: right
+  every time; about 0.9 s on a 3.5-million-item disk when something changed, 0.37 s when nothing did).
+- **How RustFilesPlus Server was built, step 1** (`crates/rfp-server`): the index and the search. It runs on
+  the computer the disks are plugged into (Windows first) and answer RustFilesPlus' instant search over the local network,
+  because a network share gives files, never the raw disk, so the MFT can only be read where the disk is. This step is the
+  index and the search, sharing the Mac app's own MFT reader and search words (the same source files). The MFT reader now
+  reads raw volumes on Windows too (`\\.\D:`). Tried on the Mac with the real MFT of a 6 TB disk: about 1.9 million files and
+  about 230,000 folders (the same as the app and `mft_dump`), index in 0.35 s, a search for ".psd" in 8 ms; it also checks
+  (compiles) for Windows.
+- **RustFilesPlus Server, steps 2 and 3: Windows and the network.** Step 2, Windows: the NTFS volumes (fixed and USB), the disk shares on them
+  (`NetShareEnum`: share name → folder), and reading a volume's MFT (`\\.\D:`, read only, into sector-aligned memory as
+  rustyfiles' own Windows reader does). Step 3, the network: TLS (rustls with ring) on port 47800, local addresses only, a
+  certificate of the server's own pinned by the client at pairing (`rfp1:<token>:<certificate SHA-256>`) and a token checked in
+  constant time; requests `HELLO`, `VOLUMES`, `SEARCH` (JSON, pages). Only names, sizes and dates leave the server. Commands:
+  `volumes`, `test-volume D:`, `serve` (Windows), `serve-file`, `pairing`, `client` (tests). Tried on the Mac with the 6 TB
+  disk's MFT served over TLS: connected in 3 ms, ".psd" about 11,600 hits received in 17–21 ms, "*" all about 2 million in 0.6 s; a wrong
+  token and a wrong certificate are refused.
+- **RustFilesPlus Server on Windows, tried; step 5, the Windows service.** The `.exe` is built on the Mac with Zig and
+  cargo-zigbuild (only Windows' own DLLs, nothing to install on the PC). On a Windows PC with 4 NTFS disks: `test-volume` read
+  D: (about 1.9 million files, the same count as on the Mac), E:, F: and C: in 12–32 s each; the Mac searched all four over TLS on the
+  local network, ".psd" about 14,000 hits in 0.28 s. Step 5: `install` / `uninstall` (through `sc.exe`): service
+  `RustFilesPlusServer`, starts with Windows, Local System, restarted 10/30/60 s after a failure; what it prints goes to
+  `server.log` in the data folder (starts over past 1 MB). Tried: install, stop, start, and a killed process came back by
+  itself. (The installer makes the Windows Firewall rule.)
+- **RustFilesPlus Server keeps each disk's index** (`index\<letter>-<serial>.idx` in its data folder, written whole or not
+  at all): after Windows starts or the service restarts, each disk is searchable from its kept index at once while its MFT is
+  read again in the background, and the new index replaces it and is kept. Measured on the PC: the four disks loaded in
+  0.3–0.8 s (reading them takes 15–57 s); a search 4 s after a restart found all the ".psd" hits. A disk that cannot be
+  read again keeps its kept index searchable. `test-file` also keeps an index and loads it back (6 TB disk: 134 MB, written in
+  0.03 s, loaded in 0.04 s, the same counts and hits).
+- **RustFilesPlus Server follows each disk's change journal** (USN journal; based on rustyfiles' `rf-win/src/usn.rs`). Every
+  3 s it reads what Windows wrote in the journal and asks the file system for those records as they are now
+  (`FSCTL_GET_NTFS_FILE_RECORD`); the table takes them (`Table::refresh` in the shared `mft.rs`) and a new index is made beside
+  the one being searched, which it then replaces. With the kept index the server also keeps where it stopped in the journal:
+  at start it applies only what changed while it was off, and the whole MFT is read only when there is no kept index, the
+  journal was reset or wrapped, or more than a million files changed (at most once in 10 minutes; a volume without a journal
+  is read once). Tried on the PC, only in the server's own folder on C:: a file created was found 4 s later, renamed it was
+  found under its new name only, deleted it was gone; after a restart the four disks were up to date in under 2 s (96 changes
+  on C:) without reading any MFT. Cost measured over a minute: 3.8 s of CPU (6% of one CPU core), about 1 GB of
+  memory. Not tried: a folder renamed with files in it (covered by the table's test), a journal that wrapped.
+- **RustFilesPlus Server keeps disks awake** (the Mac app's Keep Disks Awake, for the disks of the server's computer; some USB
+  cases stop their disks after 20 minutes without reads). For each chosen volume it reads one block of 4 KB of the MFT from the
+  disk itself (`FILE_FLAG_NO_BUFFERING`, never Windows' cache), at a new place each time; nothing is written. Works with the Mac
+  off or the app closed. Off until a disk is chosen: `rfp-server keep-awake D: F: --every 60` on the PC, or from a paired Mac
+  with the request `KEEPAWAKE {json}` (`client-keep-awake` to try it); the choice is `keep-awake.json` in the data folder,
+  applied within seconds, 15 s to 10 min. Measured on the PC with Windows' disk counters: 12 reads in 60 s on the idle 6 TB disk
+  at 15 s (3 reads of 4 KB each time), no error in the log. Not tried yet: a whole hour to see the case no longer stop the disks.
+- **An NTFS disk connected again to the Mac is brought up to date from its change journal.** The reading service learned two
+  requests: `JOURNAL` (where `$Extend\$UsnJrnl` stands: its id from `$Max`, the end of `$J`) and `CHANGES` (the MFT records of
+  the files changed since a position, as they are on the disk; `LOST` when the journal cannot say). It reads the journal like
+  any file of the raw disk (`RawVolume` in `mft.rs`), `$J` split over several records through the attribute list included.
+  With the index kept on the Mac the app keeps where the journal stood (`<uuid>.idx.usn`); a disk connected again gets only
+  what Windows changed while it was away (`NtfsIndex.update`), and the whole MFT is read only without a kept position, with
+  another journal or when records were dropped since. Still only MFT records leave the service, never a file's contents; it
+  writes nothing. Checked on the PC against Windows' own journal (`rfp-server test-journal`): the same journal position on
+  D:, E: and F:, and the same files changed (C: from the journal's start: tens of thousands, identical lists; E:, whose `$J` is split: 1,
+  identical). Not tried on the Mac (no NTFS disk connected to it now); a service installed before this answers `ERR` to the
+  new requests and the app then reads the whole MFT as before: install the service again (Extras) to get the catch-up.
+- **A speed test of the instant search**, in Settings › Speed test, under the folder listing one. On each NTFS disk connected
+  now, on this Mac or on a network computer, it looks for `*.jpg` with the instant search (the middle of three runs) and with
+  the standard search, which walks the folders and is stopped after 20 seconds. Read only. Tested with two network disks; not
+  tested with an NTFS disk on the Mac.
+- **The folder tree shows the ">" only on folders it can open** (author's request, 2026-12-18). rustyfiles took every closed
+  folder for one with subfolders (no disk read per row), so empty folders had the arrow too. Each closed folder shown is
+  now looked at off the main thread (read until its first subfolder, hidden ones and packages left out as the tree does) and
+  loses the arrow when it has none; the answer is kept, and looked at again when the app or the folder watch sees that
+  folder change. Seen working by the author.
+- **The pinned sections' titles in a pill** (author's request, 2026-12-18), as the address and search boxes: a faint fill and
+  a finer edge in the section's colour (neutral without one), so the sections stand apart. The search box's hint is its own
+  label: about two thirds of the text's size, the text colour at 32%, in the middle of the box (the field's placeholder sat at
+  its top and took no transparency). Seen and approved by the author. Known, not fixed: right after start the pills can be cut
+  at the right until the sidebar is scrolled or resized (macOS gives the scroller room of its own when a mouse is connected,
+  after the first layout); three fixes were tried and taken back, each changed the drag of the sidebar's edge.
+- **The address and the search are two boxes** (author's design, 2026-12-18). The address box at the left takes the width
+  left over and always shows the breadcrumb, so a result's full path stays in view (a path typed has a field of its own in it);
+  the search box at the right is about 35 characters wide. ⚡ (instant search of the NTFS disks) and the magnifier (this folder
+  and its subfolders) sit inside the search box, at its left, and choose what it searches. Each box is a pill with a pill
+  inside, as high as it, where the text is written (the tone the box had); its buttons sit in the rest, a step towards the text
+  colour; every button is round, the Search button a pill, all at the same gap from the edge. The hint in the box is half the
+  text's size and faint. The search box keeps all it did: ×, recent searches (their list now opens under it), disks, Search,
+  Enter, Esc, ↑↓, the filter of ⌘F and of typing in a folder. New setting, Settings › Instant search › **Search box always
+  open**, on by default (the author's choice): off, the box shows only while a search is typed. Seen and approved by the author.
+- **Each tab keeps its own layout, and each folder remembers its own, as in Finder** (author's decision, 2026-12-18). Layout ›
+  Same layout and sort in every folder is now off by default (rustyfiles had it on: changing to Columns in one tab changed
+  every tab). A folder without a layout of its own opens in the tab's; the tab remembers the layout it shows (the folder's,
+  the default or one chosen in it), and a search started in it, any kind, opens in that layout, so searches in different tabs
+  keep different layouts side by side; changing the layout of results changes only that tab and is not kept as a folder's.
+  Seen working by the author.
+- **Every tab follows an edit, each in the cheapest way** (author's decisions, 2026-12-18). Every operation that can be undone
+  (rename, move, new, delete, compress, ungroup…) now tells all windows what it touched and what moved where; before, a rename
+  in the list told only its own pane. A folder tab the operation touched is listed again (the hidden ones when shown again);
+  the others are left alone. Results (a search, the instant search, a tag) are never searched again for an edit: the items
+  renamed or moved take their new name and place, the ones deleted or sent to the Trash leave, and a folder moved carries its
+  results with it (`Folder.patched`, with a test). Seen working by the author on the PC's share.
+
+### Changed
+- **RustFilesPlus Server answers a search only with what its shares show.** Until now it left that to the Mac app, which dropped the
+  rest; nothing from a disk that is not shared leaves the PC any more, whoever asks.
+- **The server's window fits small screens** (800 x 600, or a big Windows scale): never larger than the screen, its side rail shrinks to
+  icons and the cards go one under the other.
+- **The programs no longer carry the builder's folder names.** Compilers write source paths into error messages; `macos/build.sh`
+  now writes the home folder as `~`, and the server is built in a neutral folder.
+
+### Fixed
 - **Ejecting a network share no longer waits 10 seconds.** macOS asks every running program before it disconnects a disk and
   waits 10 s for one that does not answer; the first share ejected after a while took 10 to 11 s. A network share is now
   disconnected straight away (0.1 to 0.3 s measured). One kept open only by
@@ -16,12 +179,6 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 - **A network share being connected to shows it.** The first connection to a computer takes macOS up to 3.5 s, and the row
   clicked gave no sign of it. It now has a spinner until the share is connected, and more clicks on it are ignored meanwhile.
   Where: sidebar › Network.
-- **Folders of a computer with RustFilesPlus Server open at once.** Over a network share macOS asks for every item apart: a
-  folder of 2,500 items took 3 to 10 s. The server now reads the folder on its own disk when asked and sends the whole list
-  (names, sizes, dates, attributes); the number of items under each folder and the Finder tags come the same way. Opening,
-  copying and renaming go through the share as before. The Mac takes the list only when the
-  share's root was made at the same moment on both sides; with an older server, or one that does not answer, macOS lists the
-  folder as before. Update the server too. Where: every view, search results (tags).
 - **Clicking and opening folders on a network share no longer holds the window.** The Ungroup button, the tab's name, the path at
   the top, the preview, the thumbnails and the tip under the pointer asked the computer with the window waiting: 4 s at a click
   on a folder of 5,000 items, and 4 s more to open it. They now use what the list says, or ask in the background.
@@ -48,153 +205,29 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
   search box said "no NTFS disk connected" and the share's menu still showed Include in Instant Search checked. Now the box
   says that computer no longer lets this Mac search, and how to come back (the whole text on hover); the menu item is
   unchecked, and choosing it pairs again through that share.
-
-## Added
-- **A speed test of the instant search**, in Settings › Speed test, under the folder listing one. On each NTFS disk connected
-  now, on this Mac or on a network computer, it looks for `*.jpg` with the instant search (the middle of three runs) and with
-  the standard search, which walks the folders and is stopped after 20 seconds. Read only. Tested with two network disks; not
-  tested with an NTFS disk on the Mac.
-- **Network computers in the sidebar.** A Network section, after Drives, lists the computers that share files on the local
-  network: Windows computers (WS-Discovery, with their NetBIOS name) and the ones announced by Bonjour (Macs, NAS, Linux).
-  A computer opens to its shares: the mounted ones, and all of them when it has RustFilesPlus Server; a share not mounted
-  is drawn quieter, and a click mounts and opens it. A computer whose shares are not known yet is connected to, and macOS
-  asks which share. Right-click: Connect, Copy path, Refresh. Shown, hidden or moved in Settings › Appearance › Sidebar
-  sections. Tested with a Windows computer; not tested: another Mac, a NAS, a computer with no saved password.
-- **RustFilesPlus Server has its own window** (drawn natively with egui, no web view), in Windows' light or dark theme and
-  accent colour, with Segoe UI and Google's Material Symbols. Installing: a rail of steps (Welcome, Install, Disks, On the Mac)
-  and cards. Installed, the Start menu entry opens the manager: **Overview** (the server's state, disks ready, files and
-  folders found, disks kept awake; Maintenance with Update and Uninstall), **Disks** (each disk with its state, its count,
-  how it is shared and a Keep awake switch) and **On the Mac** (the address with Copy, the two steps, and Macs with access:
-  Disconnect every Mac, which then says it was done). The numbers are asked again every 3 seconds, so a server still starting
-  fills in by itself; text is not selectable and buttons show the hand cursor. Texts in English and Portuguese so far.
-- **RustFilesPlus Server has the RustFilesPlus icon, name and version** in Explorer, the Start menu, Installed apps, the title
-  bar and the administrator prompt (`windows/rfp-server.rc`, compiled once into `windows/rfp-server.res` by
-  `windows/make-res.sh`; `build.rs` links it, so building needs no resource compiler).
-- **RustFilesPlus Server installs itself for people.** A double click (no terminal) asks Windows for administrator permission
-  and opens an installer in Windows' modern dialogs, in the language Windows is shown in (the Mac app's 48, English
-  otherwise), with buttons that say what they do: Install, Continue, Finish, Copy address; installed already, Update or
-  repair and Uninstall (with a confirmation). It copies the program to `C:\Program Files\RustFilesPlus Server`, makes the
-  service, one Windows Firewall rule (that program, TCP 47800, private networks, local subnet), an entry in Settings › Apps ›
-  Installed apps (Windows' own Uninstall opens its uninstall page) and a Start menu entry; the Mac's address comes on the last
-  page, after the install, with Copy. Uninstalling removes the service, the rule, the data, the entry, the shortcut and the
-  program's folder (once it has closed). The same steps as commands: `install-all`, `uninstall-all`, `status`. Tried through
-  SSH on a Windows PC (install, update, Installed apps entry, Start menu, the Mac still paired); the windows seen by the owner.
-  Not tried yet: a first install on a clean PC, an uninstall.
-- **The folder tree shows the ">" only on folders it can open** (owner's request, 2026-12-18). rustyfiles took every closed
-  folder for one with subfolders (no disk read per row), so empty folders had the arrow too. Each closed folder shown is
-  now looked at off the main thread (read until its first subfolder, hidden ones and packages left out as the tree does) and
-  loses the arrow when it has none; the answer is kept, and looked at again when the app or the folder watch sees that
-  folder change. Seen working by the owner.
-- **The pinned sections' titles in a pill** (owner's request, 2026-12-18), as the address and search boxes: a faint fill and
-  a finer edge in the section's colour (neutral without one), so the sections stand apart. The search box's hint is its own
-  label: about two thirds of the text's size, the text colour at 32%, in the middle of the box (the field's placeholder sat at
-  its top and took no transparency). Seen and approved by the owner. Known, not fixed: right after start the pills can be cut
-  at the right until the sidebar is scrolled or resized (macOS gives the scroller room of its own when a mouse is connected,
-  after the first layout); three fixes were tried and taken back, each changed the drag of the sidebar's edge.
-- **The address and the search are two boxes** (owner's design, 2026-12-18). The address box at the left takes the width
-  left over and always shows the breadcrumb, so a result's full path stays in view (a path typed has a field of its own in it);
-  the search box at the right is about 35 characters wide. ⚡ (instant search of the NTFS disks) and the magnifier (this folder
-  and its subfolders) sit inside the search box, at its left, and choose what it searches. Each box is a pill with a pill
-  inside, as high as it, where the text is written (the tone the box had); its buttons sit in the rest, a step towards the text
-  colour; every button is round, the Search button a pill, all at the same gap from the edge. The hint in the box is half the
-  text's size and faint. The search box keeps all it did: ×, recent searches (their list now opens under it), disks, Search,
-  Enter, Esc, ↑↓, the filter of ⌘F and of typing in a folder. New setting, Settings › Instant search › **Search box always
-  open**, on by default (the owner's choice): off, the box shows only while a search is typed. Seen and approved by the owner.
-- **Each tab keeps its own layout, and each folder remembers its own, as in Finder** (owner's decision, 2026-12-18). Layout ›
-  Same layout and sort in every folder is now off by default (rustyfiles had it on: changing to Columns in one tab changed
-  every tab). A folder without a layout of its own opens in the tab's; the tab remembers the layout it shows (the folder's,
-  the default or one chosen in it), and a search started in it, any kind, opens in that layout, so searches in different tabs
-  keep different layouts side by side; changing the layout of results changes only that tab and is not kept as a folder's.
-  Seen working by the owner.
-- **Every tab follows an edit, each in the cheapest way** (owner's decisions, 2026-12-18). Every operation that can be undone
-  (rename, move, new, delete, compress, ungroup…) now tells all windows what it touched and what moved where; before, a rename
-  in the list told only its own pane. A folder tab the operation touched is listed again (the hidden ones when shown again);
-  the others are left alone. Results (a search, the instant search, a tag) are never searched again for an edit: the items
-  renamed or moved take their new name and place, the ones deleted or sent to the Trash leave, and a folder moved carries its
-  results with it (`Folder.patched`, with a test). Seen working by the owner on the PC's share.
-- **RustFilesPlus Server answers `SYNC [D: F: …]`**: those disks read their change journal at once (3 s at most) and the
-  answer comes after. The Mac sends it before each network search, for the disks it searches only (the system disk, changing
-  all the time, is not waited for): a search right after a rename through the share finds the new name (measured: right
-  every time; about 0.9 s on a 3.5-million-item disk when something changed, 0.37 s when nothing did).
-
-### Fixed
-
 - **A name being edited is never cut by a reload.** The list reloaded at every update of a network computer's counts (they
   change with every file saved on the PC, so every 20 s): an unknown setting key made the file lists reload. Those updates now
   have their own notice (`rfNetServersChanged`: the search box's hint and Settings only). And as a fallback, while a name is
   being typed (its field has the keyboard) any reload waits and runs once the edit ends, read again from the disk.
-- **An NTFS disk connected again to the Mac is brought up to date from its change journal.** The reading service learned two
-  requests: `JOURNAL` (where `$Extend\$UsnJrnl` stands: its id from `$Max`, the end of `$J`) and `CHANGES` (the MFT records of
-  the files changed since a position, as they are on the disk; `LOST` when the journal cannot say). It reads the journal like
-  any file of the raw disk (`RawVolume` in `mft.rs`), `$J` split over several records through the attribute list included.
-  With the index kept on the Mac the app keeps where the journal stood (`<uuid>.idx.usn`); a disk connected again gets only
-  what Windows changed while it was away (`NtfsIndex.update`), and the whole MFT is read only without a kept position, with
-  another journal or when records were dropped since. Still only MFT records leave the service, never a file's contents; it
-  writes nothing. Checked on the PC against Windows' own journal (`rfp-server test-journal`): the same journal position on
-  D:, E: and F:, and the same files changed (C: from the journal's start: tens of thousands, identical lists; E:, whose `$J` is split: 1,
-  identical). Not tried on the Mac (no NTFS disk connected to it now); a service installed before this answers `ERR` to the
-  new requests and the app then reads the whole MFT as before: install the service again (Extras) to get the catch-up.
-- **RustFilesPlus Server follows each disk's change journal** (USN journal; based on rustyfiles' `rf-win/src/usn.rs`). Every
-  3 s it reads what Windows wrote in the journal and asks the file system for those records as they are now
-  (`FSCTL_GET_NTFS_FILE_RECORD`); the table takes them (`Table::refresh` in the shared `mft.rs`) and a new index is made beside
-  the one being searched, which it then replaces. With the kept index the server also keeps where it stopped in the journal:
-  at start it applies only what changed while it was off, and the whole MFT is read only when there is no kept index, the
-  journal was reset or wrapped, or more than a million files changed (at most once in 10 minutes; a volume without a journal
-  is read once). Tried on the PC, only in the server's own folder on C:: a file created was found 4 s later, renamed it was
-  found under its new name only, deleted it was gone; after a restart the four disks were up to date in under 2 s (96 changes
-  on C:) without reading any MFT. Cost measured over a minute: 3.8 s of CPU (6% of one CPU core), about 1 GB of
-  memory. Not tried: a folder renamed with files in it (covered by the table's test), a journal that wrapped.
-- **RustFilesPlus Server keeps each disk's index** (`index\<letter>-<serial>.idx` in its data folder, written whole or not
-  at all): after Windows starts or the service restarts, each disk is searchable from its kept index at once while its MFT is
-  read again in the background, and the new index replaces it and is kept. Measured on the PC: the four disks loaded in
-  0.3–0.8 s (reading them takes 15–57 s); a search 4 s after a restart found all the ".psd" hits. A disk that cannot be
-  read again keeps its kept index searchable. `test-file` also keeps an index and loads it back (6 TB disk: 134 MB, written in
-  0.03 s, loaded in 0.04 s, the same counts and hits).
-- **Instant search on the disks of network computers** (step 6 of the network search). A Windows PC running RustFilesPlus
-  Server is added with a right click on one of its shares mounted on the Mac (sidebar, a folder in it or the list's
-  background): **Include “share” in Instant Search**. Nothing to type: the Mac pairs by proving it opens that share (the
-  server picks a file of the share and asks for the SHA-256 of a piece of it, mixed with a random number and the certificate
-  the Mac sees; the Mac reads the piece through the share, the server on its disk; nothing is written, the piece never
-  travels). The server's token and certificate fingerprint are kept in the Keychain. Hits come with this Mac's own, sorted
-  together, each as the path of the file under the mounted share (`D:\Projects\logo.psd` → `/Volumes/Data/Projects/
-  logo.psd`), so opening, Quick Look and dragging work; what is outside every share is left out. The disk button of the
-  search box shows **This Mac** and **Network** apart, only what is connected, a box per share; Settings › Instant search ›
-  Network computers lists each computer (Ask again, Remove) and a switch per share. A computer that does not answer is
-  given up after 3 s; one still reading its disks is asked again every 15 s while pairing. Uninstalling the server deletes
-  its data folder: every paired Mac loses access. Tried with the PC: pairing through Data, Archive and Work in
-  0.4–0.5 s, refused for a share that does not exist and for a share whose files were read from another share; ".psd" on the
-  PC through the app's core in 0.29 s (about 13,000 hits); the search and the menu seen working by the owner. Not tried yet: two
-  network computers, a share mounted by the computer's name, a server reinstalled under a paired Mac.
-- **RustFilesPlus Server, step 1** (`crates/rfp-server`, not in the app yet): the start of the network search. It will run on
-  the computer the disks are plugged into (Windows first) and answer RustFilesPlus' instant search over the local network,
-  because a network share gives files, never the raw disk, so the MFT can only be read where the disk is. This step is the
-  index and the search, sharing the Mac app's own MFT reader and search words (the same source files). The MFT reader now
-  reads raw volumes on Windows too (`\\.\D:`). Tried on the Mac with the real MFT of a 6 TB disk: about 1.9 million files and
-  about 230,000 folders (the same as the app and `mft_dump`), index in 0.35 s, a search for ".psd" in 8 ms; it also checks
-  (compiles) for Windows. Not tried: on Windows itself.
-- **RustFilesPlus Server, steps 2 and 3.** Step 2, Windows: the NTFS volumes (fixed and USB), the disk shares on them
-  (`NetShareEnum`: share name → folder), and reading a volume's MFT (`\\.\D:`, read only, into sector-aligned memory as
-  rustyfiles' own Windows reader does). Step 3, the network: TLS (rustls with ring) on port 47800, local addresses only, a
-  certificate of the server's own pinned by the client at pairing (`rfp1:<token>:<certificate SHA-256>`) and a token checked in
-  constant time; requests `HELLO`, `VOLUMES`, `SEARCH` (JSON, pages). Only names, sizes and dates leave the server. Commands:
-  `volumes`, `test-volume D:`, `serve` (Windows), `serve-file`, `pairing`, `client` (tests). Tried on the Mac with the 6 TB
-  disk's MFT served over TLS: connected in 3 ms, ".psd" about 11,600 hits received in 17–21 ms, "*" all about 2 million in 0.6 s; a wrong
-  token and a wrong certificate are refused. Not tried: anything on Windows (built there: ring needs the Visual Studio C++
-  Build Tools, the Mac has no Windows C compiler).
-- **RustFilesPlus Server on Windows, tried; step 5, the Windows service.** The `.exe` is built on the Mac with Zig and
-  cargo-zigbuild (only Windows' own DLLs, nothing to install on the PC). On a Windows PC with 4 NTFS disks: `test-volume` read
-  D: (about 1.9 million files, the same count as on the Mac), E:, F: and C: in 12–32 s each; the Mac searched all four over TLS on the
-  local network, ".psd" about 14,000 hits in 0.28 s. Step 5: `install` / `uninstall` (through `sc.exe`): service
-  `RustFilesPlusServer`, starts with Windows, Local System, restarted 10/30/60 s after a failure; what it prints goes to
-  `server.log` in the data folder (starts over past 1 MB). Tried: install, stop, start, and a killed process came back by
-  itself. The Windows Firewall rule (port 47800, private networks, local subnet, this program only) is still made by hand.
-- **RustFilesPlus Server keeps disks awake** (the Mac app's Keep Disks Awake, for the disks of the server's computer; some USB
-  cases stop their disks after 20 minutes without reads). For each chosen volume it reads one block of 4 KB of the MFT from the
-  disk itself (`FILE_FLAG_NO_BUFFERING`, never Windows' cache), at a new place each time; nothing is written. Works with the Mac
-  off or the app closed. Off until a disk is chosen: `rfp-server keep-awake D: F: --every 60` on the PC, or from a paired Mac
-  with the request `KEEPAWAKE {json}` (`client-keep-awake` to try it); the choice is `keep-awake.json` in the data folder,
-  applied within seconds, 15 s to 10 min. Measured on the PC with Windows' disk counters: 12 reads in 60 s on the idle 6 TB disk
-  at 15 s (3 reads of 4 KB each time), no error in the log. Not tried yet: a whole hour to see the case no longer stop the disks.
+
+- **Column view: the last column no longer runs over the preview pane** when the open folder's column was made wider than 250 points
+  (since 1.1.0).
+
+### Not tried
+- RustFilesPlus Server: a first install on a clean PC, the uninstall from its window, two PCs at once, Windows on ARM, its window
+  on a real 800 x 600 screen and in the languages other than English and Portuguese.
+- The PC going away in the middle of a folder's listing; Finder tags in searches with thousands of results; NFS and WebDAV
+  shares; another Mac or a NAS in the Network section.
+- The catch-up from the change journal with an NTFS disk connected to the Mac (checked on Windows against Windows' own journal).
+- Keep awake for an hour or more on a case that puts its disks to sleep.
+
+### Known
+- Names written on an NTFS disk with separate accents (by a Mac, years ago) cannot be opened by macOS through a Windows share,
+  in any program; the folder shows "0 items". Nothing is lost: renaming it in Windows solves it.
+- RustFilesPlus Server keeps the index in memory: about 1 GB for 10 million files and folders.
+- The server's program is not signed: Windows SmartScreen asks before its first start (More info › Run anyway). Microsoft Defender found no threat in this version's program (checked on
+  2026-12-20); while testing, a build made with another compiler option was reported as `Bearfoos.A!ml`, a guess of its automatic
+  classifier, and was not published.
 
 ## 1.1.0 (2026-12-15)
 

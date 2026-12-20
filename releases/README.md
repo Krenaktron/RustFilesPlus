@@ -3,7 +3,7 @@
 The DMGs are published on the [GitHub Releases page](https://github.com/Krenaktron/RustFilesPlus/releases) (one release per version, the DMG
 attached), so the repository's history stays light. Each version keeps its own folder here, with:
 
-- `SHA256.txt`: the checksum of that version's DMG (`shasum -a 256 RustFilesPlus-<version>.dmg` must
+- `SHA256.txt`: the checksums of that version's DMG and, since 1.2.0, of RustFilesPlus Server's `.exe` (`shasum -a 256 RustFilesPlus-<version>.dmg` must
   print the same);
 - `VIRUSTOTAL.md`: the link to the VirusTotal report of that DMG, when it has been scanned.
 
@@ -14,6 +14,7 @@ source (see the [README](../README.md#build-it-yourself)).
 
 | Version | Date | Based on | DMG | VirusTotal |
 | --- | --- | --- | --- | --- |
+| 1.2.0 | 2026-12-20 | rustyfiles 1.2.1 (`0b490c3`) | [RustFilesPlus-1.2.0.dmg and RustFilesPlus Server](https://github.com/Krenaktron/RustFilesPlus/releases/tag/v1.2.0) ([SHA-256](1.2.0/SHA256.txt)) | pending |
 | 1.1.0 | 2026-12-15 | rustyfiles 1.2.1 (`0b490c3`) | [RustFilesPlus-1.1.0.dmg](https://github.com/Krenaktron/RustFilesPlus/releases/tag/v1.1.0) ([SHA-256](1.1.0/SHA256.txt)) | pending |
 | 1.0.2 | 2026-12-13 | rustyfiles 1.2.1 (`0b490c3`) | [RustFilesPlus-1.0.2.dmg](https://github.com/Krenaktron/RustFilesPlus/releases/tag/v1.0.2) ([SHA-256](1.0.2/SHA256.txt)) | pending |
 | 1.0.1 | 2026-12-13 | rustyfiles 1.2.1 (`0b490c3`) | [RustFilesPlus-1.0.1.dmg](https://github.com/Krenaktron/RustFilesPlus/releases/tag/v1.0.1) ([SHA-256](1.0.1/SHA256.txt)) | pending |

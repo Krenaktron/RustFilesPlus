@@ -505,7 +505,8 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
             millerHandles[2].frame = NSRect(x: x - 3, y: barH, width: 11, height: h)
             millerHandles[2].isHidden = false
             millerNext.isHidden = !next
-            millerNext.frame = NSRect(x: x, y: barH, width: max(w, b.width - x), height: h)
+            // Krenaktron fork: never wider than what is left, or it runs under the preview pane
+            millerNext.frame = NSRect(x: x, y: barH, width: max(0, b.width - x), height: h)
         }
         tileScroll.frame = NSRect(x: 0, y: barH, width: b.width, height: b.height - statusH - barH)
         if listByColumns {

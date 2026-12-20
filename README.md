@@ -12,7 +12,7 @@
 ![license](https://img.shields.io/badge/license-MIT-2b2b2b)
 ![platform](https://img.shields.io/badge/platform-macOS%2026%2B-2b2b2b)
 ![arch](https://img.shields.io/badge/Apple%20silicon-arm64-2b2b2b)
-![version](https://img.shields.io/badge/version-1.1.0-2b2b2b)
+![version](https://img.shields.io/badge/version-1.2.0-2b2b2b)
 ![based on](https://img.shields.io/badge/based%20on-rustyfiles%201.2.1-2b2b2b)
 ![ntfs](https://img.shields.io/badge/NTFS-read--only-2b2b2b)
 [![support](https://img.shields.io/badge/support-Patreon-2b2b2b)](https://www.patreon.com/krenaktron)
@@ -26,7 +26,8 @@ RustFilesPlus is a **fork of [rustyfiles](https://github.com/gelenmedya/rustyfil
 fast Rust + Swift/AppKit file manager and adds what a designer who lives on big external drives
 missed every single day.
 
-> **Download:** [RustFilesPlus 1.1.0 for macOS](https://github.com/Krenaktron/RustFilesPlus/releases/latest) ·
+> **Download:** [RustFilesPlus 1.2.0 for macOS](https://github.com/Krenaktron/RustFilesPlus/releases/latest) ·
+> **For a Windows PC on your network:** RustFilesPlus Server, on the same page ([how](#search-the-disks-of-a-windows-pc-too)) ·
 > **Português:** [docs/LEIA-ME.pt-BR.md](docs/LEIA-ME.pt-BR.md) ·
 > **Read first:** [DISCLAIMER.md](DISCLAIMER.md) (provided as is, without warranty)
 
@@ -132,6 +133,8 @@ Every feature with the reason behind it: **[docs/FEATURES.md](docs/FEATURES.md)*
 - **Instant search of NTFS disks** (the lightning button next to the search box): every NTFS disk
   connected, read from its MFT. Searchable a moment after it is plugged in, updated in the
   background, with your choice of disks, exclusions and hidden files. No result limit.
+- **Instant search of a Windows PC's disks**, over your local network, in the same list (below). Its folders open at once.
+- **Network computers in the sidebar**; the address and the search in two boxes; a layout per tab, remembered per folder.
 - **Search on Enter or with a Search button** by default. Search as you type is an option, with a
   wait you choose (4 s by default): searching at every pause makes macOS build thumbnails of whole
   disks.
@@ -146,7 +149,7 @@ Every feature with the reason behind it: **[docs/FEATURES.md](docs/FEATURES.md)*
 ![Command bar](docs/rustfilesplus/screenshots/command-bar.jpg)
 
 - **Ungroup folder**: what a folder holds comes out into the folder shown, subfolders whole, nothing
-  replaced; the empty folder goes to the Trash; ⌘Z puts everything back.
+  replaced; the folder itself stays, empty; ⌘Z puts everything back.
 - **Scripts from a folder** you own (`/Users/Shared/rustyfiles/Scripts`), as a menu that follows its
   subfolders. Samples: project structures for design, photography and motion design (After Effects),
   image copies, lists. Samples only create, never move or overwrite.
@@ -155,6 +158,25 @@ Every feature with the reason behind it: **[docs/FEATURES.md](docs/FEATURES.md)*
   view; **name truncation that keeps the extension**; **letter counters** in bulk rename (`{a}`,
   `{A}`); **Windows-style selection** as an option; **⌘ + wheel** one step per notch; column view
   handles; **settings backup** with bookmarks, Dock icon and scripts; **uninstall** from the Extras menu.
+
+### Search the disks of a Windows PC too
+
+```
+  NTFS disks ─read-only─► RustFilesPlus Server ─names, sizes, dates (TLS, local network)─► RustFilesPlus
+  in the PC                a Windows service                                                on the Mac
+```
+
+A network share gives files, never the raw disk, so the map has to be read where the disk is. **RustFilesPlus Server**
+(Windows 10/11, 64-bit) does that and answers your Mac:
+
+1. On the PC, open `RustFilesPlus-Server-1.2.0-windows-x64.exe` and choose **Install**.
+2. On the Mac, connect to one of the PC's shared disks.
+3. In RustFilesPlus, right-click it › **Include in Instant Search**. Nothing to type.
+
+It never writes to your disks, never sends a file's contents and never connects to the internet. Measured with four disks and
+about 10 million files and folders: `.psd` in all of them, about 14,000 results received by the Mac in 0.28 s
+and on screen in about 1.3 s; a folder of 2,500 items on
+the PC went from 10.4 s to 37 ms to list. More: [docs/FEATURES.md](docs/FEATURES.md#instant-search-of-the-disks-of-a-windows-pc).
 
 ### Auto scroll: thumbnails, the way Apple intends
 
@@ -179,7 +201,7 @@ RustFilesPlus adapted it to the Mac. Checked in the code of **rustyfiles 1.2.1, 
 | **Who** | Özer Güzel (gelenmedya), MIT | Krenaktron, MIT, on top of his work |
 | **For** | Windows only. On the Mac, rustyfiles 1.2.1 walks the folders | macOS, NTFS disks (internal or external) |
 | **Parsing the MFT** | `mft.rs`, 846 lines: boot sector, record fixups, attributes, data runs; tested on records made by hand | The same parsing, **kept as it is** (`rf-mac/src/mft.rs`). Only the reading around it differs |
-| **Using the MFT** | Builds the search name index and the disk usage tree from it (`nameindex.rs`, `diskusage.rs`); catches up with the USN journal (`usn.rs`) | New `ntfsindex.rs`: one in-memory index per disk, searched across all NTFS disks at once, saved on the Mac and reopened in 0.1 s. No USN journal yet: the table is read again in the background |
+| **Using the MFT** | Builds the search name index and the disk usage tree from it (`nameindex.rs`, `diskusage.rs`); catches up with the USN journal (`usn.rs`) | New `ntfsindex.rs`: one in-memory index per disk, searched across all NTFS disks at once, saved on the Mac and reopened in 0.1 s. Since 1.2.0 it catches up from the USN journal, as his Windows code does |
 | **Opening the raw disk** | Needs administrator rights. Its own comment says an optional "fast index helper" does it, but that helper **is not in the public code** at this commit, and nothing outside the tests calls the MFT reading. Whether the released Windows app searches through the MFT today was not checked | New **read-only service** (`rf-mft-helper`, LaunchDaemon, about 100 lines): accepts only `/dev/rdiskNsM`, checks the NTFS signature, sends only the MFT's bytes over a socket only your account can use. The app parses them with no privilege |
 | **Interface** | GPUI app for Windows | Swift / AppKit: the lightning button, the instant search field, disk menu, System Access window |
 
@@ -198,6 +220,8 @@ a full index in 16 s and searches in milliseconds. Credit to Özer Güzel for th
   the rest of the 16 s is the USB drive.
 - **MFT reader** ported from rustyfiles' Windows reader (`rf-win/src/mft.rs`, by Özer Güzel), pure
   Rust; the parsing is unchanged, the reading is new.
+- **RustFilesPlus Server** (`crates/rfp-server`): Rust, rustls for the encrypted connection, egui for its window (native, no web view),
+  Google's Material Symbols for its icons. It shares the Mac app's MFT reader, the same source file.
 - **LaunchDaemon** helper for raw-disk reading; **Security.framework** to check signatures.
 - **Quick Look** (`QLThumbnailGenerator`) for thumbnails.
 
@@ -219,7 +243,8 @@ build is a new app to macOS, which asks for its permissions again.
 ## Next: Linux and Windows
 
 The engine is Rust, so the map can travel. The plan, step by step, with what is already there and
-what is not: **[docs/LINUX-WINDOWS.md](docs/LINUX-WINDOWS.md)**. Planned, not started.
+what is not: **[docs/LINUX-WINDOWS.md](docs/LINUX-WINDOWS.md)**. The Windows service exists since 1.2.0 (RustFilesPlus Server); a
+search window on Windows, and Linux, are planned, not started.
 
 ## Support the work
 

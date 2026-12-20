@@ -1,0 +1,2 @@
+0d8fddb7b0929d6c1ca45b8e33cca6913f5144c27eb650f47f5f1e47f025def3  RustFilesPlus-1.2.0.dmg
+4d9614007179c6d1227b62021966ee2127cb7dd4e9631026a810ddcb78d71e7e  RustFilesPlus-Server-1.2.0-windows-x64.exe
