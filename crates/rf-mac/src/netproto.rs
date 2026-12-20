@@ -94,6 +94,29 @@ pub struct SearchAsk {
     /// 0: every hit.
     #[serde(default)]
     pub limit: usize,
+    /// Only what is in these folders (the shares connected on the Mac); empty: every disk. Without it a search sent every
+    /// hit of the computer over the network, and the Mac threw most of them away (2026-12-19: 447,000 sent for 8,000). A
+    /// server from before this does not know it and still sends everything.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub within: Vec<Place>,
+}
+
+/// A folder of a disk: "D:" and "/Projects" ("": the whole disk).
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct Place {
+    pub v: String,
+    pub d: String,
+}
+
+impl Place {
+    /// Whether the folder `dir` of `letter` is this one or inside it (Windows names are compared without case).
+    pub fn holds(&self, letter: &str, dir: &str) -> bool {
+        let (d, inside) = (dir.as_bytes(), self.d.as_bytes());
+        self.v.eq_ignore_ascii_case(letter)
+            && d.len() >= inside.len()
+            && d[..inside.len()].eq_ignore_ascii_case(inside)
+            && (inside.is_empty() || d.len() == inside.len() || d[inside.len()] == b'/')
+    }
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]

@@ -364,9 +364,14 @@ pub fn listing(state: &State) -> Listing {
 fn search(state: &State, a: &SearchAsk, out: &mut impl Write) -> std::io::Result<()> {
     let volumes = state.volumes.read().unwrap_or_else(|e| e.into_inner());
     let mut hits = Vec::new();
-    for v in volumes.iter().filter(|v| v.present) {
+    // only the disks asked for are searched, and only what is in the folders asked for is sent
+    let asked = |letter: &str| a.within.is_empty() || a.within.iter().any(|p| p.v.eq_ignore_ascii_case(letter));
+    for v in volumes.iter().filter(|v| v.present && asked(&v.letter)) {
         if let Some(ix) = &v.index {
             for h in ix.search(&a.q, a.hidden) {
+                if !a.within.is_empty() && !a.within.iter().any(|p| p.holds(&v.letter, &h.dir)) {
+                    continue;
+                }
                 hits.push((v.letter.as_str(), h));
             }
         }

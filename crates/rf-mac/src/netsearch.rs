@@ -10,7 +10,7 @@ use std::sync::{Arc, Mutex};
 
 use rf_core::entry::{Entry, EntryKind, attrs};
 
-use crate::netproto::{self, Client, KeepAwake, Listing, SearchAsk, WireHit};
+use crate::netproto::{self, Client, KeepAwake, Listing, Place, SearchAsk, WireHit};
 use crate::ntfsindex::{Exclusions, NtfsError};
 
 /// A disk of a server, as the settings list it.
@@ -75,6 +75,28 @@ fn local_dir(listing: &Listing, mounts: &HashMap<String, String>, off: &[String]
     Some(format!("{}{}", base.trim_end_matches('/'), &dir[share.inside.len()..]))
 }
 
+/// What a search asks the server for: the folder of each share searched, or the part of it that is inside `under` (a folder
+/// of this Mac).
+fn places(listing: &Listing, mounts: &HashMap<String, String>, off: &[String], under: Option<&str>) -> Vec<Place> {
+    let inside = |a: &str, b: &str| a == b || (a.starts_with(b) && a.as_bytes().get(b.len()) == Some(&b'/'));
+    listing
+        .shares
+        .iter()
+        .filter(|s| !off.iter().any(|o| o.eq_ignore_ascii_case(&s.name)))
+        .filter_map(|s| {
+            let base = mounts.get(&s.name).cloned().unwrap_or_else(|| format!("/Volumes/{}", s.name));
+            let base = base.trim_end_matches('/');
+            let d = match under.map(|u| u.trim_end_matches('/')) {
+                Some(u) if inside(base, u) || u.is_empty() => s.inside.clone(),
+                Some(u) if inside(u, base) => format!("{}{}", s.inside, &u[base.len()..]),
+                Some(_) => return None,
+                None => s.inside.clone(),
+            };
+            Some(Place { v: s.letter.clone(), d })
+        })
+        .collect()
+}
+
 impl NetServer {
     /// Runs `f` on a connection, connecting first when there is none; a connection that broke (the PC restarted, the Mac
     /// slept) is made again once.
@@ -113,17 +135,20 @@ impl NetServer {
     /// The hits of `q` on this server, each with its folder on this Mac. Hits outside every share are left out (the Mac
     /// could not open them), and so is what `x` excludes.
     pub(crate) fn hits(&self, q: &str, under: Option<&str>, show_hidden: bool, x: &Exclusions) -> Vec<(PathBuf, Entry)> {
-        let ask = SearchAsk { q: q.to_string(), hidden: show_hidden, offset: 0, limit: 0 };
+        let within = {
+            let listing = self.listing.lock().unwrap_or_else(|e| e.into_inner());
+            let mounts = self.mounts.lock().unwrap_or_else(|e| e.into_inner());
+            let off = self.off.lock().unwrap_or_else(|e| e.into_inner());
+            places(&listing, &mounts, &off, under)
+        };
+        // nothing of this computer is searched (an empty list would ask for everything)
+        if within.is_empty() {
+            return Vec::new();
+        }
+        let ask = SearchAsk { q: q.to_string(), hidden: show_hidden, offset: 0, limit: 0, within };
         // the server reads the journals of the disks searched first: a file renamed or deleted a moment ago shows as it is now
         let letters: Vec<String> = {
-            let listing = self.listing.lock().unwrap_or_else(|e| e.into_inner());
-            let off = self.off.lock().unwrap_or_else(|e| e.into_inner());
-            let mut l: Vec<String> = listing
-                .shares
-                .iter()
-                .filter(|s| !off.iter().any(|o| o.eq_ignore_ascii_case(&s.name)))
-                .map(|s| s.letter.to_ascii_uppercase())
-                .collect();
+            let mut l: Vec<String> = ask.within.iter().map(|p| p.v.to_ascii_uppercase()).collect();
             l.sort();
             l.dedup();
             l
@@ -280,6 +305,24 @@ mod tests {
         assert_eq!(local_dir(&l, &m, &off, "D:", "/Fotos/2024").as_deref(), Some("/Volumes/Data/Fotos/2024"));
         let off = vec!["Data".to_string()];
         assert_eq!(local_dir(&l, &m, &off, "D:", "/Projetos"), None);
+    }
+
+    #[test]
+    fn a_search_asks_only_for_the_shares_searched() {
+        let l = listing();
+        let m = HashMap::from([("Data".to_string(), "/Volumes/Data".to_string()), ("Shared".to_string(), "/Volumes/Shared-1".to_string())]);
+        let p = |v: &str, d: &str| Place { v: v.into(), d: d.into() };
+        let off = vec!["fotos".to_string()];
+        assert_eq!(places(&l, &m, &off, None), [p("D:", ""), p("C:", "/Shared")]);
+        assert_eq!(places(&l, &m, &off, Some("/Volumes")), [p("D:", ""), p("C:", "/Shared")]);
+        assert_eq!(places(&l, &m, &off, Some("/Volumes/Shared-1/a/")), [p("C:", "/Shared/a")]);
+        assert_eq!(places(&l, &m, &off, Some("/Volumes/Data")), [p("D:", "")]);
+        assert!(places(&l, &m, &off, Some("/Users/me")).is_empty());
+        assert!(places(&l, &m, &["Data".into(), "Shared".into(), "Fotos".into()], None).is_empty());
+        // the server's side of it
+        assert!(p("D:", "").holds("d:", "/x"));
+        assert!(p("C:", "/Shared").holds("C:", "/shared/a") && p("C:", "/Shared").holds("C:", "/Shared"));
+        assert!(!p("C:", "/Shared").holds("C:", "/Shared2") && !p("C:", "/Shared").holds("D:", "/Shared") && !p("C:", "/Shared").holds("C:", ""));
     }
 
     /// A real server (RFP_SERVER=192.168.1.20 RFP_PAIRING=rfp1:… cargo test --release -- --ignored netsearch): its disks, and a
