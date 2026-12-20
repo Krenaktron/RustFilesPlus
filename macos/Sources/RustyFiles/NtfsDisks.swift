@@ -61,7 +61,9 @@ final class NtfsDisks {
         guard !started else { return }
         started = true
         let nc = NSWorkspace.shared.notificationCenter
-        nc.addObserver(forName: NSWorkspace.didMountNotification, object: nil, queue: .main) { _ in
+        nc.addObserver(forName: NSWorkspace.didMountNotification, object: nil, queue: .main) { note in
+            // a network share is no disk to read here (NetServers follows those): five of them in a row made five searches again
+            if let url = note.userInfo?[NSWorkspace.volumeURLUserInfoKey] as? URL, Mounts.all().contains(where: { $0.path == url.path && $0.isNetwork }) { return }
             MainActor.assumeIsolated { NtfsDisks.shared.scan() }
         }
         nc.addObserver(forName: NSWorkspace.didUnmountNotification, object: nil, queue: .main) { note in
@@ -209,14 +211,9 @@ final class NtfsDisks {
     /// The mounted NTFS volumes and their raw devices ("/dev/rdisk4s2"). Apple's NTFS reports
     /// "ntfs"; other drivers name it their way ("ufsd_NTFS", "tuxera_ntfs").
     nonisolated static func ntfsVolumes() -> [(URL, String)] {
-        let urls = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: nil, options: [.skipHiddenVolumes]) ?? []
-        return urls.compactMap { url in
-            var s = statfs()
-            guard statfs(url.path, &s) == 0 else { return nil }
-            let type = withUnsafeBytes(of: &s.f_fstypename) { String(cString: $0.bindMemory(to: CChar.self).baseAddress!) }
-            let from = withUnsafeBytes(of: &s.f_mntfromname) { String(cString: $0.bindMemory(to: CChar.self).baseAddress!) }
-            guard type.lowercased().contains("ntfs"), from.hasPrefix("/dev/disk") else { return nil }
-            return (url, "/dev/r" + from.dropFirst("/dev/".count))
+        Mounts.all().compactMap { m in
+            guard m.browsable, m.type.lowercased().contains("ntfs"), m.from.hasPrefix("/dev/disk") else { return nil }
+            return (m.url, "/dev/r" + m.from.dropFirst("/dev/".count))
         }
     }
 

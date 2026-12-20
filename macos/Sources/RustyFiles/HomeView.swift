@@ -31,7 +31,7 @@ final class HomeView: FlippedView {
         }
         let center = NSWorkspace.shared.notificationCenter
         for name in [NSWorkspace.didMountNotification, NSWorkspace.didUnmountNotification, NSWorkspace.didRenameVolumeNotification] {
-            center.addObserver(self, selector: #selector(volumesChanged), name: name, object: nil)
+            center.addObserver(self, selector: #selector(mountsChanged), name: name, object: nil)
         }
         NotificationCenter.default.addObserver(self, selector: #selector(volumesChanged), name: .rfPinsChanged, object: nil)
         NotificationCenter.default.addObserver(forName: .rfSettingsChanged, object: nil, queue: .main) { [weak self] note in
@@ -45,14 +45,47 @@ final class HomeView: FlippedView {
 
     @objc private func volumesChanged() { reload() }
 
+    /// Krenaktron fork: a computer connects several shares in a row: Home is made again once, after the last.
+    @objc private func mountsChanged() {
+        mountsReload?.cancel()
+        let work = DispatchWorkItem { [weak self] in MainActor.assumeIsolated { self?.reload() } }
+        mountsReload = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: work)
+    }
+    private var mountsReload: DispatchWorkItem?
+
     /// Lists everything again (F5 on Home, as on Windows).
-    func reload() {
+    func reload() { reload(askDrives: true) }
+
+    /// Krenaktron fork: the drives are drawn from the last look and looked at again off the main thread (macOS works out the
+    /// space it could free on each disk of this Mac); Home is made again only when something in them changed.
+    private static var knownVolumes: [Volume]?
+    private var askingVolumes = false
+    /// What this Home's tiles show (another tab's Home may have looked since).
+    private var drawnVolumes: [String] = []
+    private func askVolumes() {
+        guard !askingVolumes else { return }
+        askingVolumes = true
+        Task.detached(priority: .userInitiated) {
+            let now = Self.volumes()
+            await MainActor.run { [weak self] in
+                Self.knownVolumes = now
+                guard let self else { return }
+                self.askingVolumes = false
+                if self.drawnVolumes != now.map(\.shown) { self.reload(askDrives: false) }
+            }
+        }
+    }
+
+    private func reload(askDrives: Bool) {
+        if askDrives, AppSettings.showsHome(.drives) { askVolumes() }
         content.subviews.forEach { $0.removeFromSuperview() }
         headers = []
         quick = !AppSettings.showsHome(.quick) ? [] : Self.quickAccess().map { place in
             HomeTile(kind: .folder(icon: place.icon), title: place.title, url: place.url) { [weak self] in self?.onOpenFolder?(place.url) }
         }
-        drives = !AppSettings.showsHome(.drives) ? [] : Self.volumes().map { v in
+        drawnVolumes = (Self.knownVolumes ?? []).map(\.shown)
+        drives = !AppSettings.showsHome(.drives) ? [] : (Self.knownVolumes ?? []).map { v in
             HomeTile(kind: .drive(icon: v.icon, used: v.used, detail: v.detail), title: v.title, url: v.url) { [weak self] in self?.onOpenFolder?(v.url) }
         }
         tagTiles = !AppSettings.showsHome(.tags) ? [] : TagStore.all.map { t in
@@ -96,12 +129,17 @@ final class HomeView: FlippedView {
             if let u = fm.urls(for: dir, in: .userDomainMask).first { known[u.standardizedFileURL.path] = icon }
         }
         // Krenaktron fork: Quick access shows the pinned folders (files are pinned only in the sidebar)
-        return Pins.load().filter { (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? true }.map { u in
-            Place(title: fm.displayName(atPath: u.path), icon: known[u.standardizedFileURL.path] ?? "folder", url: u)
+        return Pins.load().filter { u in
+            if Mounts.network(holding: u.path) != nil { return NetworkPins.kind(u.path).map { $0.isDirectory || !$0.exists } ?? true }
+            return (try? u.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? true
+        }.map { u in
+            Place(title: Mounts.title(u.path), icon: known[Mounts.path(u)] ?? "folder", url: u)
         }
     }
 
-    struct Volume {
+    struct Volume: Sendable {
+        /// What its tile shows, to tell whether it must be drawn again.
+        var shown: String { "\(url.path)|\(title)|\(icon)|\(detail)" }
         let title: String
         let icon: String
         let url: URL
@@ -117,16 +155,21 @@ final class HomeView: FlippedView {
         return Int64(v.volumeAvailableCapacity ?? 0)
     }
 
-    static func volumes() -> [Volume] {
+    nonisolated static func volumes() -> [Volume] {
         let keys: [URLResourceKey] = [
             .volumeLocalizedNameKey, .volumeIsLocalKey, .volumeIsRemovableKey, .volumeIsEjectableKey, .volumeIsInternalKey,
             .volumeTotalCapacityKey, .volumeAvailableCapacityForImportantUsageKey, .volumeAvailableCapacityKey,
         ]
         // no .skipHiddenVolumes: macOS hides browsable volumes from that list, e.g. virtiofs
         // shared folders (issue 1023) - filter on volumeIsBrowsable ourselves instead
-        let urls = (FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: keys, options: []) ?? [])
-            .filter { (try? $0.resourceValues(forKeys: [.volumeIsBrowsableKey]))?.volumeIsBrowsable ?? false }
-        return urls.map { url in
+        // Krenaktron fork: the kernel's list (Mounts): a share's computer is not asked while the window waits
+        return Mounts.all().filter(\.browsable).map { m in
+            let url = m.url
+            if m.isNetwork {
+                return Volume(title: url.lastPathComponent, icon: "network", url: url,
+                              used: m.total > 0 ? 1 - Double(min(m.free, m.total)) / Double(m.total) : nil,
+                              detail: m.total > 0 ? String(localized: "\(formatSize(bytes: m.free)) free / \(formatSize(bytes: m.total))") : "")
+            }
             let v = try? url.resourceValues(forKeys: Set(keys))
             let icon: String
             if v?.volumeIsLocal == false {

@@ -200,7 +200,7 @@ enum PinBoard {
     }
 
     /// The pinned files and folders, in order (Home's quick access, "is it pinned?").
-    static var urls: [URL] { load().compactMap { $0.kind == .pin ? $0.path.map { URL(fileURLWithPath: $0) } : nil } }
+    static var urls: [URL] { load().compactMap { $0.kind == .pin ? $0.path.map(NetworkPins.url) : nil } }
 
     /// A file or folder chosen in a panel, pinned.
     static func choose(toSection section: String? = nil) {

@@ -2908,6 +2908,10 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
     /// such as /Volumes/Macintosh HD), else nil; asked once per path.
     private static var volumeUsedCache: [String: UInt64?] = [:]
     static func volumeUsed(_ path: String) -> UInt64? {
+        // Krenaktron fork: on a share only its top is a drive, and its figures are known without asking the computer (Mounts)
+        if path.hasPrefix("/Volumes/"), let m = Mounts.network(holding: path) {
+            return m.path == path && m.total >= m.free ? m.total - m.free : nil
+        }
         if let c = volumeUsedCache[path] { return c }
         let u = URL(fileURLWithPath: path).resolvingSymlinksInPath()
         var used: UInt64?
@@ -2967,7 +2971,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
     var onNetwork: Bool {
         guard let url, url.isFileURL else { return false }
         if let c = networkCache, c.0 == url { return c.1 }
-        let net = (try? url.resourceValues(forKeys: [.volumeIsLocalKey]).volumeIsLocal) == false
+        let net = Mounts.network(holding: url.path) != nil || (try? url.resourceValues(forKeys: [.volumeIsLocalKey]).volumeIsLocal) == false
         networkCache = (url, net)
         return net
     }
@@ -2978,6 +2982,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
     var showsVolumeRoot: Bool {
         guard let url, url.isFileURL else { return false }
         if url.path == "/" { return true }
+        if let m = Mounts.network(holding: url.path) { return m.path == url.path }
         return (try? url.resourceValues(forKeys: [.isVolumeKey]).isVolume) ?? false
     }
 

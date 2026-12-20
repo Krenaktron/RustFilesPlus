@@ -7,6 +7,7 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 ## Unreleased
 
 #### Fixed
+- **No more wait cursor when a computer's shares are connected.** The window asked every connected share for its free space, name and address several times for each share connected (and every 20 seconds), and waited for the computer at the other end. It now reads the list macOS already keeps, which waits for nobody (`Mounts.swift`); pinned places and tree folders on a share are read in the background, and several shares connected in a row draw the sidebar and Home once. Measured with one share reconnected: 190 ms of volume queries on the window's thread before, none after. Where: sidebar, Home, instant search.
 - **Disks that wake after RustFilesPlus Server are served.** The server looked for disks only when it started: a USB case
   still waking when Windows started the service was never listed nor searched. Disks and shares are now looked for every
   5 seconds. A disk that arrives is read, one that leaves is no longer listed nor searched, and one that comes back goes on

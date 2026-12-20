@@ -221,7 +221,7 @@ extension AppSettings {
         set { store(newValue.isEmpty ? nil : newValue, "hiddenPlaces") }
     }
 
-    static func hidesPlace(_ url: URL) -> Bool { hiddenPlaces.contains(url.standardizedFileURL.path) }
+    static func hidesPlace(_ url: URL) -> Bool { hiddenPlaces.contains(Mounts.path(url)) }
 
     static func setShowsSection(_ s: SidebarSection, _ on: Bool) {
         if s == .tree { return store(on, "sidebarTree") }

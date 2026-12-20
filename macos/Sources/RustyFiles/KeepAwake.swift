@@ -114,7 +114,7 @@ final class DiskKeepAwake {
             .volumeNameKey, .volumeUUIDStringKey, .volumeIsLocalKey, .volumeIsInternalKey,
             .volumeLocalizedFormatDescriptionKey, .volumeTotalCapacityKey, .volumeIsRootFileSystemKey,
         ]
-        let urls = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: keys, options: [.skipHiddenVolumes]) ?? []
+        let urls = Mounts.all().filter { $0.browsable && !$0.isNetwork }.map(\.url)
         var out: [Disk] = []
         for url in urls {
             guard let v = try? url.resourceValues(forKeys: Set(keys)), v.volumeIsLocal != false,

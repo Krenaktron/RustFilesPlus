@@ -210,14 +210,8 @@ final class NetServers {
     /// Where this Mac has each computer's shares mounted. A share mounted from the same address wins; otherwise one with
     /// the same share name (the share may have been mounted by the computer's name instead of its address).
     func updateMounts() {
-        let keys: [URLResourceKey] = [.volumeURLForRemountingKey]
-        var mounted: [(host: String, share: String, path: String)] = []
-        for url in FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: keys, options: [.skipHiddenVolumes]) ?? [] {
-            guard let remote = try? url.resourceValues(forKeys: Set(keys)).volumeURLForRemounting,
-                  let host = remote.host, remote.scheme?.lowercased().hasPrefix("smb") == true else { continue }
-            let share = remote.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-            guard !share.isEmpty else { continue }
-            mounted.append((host.lowercased(), share.lowercased(), url.path))
+        let mounted = Mounts.all().filter(\.browsable).compactMap { m in
+            m.smb.map { (host: $0.host.lowercased(), share: $0.share.lowercased(), path: m.path) }
         }
         var now: [String: Set<String>] = [:]
         for (address, c) in computers {
@@ -282,11 +276,8 @@ final class NetServers {
     /// The computer and share a place on this Mac is on, and where that share is mounted ("/Volumes/Data/Projetos" →
     /// ("192.168.1.20", "Data", "/Volumes/Data")), when it is on a network share.
     nonisolated static func share(of url: URL) -> (host: String, share: String, mount: String)? {
-        guard let volume = try? url.resourceValues(forKeys: [.volumeURLKey]).volume,
-              let remote = try? volume.resourceValues(forKeys: [.volumeURLForRemountingKey]).volumeURLForRemounting,
-              remote.scheme?.lowercased().hasPrefix("smb") == true, let host = remote.host else { return nil }
-        let share = remote.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-        return share.isEmpty ? nil : (host, share, volume.path)
+        guard url.isFileURL, let m = Mounts.network(holding: url.path), let (host, share) = m.smb else { return nil }
+        return (host, share, m.path)
     }
 
     /// The shares a computer with RustFilesPlus Server says it has, by any of its addresses and names.

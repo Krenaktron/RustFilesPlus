@@ -39,6 +39,8 @@ final class SidebarView: FlippedView {
 
     /// A USB stick, a disc, a disk image, a server: what macOS can eject.
     static func isEjectable(_ url: URL) -> Bool {
+        // Krenaktron fork: a share always is; its computer is not asked (Mounts)
+        if Mounts.network(holding: url.path) != nil { return true }
         let v = try? url.resourceValues(forKeys: [.volumeIsEjectableKey, .volumeIsRemovableKey, .volumeIsLocalKey, .volumeIsInternalKey])
         return v?.volumeIsEjectable == true || v?.volumeIsRemovable == true || v?.volumeIsLocal == false || v?.volumeIsInternal == false
     }
@@ -49,16 +51,22 @@ final class SidebarView: FlippedView {
     }
 
     func toggle(_ item: Item) {
-        guard let p = item.url?.standardizedFileURL.path else { return }
+        guard let p = item.url.map(Mounts.path) else { return }
         if expanded.contains(p) { expanded.remove(p) } else { expanded.insert(p) }
         reload()
     }
 
     /// The folders inside `dir` (not hidden, not packages), by name.
-    private static func subfolders(_ dir: URL) -> [URL] {
+    nonisolated private static func subfolders(_ dir: URL) -> [URL] {
         let keys: [URLResourceKey] = [.isDirectoryKey, .isPackageKey, .isHiddenKey]
-        let all = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: keys, options: [.skipsHiddenFiles])) ?? []
+        let fm = FileManager.default
+        // Krenaktron fork: in /Volumes the shares are folders, known without asking their computers
+        let shares = dir.path == "/Volumes" ? Set(Mounts.recent().filter { $0.isNetwork && $0.browsable }.map(\.path)) : []
+        let all = shares.isEmpty
+            ? (try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: keys, options: [.skipsHiddenFiles])) ?? []
+            : ((try? fm.contentsOfDirectory(atPath: dir.path)) ?? []).filter { !$0.hasPrefix(".") }.map { dir.appendingPathComponent($0, isDirectory: true) }
         return all.filter {
+            if shares.contains($0.path) { return true }
             let v = try? $0.resourceValues(forKeys: Set(keys))
             return v?.isDirectory == true && v?.isPackage != true
         }
@@ -105,17 +113,40 @@ final class SidebarView: FlippedView {
         }
     }
 
+    /// Krenaktron fork: the subfolders of a folder open in the tree on a network share: the ones known from the last time (nil:
+    /// none yet) at once, and asked again off the main thread; the tree is drawn again when they changed.
+    private func kidsOnNetwork(_ dir: URL, _ path: String) -> [URL]? {
+        if askingKids.insert(path).inserted {
+            Task.detached(priority: .utility) {
+                let now = Self.subfolders(dir)
+                await MainActor.run { [weak self] in
+                    guard let self else { return }
+                    self.askingKids.remove(path)
+                    guard self.networkKids[path] != now else { return }
+                    self.networkKids[path] = now
+                    self.reloadSoon(0.1)
+                }
+            }
+        }
+        return networkKids[path]
+    }
+    private var networkKids: [String: [URL]] = [:]
+    private var askingKids: Set<String> = []
+
     private func treeItems(_ dir: URL, depth: Int, title: String? = nil, icon: String = "folder") -> [Item] {
-        let path = dir.standardizedFileURL.path
+        let path = Mounts.path(dir)
         let open = expanded.contains(path)
-        let kids = open ? Self.subfolders(dir) : []
+        // Krenaktron fork: a folder on a network share is read off the main thread (kidsOnNetwork)
+        let remote = Mounts.network(holding: path) != nil
+        let found = !open ? [] : remote ? kidsOnNetwork(dir, path) : Self.subfolders(dir)
+        let kids = found ?? []
         // a closed folder: its ">" until it is known to have no subfolder
         if !open, hasSubfolder[path] == nil {
             if toCheck.isEmpty { DispatchQueue.main.async { [weak self] in MainActor.assumeIsolated { self?.checkSubfolders() } } }
             toCheck.append(path)
         }
-        let hasKids = open ? !kids.isEmpty : (hasSubfolder[path] ?? true)
-        var out = [Item(kind: .tree, title: title ?? FileManager.default.displayName(atPath: path), icon: icon, url: dir,
+        let hasKids = open ? found?.isEmpty != true : (hasSubfolder[path] ?? true)
+        var out = [Item(kind: .tree, title: title ?? Mounts.title(path), icon: icon, url: dir,
                         depth: depth, expandable: hasKids, expanded: open)]
         for k in kids { out += treeItems(k, depth: depth + 1) }
         return out
@@ -124,7 +155,7 @@ final class SidebarView: FlippedView {
     /// Appearance › Follow the open folder: the tree opens down to it.
     func follow(_ url: URL) {
         guard AppSettings.showsSection(.tree), AppSettings.treeFollows, url.isFileURL else { return }
-        let target = url.standardizedFileURL.path
+        let target = Mounts.path(url)
         let roots = [FileManager.default.homeDirectoryForCurrentUser.standardizedFileURL.path, "/"]
         guard let root = roots.first(where: { target == $0 || target.hasPrefix($0 == "/" ? "/" : $0 + "/") }) else { return }
         var add: [String] = []
@@ -150,16 +181,16 @@ final class SidebarView: FlippedView {
     private static let ejectStateChanged = Notification.Name("rfSidebarEjectStateChanged")
     private static var ejecting: Set<String> = []
 
-    static func isEjecting(_ volume: URL) -> Bool { ejecting.contains(volume.standardizedFileURL.path) }
+    static func isEjecting(_ volume: URL) -> Bool { ejecting.contains(Mounts.path(volume)) }
 
     static func beginEject(_ volume: URL) -> Bool {
-        guard ejecting.insert(volume.standardizedFileURL.path).inserted else { return false }
+        guard ejecting.insert(Mounts.path(volume)).inserted else { return false }
         NotificationCenter.default.post(name: ejectStateChanged, object: nil)
         return true
     }
 
     static func endEject(_ volume: URL) {
-        ejecting.remove(volume.standardizedFileURL.path)
+        ejecting.remove(Mounts.path(volume))
         NotificationCenter.default.post(name: ejectStateChanged, object: nil)
     }
 
@@ -226,7 +257,7 @@ final class SidebarView: FlippedView {
         reload()
         let center = NSWorkspace.shared.notificationCenter
         for name in [NSWorkspace.didMountNotification, NSWorkspace.didUnmountNotification, NSWorkspace.didRenameVolumeNotification] {
-            center.addObserver(self, selector: #selector(volumesChanged), name: name, object: nil)
+            center.addObserver(self, selector: #selector(mountsChanged), name: name, object: nil)
         }
         NotificationCenter.default.addObserver(self, selector: #selector(refreshEjectIndicators), name: Self.ejectStateChanged, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(volumesChanged), name: .rfPinsChanged, object: nil)
@@ -250,11 +281,17 @@ final class SidebarView: FlippedView {
         var known = false
         for p in paths where hasSubfolder.removeValue(forKey: p) != nil { known = true }
         guard AppSettings.showsSection(.tree), known || !paths.isDisjoint(with: expanded) else { return }
+        reloadSoon(0.2)
+    }
+
+    /// Krenaktron fork: several reasons to draw the sidebar again in a row (a computer connects up to five shares at once) draw it once.
+    private func reloadSoon(_ delay: Double) {
         treeReload?.cancel()
         let work = DispatchWorkItem { [weak self] in MainActor.assumeIsolated { self?.reload() } }
         treeReload = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2, execute: work)
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
     }
+    @objc private func mountsChanged() { reloadSoon(0.15) }
     private var treeReload: DispatchWorkItem?
 
     @objc private func settingsChanged(_ note: Notification) {
@@ -273,7 +310,7 @@ final class SidebarView: FlippedView {
             (.desktopDirectory, "place-desktop"), (.downloadsDirectory, "place-downloads"), (.documentDirectory, "place-documents"),
             (.picturesDirectory, "place-pictures"), (.musicDirectory, "place-music"), (.moviesDirectory, "place-movies"),
         ]
-        let path = url.standardizedFileURL.path
+        let path = Mounts.path(url)
         for (dir, icon) in known where fm.urls(for: dir, in: .userDomainMask).first?.standardizedFileURL.path == path { return icon }
         return path == fm.homeDirectoryForCurrentUser.standardizedFileURL.path ? "place-home" : "folder"
     }
@@ -310,11 +347,18 @@ final class SidebarView: FlippedView {
                 let keys: [URLResourceKey] = [.volumeLocalizedNameKey, .volumeIsLocalKey, .volumeTotalCapacityKey, .volumeAvailableCapacityKey]
                 // no .skipHiddenVolumes: macOS hides browsable volumes from that list, e.g. virtiofs
                 // shared folders (issue 1023) - filter on volumeIsBrowsable ourselves instead
-                let volumes = (fm.mountedVolumeURLs(includingResourceValuesForKeys: keys, options: []) ?? [])
-                    .filter { (try? $0.resourceValues(forKeys: [.volumeIsBrowsableKey]))?.volumeIsBrowsable ?? false }
+                // Krenaktron fork: the kernel's list (Mounts): a share's computer is not asked while the window waits
+                let mounts = Mounts.all().filter(\.browsable)
+                let remote = Set(mounts.filter(\.isNetwork).map(\.path))
+                let volumes = mounts.map(\.url)
                 if !volumes.isEmpty {
                     addSection(.drives, String(localized: "Drives")) {
                         volumes.filter { !AppSettings.hidesPlace($0) }.map { v in
+                            if remote.contains(v.path) {
+                                var item = Item(kind: .drive, title: v.lastPathComponent, icon: "server", url: v)
+                                item.ejectable = true
+                                return item
+                            }
                             let values = try? v.resourceValues(forKeys: Set(keys))
                             let icon = values?.volumeIsLocal == false ? "server" : "hard-drive"
                             var item = Item(kind: .drive, title: values?.volumeLocalizedName ?? v.lastPathComponent, icon: icon, url: v)
@@ -429,12 +473,19 @@ final class SidebarView: FlippedView {
                 if !folded { out.append(Item(kind: .pinSpacer, title: "", icon: "", url: nil, pinID: e.id)) }
             case .pin:
                 guard !folded, let path = e.path else { continue }
-                let url = URL(fileURLWithPath: path)
+                let url = NetworkPins.url(path)
                 var isDir: ObjCBool = false
-                let exists = fm.fileExists(atPath: path, isDirectory: &isDir)
+                let exists: Bool
+                if Mounts.network(holding: path) != nil {
+                    let k = NetworkPins.kind(path)
+                    exists = k?.exists ?? false
+                    isDir = ObjCBool(k?.isDirectory ?? false)
+                } else {
+                    exists = fm.fileExists(atPath: path, isDirectory: &isDir)
+                }
                 let isFile = exists && !isDir.boolValue || (!exists && !url.pathExtension.isEmpty)
                 let package = isDir.boolValue && ItemDisplay.isPackageDirectory(named: url.lastPathComponent)
-                out.append(Item(kind: .pinned, title: e.name ?? fm.displayName(atPath: path),
+                out.append(Item(kind: .pinned, title: e.name ?? Mounts.title(path),
                                 icon: isFile || package ? "file" : placeIcon(url), url: url,
                                 pinID: e.id, tint: PinColors.color(e.color) ?? sectionColor, isFile: isFile || package))
             }
@@ -443,7 +494,7 @@ final class SidebarView: FlippedView {
     }
 
     /// File URLs compared in their standard form; other places (Settings) as they are.
-    static func norm(_ u: URL) -> URL { u.isFileURL ? u.standardizedFileURL : u }
+    static func norm(_ u: URL) -> URL { u.isFileURL ? URL(fileURLWithPath: Mounts.path(u), isDirectory: false) : u }
 }
 
 /// One column of sidebar items (`px_2`, `py_1`, `gap_0p5`).
@@ -470,7 +521,7 @@ final class SidebarListView: HoverView {
         var active: Set<String> = []
         for (i, item) in items.enumerated() {
             guard item.ejectable, let url = item.url, SidebarView.isEjecting(url) else { continue }
-            let path = url.standardizedFileURL.path
+            let path = Mounts.path(url)
             active.insert(path)
             let spinner = ejectIndicators[path] ?? EjectIndicator(frame: .zero)
             spinner.frame = ejectRect(i, row: rows[i])

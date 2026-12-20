@@ -126,12 +126,7 @@ final class NetworkPlaces {
     }
 
     private static func mountedShares() -> [(host: String, share: String, url: URL)] {
-        (FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: [.volumeURLForRemountingKey], options: [.skipHiddenVolumes]) ?? []).compactMap { url in
-            guard let r = try? url.resourceValues(forKeys: [.volumeURLForRemountingKey]).volumeURLForRemounting,
-                  r.scheme?.lowercased().hasPrefix("smb") == true, let host = r.host else { return nil }
-            let share = r.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-            return share.isEmpty ? nil : (host.lowercased(), share, url)
-        }
+        Mounts.all().filter(\.browsable).compactMap { m in m.smb.map { ($0.host.lowercased(), $0.share, m.url) } }
     }
 
     nonisolated static func url(_ host: String, _ share: String?) -> URL? {
