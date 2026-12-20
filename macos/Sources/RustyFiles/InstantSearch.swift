@@ -249,13 +249,13 @@ final class InstantDisksFlyout: NSViewController {
     }
 
     private static let width: CGFloat = 300
+    private static let margin: CGFloat = 16
 
     override func loadView() {
         let stack = NSStackView()
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 6
-        stack.edgeInsets = NSEdgeInsets(top: 14, left: 14, bottom: 14, right: 14)
         // every row as wide as the popover, so long names truncate instead of pushing a row out of line
         func add(_ v: NSView, gap: CGFloat? = nil) {
             stack.addArrangedSubview(v)
@@ -311,7 +311,18 @@ final class InstantDisksFlyout: NSViewController {
         add(note(AppSettings.netServers.isEmpty
             ? String(localized: "Disks of another computer: right-click one of its shares › Include in Instant Search.")
             : String(localized: "The same choice as Settings › Instant search. Another computer: right-click one of its shares › Include in Instant Search.")))
-        view = stack
+        // the same margin on the four sides (owner, 2026-12-19): the stack's own insets were not kept, its rows' fixed width
+        // filled the popover from edge to edge
+        let root = NSView()
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        root.addSubview(stack)
+        NSLayoutConstraint.activate([
+            stack.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: Self.margin),
+            root.trailingAnchor.constraint(equalTo: stack.trailingAnchor, constant: Self.margin),
+            stack.topAnchor.constraint(equalTo: root.topAnchor, constant: Self.margin),
+            root.bottomAnchor.constraint(equalTo: stack.bottomAnchor, constant: Self.margin),
+        ])
+        view = root
     }
 
     @objc private func toggled(_ sender: NSButton) {
