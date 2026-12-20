@@ -14,8 +14,10 @@ mod namequery;
 mod netproto;
 
 mod disks;
+mod folders;
 mod index;
 mod keepawake;
+mod kept;
 mod macs;
 mod net;
 mod service;
@@ -52,6 +54,10 @@ fn usage() -> ! {
 }
 
 fn main() {
+    // Eight threads at most, however many cores there are: every search and every disk read used them all at once, and that
+    // jump in power is the last thing an old computer with many disks needs (2026-12-20: one went off during a test).
+    let cores = std::thread::available_parallelism().map_or(4, |n| n.get());
+    let _ = rayon::ThreadPoolBuilder::new().num_threads(cores.min(8)).build_global();
     let args: Vec<String> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str) {
         // a double click (no argument), or the installer asked again with administrator permission
@@ -307,7 +313,7 @@ fn follow(state: &net::State, i: usize, letter: String, serial: u32) -> disks::F
             match ix.save(&kept) {
                 Ok(()) => {
                     let _ = match pos {
-                        Some(j) => std::fs::write(&mark, format!("{} {}", j.id, j.next)),
+                        Some(j) => kept::write(&mark, format!("{} {}", j.id, j.next).as_bytes()),
                         None => std::fs::remove_file(&mark),
                     };
                 }

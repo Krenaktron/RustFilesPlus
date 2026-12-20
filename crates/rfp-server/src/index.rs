@@ -100,7 +100,9 @@ impl VolumeIndex {
         let written = (|| {
             let mut out = std::io::BufWriter::with_capacity(8 << 20, std::fs::File::create(&tmp)?);
             self.table.save(&mut out)?;
-            out.flush()
+            out.flush()?;
+            // down to the disk before it takes its place
+            out.get_ref().sync_all()
         })();
         if let Err(e) = written.and_then(|_| std::fs::rename(&tmp, path)) {
             let _ = std::fs::remove_file(&tmp);

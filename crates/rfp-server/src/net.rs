@@ -31,9 +31,9 @@ impl Identity {
         let mut t = [0u8; 32];
         ring::rand::SecureRandom::fill(&ring::rand::SystemRandom::new(), &mut t).map_err(|_| std::io::Error::other("no random numbers"))?;
         let token = hex(&t);
-        std::fs::write(&cp, &cert)?;
-        std::fs::write(&kp, &key)?;
-        std::fs::write(&tp, &token)?;
+        crate::kept::write(&cp, &cert)?;
+        crate::kept::write(&kp, &key)?;
+        crate::kept::write(&tp, token.as_bytes())?;
         Ok(Identity { cert, key, token })
     }
 
@@ -190,6 +190,7 @@ pub fn serve(id: &Identity, state: Arc<State>, port: u16) -> std::io::Result<()>
 
 fn client(tcp: TcpStream, config: Arc<rustls::ServerConfig>, state: &State, token: &str, cert: &[u8; 32], peer: IpAddr) -> std::io::Result<()> {
     tcp.set_read_timeout(Some(std::time::Duration::from_secs(300)))?;
+    tcp.set_nodelay(true)?;
     let conn = rustls::ServerConnection::new(config).map_err(std::io::Error::other)?;
     let tls = rustls::StreamOwned::new(conn, tcp);
     let mut input = BufReader::new(tls);
@@ -238,6 +239,10 @@ fn client(tcp: TcpStream, config: Arc<rustls::ServerConfig>, state: &State, toke
                 Ok(a) => search(state, &a, &mut out)?,
                 Err(e) => writeln!(out, "ERR {e}")?,
             }
+        } else if let Some((counting, json)) = ask.strip_prefix("LIST ").map(|j| (false, j)).or_else(|| ask.strip_prefix("COUNT ").map(|j| (true, j))) {
+            folder(state, counting, json, &mut out)?;
+        } else if let Some(json) = ask.strip_prefix("TAGS ") {
+            tags(state, json, &mut out)?;
         } else if ask == "SYNC" || ask.starts_with("SYNC ") {
             // "SYNC D: F:": the disks the Mac searches; "SYNC": all
             let wanted: Vec<String> = ask.split_whitespace().skip(1).map(str::to_ascii_uppercase).collect();
@@ -386,6 +391,53 @@ fn search(state: &State, a: &SearchAsk, out: &mut impl Write) -> std::io::Result
         writeln!(out)?;
     }
     writeln!(out, "END")
+}
+
+/// `LIST` and `COUNT` (folders.rs): the answer is made before its first line is sent, so it is whole or an error.
+fn folder(state: &State, counting: bool, json: &str, out: &mut impl Write) -> std::io::Result<()> {
+    let at: Place = match serde_json::from_str(json) {
+        Ok(a) => a,
+        Err(e) => return writeln!(out, "ERR {e}"),
+    };
+    let path = crate::folders::real_path(&state.shares.read().unwrap_or_else(|e| e.into_inner()), &at);
+    let Some(path) = path else { return writeln!(out, "ERR not in a share") };
+    if counting {
+        return match crate::folders::count(&path) {
+            Ok((made, n)) => writeln!(out, "OK {n} {made}"),
+            Err(e) => writeln!(out, "ERR {}", e.to_string().replace(['\r', '\n'], " ")),
+        };
+    }
+    match crate::folders::list(&path) {
+        Ok((made, items)) => {
+            writeln!(out, "OK {} {made}", items.len())?;
+            for i in &items {
+                serde_json::to_writer(&mut *out, i)?;
+                writeln!(out)?;
+            }
+            writeln!(out, "END")
+        }
+        Err(e) => writeln!(out, "ERR {}", e.to_string().replace(['\r', '\n'], " ")),
+    }
+}
+
+/// `TAGS`: the Finder tags of a folder's items, or of the items named.
+fn tags(state: &State, json: &str, out: &mut impl Write) -> std::io::Result<()> {
+    let ask: TagsAsk = match serde_json::from_str(json) {
+        Ok(a) => a,
+        Err(e) => return writeln!(out, "ERR {e}"),
+    };
+    let shares = state.shares.read().unwrap_or_else(|e| e.into_inner()).clone();
+    match crate::folders::tags(&shares, &ask) {
+        Ok((made, items)) => {
+            writeln!(out, "OK {} {made}", items.len())?;
+            for i in &items {
+                serde_json::to_writer(&mut *out, i)?;
+                writeln!(out)?;
+            }
+            writeln!(out, "END")
+        }
+        Err(e) => writeln!(out, "ERR {}", e.to_string().replace(['\r', '\n'], " ")),
+    }
 }
 
 /// The data folder: `%ProgramData%\RustFilesPlus Server` on Windows, `./rfp-server-data` elsewhere (tests).

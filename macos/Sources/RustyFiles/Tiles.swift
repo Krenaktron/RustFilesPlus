@@ -72,7 +72,7 @@ final class ThumbnailCache {
         pending[key] = [done]
         let side = TileMetrics.visual
         let request = QLThumbnailGenerator.Request(
-            fileAt: URL(fileURLWithPath: path), size: CGSize(width: side, height: side), scale: scale, representationTypes: .thumbnail)
+            fileAt: URL(fileURLWithPath: path, isDirectory: false), size: CGSize(width: side, height: side), scale: scale, representationTypes: .thumbnail)
         QLThumbnailGenerator.shared.generateBestRepresentation(for: request) { rep, _ in
             let cg = rep?.cgImage
             Task { @MainActor in

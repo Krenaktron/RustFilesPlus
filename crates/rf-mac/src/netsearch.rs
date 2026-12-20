@@ -10,6 +10,7 @@ use std::sync::{Arc, Mutex};
 
 use rf_core::entry::{Entry, EntryKind, attrs};
 
+use crate::netfolders::Line;
 use crate::netproto::{self, Client, KeepAwake, Listing, Place, SearchAsk, WireHit};
 use crate::ntfsindex::{Exclusions, NtfsError};
 
@@ -47,6 +48,12 @@ pub struct NetServer {
     /// The shares left out of the search (by name).
     off: Mutex<Vec<String>>,
     last_error: Mutex<Option<String>>,
+    /// Connections of their own for opening folders and for counting what is in them (netfolders.rs).
+    folders: Mutex<Line>,
+    counts: Mutex<Line>,
+    tags: Mutex<Line>,
+    /// The mounts known to be (or not to be) this computer's shares (netfolders.rs).
+    proven: Mutex<HashMap<String, bool>>,
 }
 
 /// "192.168.1.20" → "192.168.1.20:47800"; an address that already says its port is kept.
@@ -98,6 +105,29 @@ fn places(listing: &Listing, mounts: &HashMap<String, String>, off: &[String], u
 }
 
 impl NetServer {
+    /// The computer's shares and where they are on this Mac, for `f`.
+    pub(crate) fn with_places<T>(&self, f: impl FnOnce(&Listing, &HashMap<String, String>) -> T) -> T {
+        let listing = self.listing.lock().unwrap_or_else(|e| e.into_inner());
+        let mounts = self.mounts.lock().unwrap_or_else(|e| e.into_inner());
+        f(&listing, &mounts)
+    }
+
+    pub(crate) fn folder_line<T>(&self, f: impl FnOnce(&mut Line, &str, &str) -> T) -> T {
+        f(&mut self.folders.lock().unwrap_or_else(|e| e.into_inner()), &with_port(&self.address), &self.pairing)
+    }
+
+    pub(crate) fn count_line<T>(&self, f: impl FnOnce(&mut Line, &str, &str) -> T) -> T {
+        f(&mut self.counts.lock().unwrap_or_else(|e| e.into_inner()), &with_port(&self.address), &self.pairing)
+    }
+
+    pub(crate) fn with_proven<T>(&self, f: impl FnOnce(&mut HashMap<String, bool>) -> T) -> T {
+        f(&mut self.proven.lock().unwrap_or_else(|e| e.into_inner()))
+    }
+
+    pub(crate) fn tags_line<T>(&self, f: impl FnOnce(&mut Line, &str, &str) -> T) -> T {
+        f(&mut self.tags.lock().unwrap_or_else(|e| e.into_inner()), &with_port(&self.address), &self.pairing)
+    }
+
     /// Runs `f` on a connection, connecting first when there is none; a connection that broke (the PC restarted, the Mac
     /// slept) is made again once.
     fn with_client<T>(&self, f: impl Fn(&mut Client) -> std::io::Result<T>) -> Result<T, NtfsError> {
@@ -215,7 +245,7 @@ impl NetServer {
     /// A server at `address` ("192.168.1.20", or with ":port") with its pairing code. Nothing is asked until `refresh`.
     #[uniffi::constructor]
     pub fn new(address: String, pairing: String) -> Arc<Self> {
-        Arc::new(NetServer {
+        let s = Arc::new(NetServer {
             address,
             pairing,
             client: Mutex::new(None),
@@ -223,7 +253,13 @@ impl NetServer {
             mounts: Mutex::new(HashMap::new()),
             off: Mutex::new(Vec::new()),
             last_error: Mutex::new(None),
-        })
+            folders: Default::default(),
+            counts: Default::default(),
+            tags: Default::default(),
+            proven: Default::default(),
+        });
+        crate::netfolders::add(&s);
+        s
     }
 
     pub fn address(&self) -> String {
@@ -251,7 +287,12 @@ impl NetServer {
 
     /// Where this Mac has the server's shares mounted: share name → mount path.
     pub fn set_mounts(&self, mounts: HashMap<String, String>) {
-        *self.mounts.lock().unwrap_or_else(|e| e.into_inner()) = mounts;
+        let mut now = self.mounts.lock().unwrap_or_else(|e| e.into_inner());
+        // something was connected or ejected: what is mounted there is looked at again
+        if *now != mounts {
+            self.with_proven(|p| p.clear());
+            *now = mounts;
+        }
     }
 
     /// The shares left out of the search, by name ("Archive").

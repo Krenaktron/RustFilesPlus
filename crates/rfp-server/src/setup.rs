@@ -105,7 +105,7 @@ pub fn new_pairing(data: &Path) -> Result<(), String> {
     let mut t = [0u8; 32];
     ring::rand::SecureRandom::fill(&ring::rand::SystemRandom::new(), &mut t).map_err(|_| "no random numbers".to_string())?;
     let token: String = t.iter().map(|b| format!("{b:02x}")).collect();
-    std::fs::write(data.join("pairing.token"), token).map_err(|e| e.to_string())?;
+    crate::kept::write(&data.join("pairing.token"), token.as_bytes()).map_err(|e| e.to_string())?;
     quiet("sc.exe", &["stop", service::NAME]);
     for _ in 0..20 {
         if !is_running() {

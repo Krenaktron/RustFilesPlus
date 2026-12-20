@@ -44,14 +44,23 @@ pub fn now() -> u64 {
 }
 
 pub fn load(data: &Path) -> Macs {
-    std::fs::read(path(data)).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+    let Ok(b) = std::fs::read(path(data)) else { return Macs::default() };
+    // damaged (a power cut before kept.rs): the copy made when a Mac was last added or disconnected
+    serde_json::from_slice(&b).ok().or_else(|| serde_json::from_slice(&std::fs::read(copy(data)).ok()?).ok()).unwrap_or_default()
+}
+
+fn copy(data: &Path) -> PathBuf {
+    data.join("macs.json.bak")
 }
 
 fn save(data: &Path, m: &Macs) -> std::io::Result<()> {
-    std::fs::create_dir_all(data)?;
-    let tmp = data.join("macs.json.tmp");
-    std::fs::write(&tmp, serde_json::to_vec_pretty(m).map_err(std::io::Error::other)?)?;
-    std::fs::rename(tmp, path(data))
+    crate::kept::write(&path(data), &serde_json::to_vec_pretty(m).map_err(std::io::Error::other)?)
+}
+
+/// When who has access changes, the copy changes too: a Mac disconnected must not come back with it.
+fn save_both(data: &Path, m: &Macs) -> std::io::Result<()> {
+    save(data, m)?;
+    crate::kept::write(&copy(data), &serde_json::to_vec_pretty(m).map_err(std::io::Error::other)?)
 }
 
 fn hex(b: &[u8]) -> String {
@@ -73,7 +82,7 @@ pub fn add(data: &Path, name: &str, address: &str) -> std::io::Result<String> {
     let t = now();
     let name: String = name.chars().filter(|c| !c.is_control()).take(64).collect();
     m.macs.push(Mac { id: sha[..8].to_string(), name, address: address.to_string(), paired: t, last_seen: t, key_sha: sha });
-    save(data, &m)?;
+    save_both(data, &m)?;
     Ok(key)
 }
 
@@ -124,7 +133,7 @@ pub fn remove(data: &Path, id: &str) -> std::io::Result<()> {
     let _g = LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let mut m = load(data);
     m.macs.retain(|x| x.id != id);
-    save(data, &m)
+    save_both(data, &m)
 }
 
 /// After a new shared key: the earlier pairings are gone.
@@ -132,13 +141,13 @@ pub fn forget_shared(data: &Path) -> std::io::Result<()> {
     let _g = LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let mut m = load(data);
     m.shared_key_seen = None;
-    save(data, &m)
+    save_both(data, &m)
 }
 
 /// Disconnects every Mac.
 pub fn clear(data: &Path) -> std::io::Result<()> {
     let _g = LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    save(data, &Macs::default())
+    save_both(data, &Macs::default())
 }
 
 #[cfg(test)]
@@ -157,7 +166,11 @@ mod tests {
         // the file keeps the hash, never the key
         let text = std::fs::read_to_string(dir.join("macs.json")).unwrap();
         assert!(!text.contains(&a) && !text.contains(&b));
+        // a damaged list is read from its copy, and a Mac disconnected is not in it
+        std::fs::write(dir.join("macs.json"), [0u8; 300]).unwrap();
+        assert!(find(&dir, &a).is_some() && find(&dir, &b).is_some());
         remove(&dir, &ida).unwrap();
+        std::fs::write(dir.join("macs.json"), [0u8; 300]).unwrap();
         assert!(find(&dir, &a).is_none());
         assert_eq!(find(&dir, &b).as_deref(), Some(idb.as_str()));
         clear(&dir).unwrap();

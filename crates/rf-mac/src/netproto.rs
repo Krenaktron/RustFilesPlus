@@ -8,7 +8,8 @@
 //! cannot pass another Mac's answer on). The Mac reads the piece through the share; the server reads it on its disk. When
 //! they agree the server gives its token, and the Mac keeps `rfp1:<token>:<certificate SHA-256>` (Keychain): from then on
 //! it only talks to the server with that certificate, and sends the token. Nothing is written anywhere; the piece itself
-//! never travels. Only names, sizes and dates leave the server: a file's contents always go through the share.
+//! never travels. Only names, sizes, dates, attributes and Finder tags leave the server: a file's contents always go through
+//! the share.
 //!
 //! After TLS, the client sends one line per request and gets:
 //! - `PAIR {"share":"Data"}` → `CHALLENGE {"path":"/Projects/logo.psd","offset":8192,"len":4096,"nonce":"…"}` (the path
@@ -20,6 +21,12 @@
 //!   (`{"v":"D:","d":"/Projects","n":"logo.psd","f":false,"s":123,"m":1700000000000,"h":false}`), then `END`;
 //! - `SYNC [D: F: …]` → `OK` once those disks (every disk without a list) have read their change journal (up to 3 s): sent
 //!   before a search, so what was just renamed or deleted through a share shows as it is now;
+//! - `LIST {"v":"D:","d":"/Projects"}` → `OK <items> <created>` (when the folder was made, Unix ms), one JSON line per item
+//!   (`{"n":"logo.psd","f":false,"s":123,"m":1700000000000,"c":1700000000000,"a":32}`), then `END`: the folder as it is now
+//!   on the disk. `COUNT` with the same → `OK <items> <created>`. Only folders a share shows;
+//! - `TAGS {"v":"D:","d":"/Projects"}` → `OK <tagged> <created>`, one JSON line per item with Finder tags
+//!   (`{"n":"logo.psd","x":"62706c…"}`, the tags as macOS keeps them, in hexadecimal), then `END`; with `"n":["a/b.psd",…]`,
+//!   of those items of the folder only;
 //! - `KEEPAWAKE` → the disks the server keeps awake (`{"letters":["D:"],"seconds":60}`); `KEEPAWAKE <json>` changes them.
 
 use std::io::{BufRead, BufReader, Write};
@@ -128,6 +135,33 @@ pub struct WireHit {
     pub s: u64,
     pub m: i64,
     pub h: bool,
+}
+
+/// One item of a listed folder: its name, whether it is a folder, size, written and created (Unix ms) and Windows attributes.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct WireItem {
+    pub n: String,
+    pub f: bool,
+    pub s: u64,
+    pub m: i64,
+    pub c: i64,
+    pub a: u32,
+}
+
+/// Which items' Finder tags: all those in the folder `d` of `v`, or (`n`) the ones at these places under it.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct TagsAsk {
+    pub v: String,
+    pub d: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub n: Vec<String>,
+}
+
+/// An item's Finder tags: the extended attribute macOS keeps them in (a property list), in hexadecimal.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct WireTags {
+    pub n: String,
+    pub x: String,
 }
 
 /// Pairing: which share the Mac opens.
@@ -260,14 +294,19 @@ impl rustls::client::danger::ServerCertVerifier for FirstSeen {
     }
 }
 
-fn tcp(addr: &str) -> std::io::Result<TcpStream> {
-    // a computer that is off or asleep must not hold a search up: 3 s to answer
+fn tcp(addr: &str, connect: std::time::Duration, answer: std::time::Duration) -> std::io::Result<TcpStream> {
     let tcp = std::net::ToSocketAddrs::to_socket_addrs(addr)?
-        .find_map(|a| TcpStream::connect_timeout(&a, std::time::Duration::from_secs(3)).ok())
+        .find_map(|a| TcpStream::connect_timeout(&a, connect).ok())
         .ok_or_else(|| std::io::Error::new(std::io::ErrorKind::TimedOut, format!("{addr} does not answer")))?;
-    tcp.set_read_timeout(Some(std::time::Duration::from_secs(60)))?;
+    tcp.set_read_timeout(Some(answer))?;
+    // small questions go at once: held back for an acknowledgement, each one took 40 ms more
+    tcp.set_nodelay(true)?;
     Ok(tcp)
 }
+
+/// A computer that is off or asleep must not hold a search up: 3 s to answer the call, a minute for a long answer.
+const CONNECT: std::time::Duration = std::time::Duration::from_secs(3);
+const ANSWER: std::time::Duration = std::time::Duration::from_secs(60);
 
 /// Pairs with the server at `addr` through its share `share`: `read` reads a challenge's piece through the share on this
 /// computer. The answer is the pairing code to keep.
@@ -282,7 +321,7 @@ pub fn pair(addr: &str, share: &str, mut read: impl FnMut(&Challenge) -> std::io
         .with_no_client_auth();
     let name = ServerName::try_from(NAME).map_err(std::io::Error::other)?.to_owned();
     let conn = rustls::ClientConnection::new(Arc::new(config), name).map_err(std::io::Error::other)?;
-    let mut c = Client { input: BufReader::new(rustls::StreamOwned::new(conn, tcp(addr)?)) };
+    let mut c = Client { input: BufReader::new(rustls::StreamOwned::new(conn, tcp(addr, CONNECT, ANSWER)?)) };
     let mut line = c.ask(&format!("PAIR {}", serde_json::to_string(&PairAsk { share: share.to_string(), name: this_computer_name() }).map_err(std::io::Error::other)?))?;
     loop {
         let Some(json) = line.strip_prefix("CHALLENGE ") else {
@@ -319,6 +358,11 @@ impl Drop for Client {
 impl Client {
     /// Connects to `addr` ("192.168.1.20:47800") with a pairing code, and says hello.
     pub fn connect(addr: &str, pairing: &str) -> std::io::Result<Client> {
+        Client::connect_within(addr, pairing, CONNECT, ANSWER)
+    }
+
+    /// The same, waiting at most `connect` for the computer and `answer` for each answer.
+    pub fn connect_within(addr: &str, pairing: &str, connect: std::time::Duration, answer: std::time::Duration) -> std::io::Result<Client> {
         let bad = || std::io::Error::new(std::io::ErrorKind::InvalidInput, "not a pairing code");
         let mut parts = pairing.trim().split(':');
         let (Some("rfp1"), Some(token), Some(fp)) = (parts.next(), parts.next(), parts.next()) else { return Err(bad()) };
@@ -332,7 +376,7 @@ impl Client {
             .with_no_client_auth();
         let name = ServerName::try_from(NAME).map_err(std::io::Error::other)?.to_owned();
         let conn = rustls::ClientConnection::new(Arc::new(config), name).map_err(std::io::Error::other)?;
-        let tcp = tcp(addr)?;
+        let tcp = tcp(addr, connect, answer)?;
         let mut c = Client { input: BufReader::new(rustls::StreamOwned::new(conn, tcp)) };
         let hello = c.ask(&format!("HELLO {token}"))?;
         if !hello.starts_with("OK ") {
@@ -343,7 +387,7 @@ impl Client {
 
     fn ask(&mut self, line: &str) -> std::io::Result<String> {
         let tls = self.input.get_mut();
-        writeln!(tls, "{line}")?;
+        tls.write_all(format!("{line}\n").as_bytes())?;
         tls.flush()?;
         self.line()
     }
@@ -366,6 +410,48 @@ impl Client {
     pub fn sync(&mut self, letters: &[String]) -> std::io::Result<()> {
         let line = if letters.is_empty() { "SYNC".to_string() } else { format!("SYNC {}", letters.join(" ")) };
         self.ask(&line).map(|_| ())
+    }
+
+    /// The head of a folder's answer: its items and when it was made; `Err`: why the server cannot say.
+    fn folder_head(&mut self, ask: &str, at: &impl Serialize) -> std::io::Result<Result<(i64, usize), String>> {
+        let head = self.ask(&format!("{ask} {}", serde_json::to_string(at).map_err(std::io::Error::other)?))?;
+        let mut p = head.split(' ');
+        match (p.next(), p.next().and_then(|n| n.parse().ok()), p.next().and_then(|n| n.parse().ok())) {
+            (Some("OK"), Some(items), Some(made)) => Ok(Ok((made, items))),
+            (Some("ERR"), ..) => Ok(Err(head)),
+            _ => Err(std::io::Error::other(head)),
+        }
+    }
+
+    /// What is in a folder now, and when the folder was made.
+    pub fn list(&mut self, at: &Place) -> std::io::Result<Result<(i64, Vec<WireItem>), String>> {
+        self.folder_lines("LIST", at)
+    }
+
+    /// The Finder tags of what is in a folder, and when the folder was made.
+    pub fn tags(&mut self, ask: &TagsAsk) -> std::io::Result<Result<(i64, Vec<WireTags>), String>> {
+        self.folder_lines("TAGS", ask)
+    }
+
+    fn folder_lines<T: serde::de::DeserializeOwned>(&mut self, ask: &str, at: &impl Serialize) -> std::io::Result<Result<(i64, Vec<T>), String>> {
+        let (made, n) = match self.folder_head(ask, at)? {
+            Ok(h) => h,
+            Err(e) => return Ok(Err(e)),
+        };
+        let mut items = Vec::with_capacity(n.min(1 << 20));
+        for _ in 0..n {
+            let l = self.line()?;
+            items.push(serde_json::from_str(&l).map_err(std::io::Error::other)?);
+        }
+        if self.line()? != "END" {
+            return Err(std::io::Error::other("a list without its end"));
+        }
+        Ok(Ok((made, items)))
+    }
+
+    /// How many items a folder holds (names starting with a dot left out), and when it was made.
+    pub fn count(&mut self, at: &Place) -> std::io::Result<Result<(i64, u64), String>> {
+        Ok(self.folder_head("COUNT", at)?.map(|(made, n)| (made, n as u64)))
     }
 
     /// The server's keep-awake choice; with `set`, changes it first. The answer is what the server saved.

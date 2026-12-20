@@ -29,7 +29,8 @@ pub mod mft;
 pub mod ntfsindex;
 // Krenaktron fork: the NTFS disks of other computers, through their RustFilesPlus Server
 pub mod netproto;
-pub mod netsearch;
+pub mod netfolders;
+mod netsearch;
 pub use archive::{Archive, ArchiveError, ArchiveFormat, can_make_rar, compress, is_archive, smart_extract_target};
 pub use ferry::{
     Ferry, FerryConfig, FerryError, FerryEstimate, FerryLink, FerryListener, FerryOffer, FerryPeer, FerryResult, FerrySpeed, FerryStatus,
@@ -606,13 +607,33 @@ mod system_files_tests {
 const UF_HIDDEN: u32 = 0x8000;
 
 fn list(dir: &Path) -> Result<Vec<Entry>, FsError> {
+    // Krenaktron fork: a folder of a computer with RustFilesPlus Server is listed by it
+    if let Some(entries) = netfolders::list(dir, |n| entry(dir, std::ffi::OsStr::new(n))) {
+        return Ok(entries);
+    }
+    list_here(dir)
+}
+
+/// The folder as macOS lists it.
+fn list_here(dir: &Path) -> Result<Vec<Entry>, FsError> {
+    let mut failed = None;
     let names: Vec<_> = fs::read_dir(dir)
         .map_err(|e| FsError::from_io(dir, e))?
-        .filter_map(|d| d.ok().map(|d| d.file_name()))
+        .filter_map(|d| d.map_err(|e| failed = Some(e)).ok().map(|d| d.file_name()))
         .collect();
+    // Krenaktron fork: a share whose computer went away gives an error instead of names: said, never shown as an empty folder
+    if let (true, Some(e)) = (names.is_empty(), failed) {
+        return Err(FsError::from_io(dir, e));
+    }
     // Each stat is its own system call; on a slow volume running them side by side is what
     // makes a big folder come up quickly.
-    Ok(names.par_iter().filter_map(|n| entry(dir, n)).collect())
+    let entries: Vec<Entry> = names.par_iter().filter_map(|n| entry(dir, n)).collect();
+    if entries.is_empty() && !names.is_empty() {
+        if let Err(e) = fs::symlink_metadata(dir.join(&names[0])) {
+            return Err(FsError::from_io(dir, e));
+        }
+    }
+    Ok(entries)
 }
 
 fn entry(dir: &Path, name: &std::ffi::OsStr) -> Option<Entry> {

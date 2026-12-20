@@ -145,7 +145,7 @@ enum Mounts {
 
     /// A place's name: macOS's own (translated folders), and on a share its last part, with nothing asked of the computer.
     static func title(_ path: String) -> String {
-        network(holding: path) == nil ? FileManager.default.displayName(atPath: path) : (path as NSString).lastPathComponent
+        network(holding: path) == nil ? FileManager.default.displayName(atPath: path) : (path as NSString).lastPathComponent.replacingOccurrences(of: ":", with: "/")
     }
 }
 

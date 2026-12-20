@@ -11,6 +11,8 @@ struct ArchivePlace: Sendable {
     /// opens as a folder. Touches the disk (a few `stat`s); cheap enough off the main thread.
     static func locate(_ url: URL) -> ArchivePlace? {
         guard url.isFileURL else { return nil }
+        // Krenaktron fork: no name on the way is an archive's: nothing to ask of the disk (or of a network computer)
+        guard url.pathComponents.contains(where: { isArchive(path: $0) }) else { return nil }
         var parts: [String] = []
         var u = url.standardizedFileURL
         let fm = FileManager.default

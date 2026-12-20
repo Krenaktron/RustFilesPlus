@@ -217,8 +217,24 @@ final class DirectoryWatcher {
     private var pending: DispatchWorkItem?
 
     init?(url: URL, onChange: @escaping @MainActor () -> Void) {
+        // Krenaktron fork: a folder on a share is opened in the background, not with the window waiting for the computer
+        if Mounts.network(holding: url.path) != nil {
+            let path = url.path
+            DispatchQueue.global(qos: .utility).async { [weak self] in
+                let fd = open(path, O_EVTONLY)
+                guard fd >= 0 else { return }
+                DispatchQueue.main.async {
+                    if let self { self.start(fd, onChange) } else { close(fd) }
+                }
+            }
+            return
+        }
         let fd = open(url.path, O_EVTONLY)
         guard fd >= 0 else { return nil }
+        start(fd, onChange)
+    }
+
+    private func start(_ fd: Int32, _ onChange: @escaping @MainActor () -> Void) {
         let s = DispatchSource.makeFileSystemObjectSource(fileDescriptor: fd, eventMask: [.write, .delete, .rename, .link], queue: .main)
         s.setEventHandler { [weak self] in
             self?.pending?.cancel()

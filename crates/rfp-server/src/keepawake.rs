@@ -58,8 +58,7 @@ pub fn save(dir: &Path, k: &KeepAwake) -> std::io::Result<KeepAwake> {
             _ => {}
         }
     } else {
-        std::fs::create_dir_all(dir)?;
-        std::fs::write(&path, serde_json::to_vec_pretty(&k).map_err(std::io::Error::other)?)?;
+        crate::kept::write(&path, &serde_json::to_vec_pretty(&k).map_err(std::io::Error::other)?)?;
     }
     Ok(k)
 }

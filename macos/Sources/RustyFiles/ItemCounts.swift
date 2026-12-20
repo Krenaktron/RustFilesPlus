@@ -23,13 +23,8 @@ enum ItemCounts {
         guard !asked.contains(key) else { return }
         asked.insert(key)
         queue.async {
-            var n = 0
-            if let dir = opendir(path) {
-                while let e = readdir(dir) {
-                    if e.pointee.d_name.0 != 46 { n += 1 } // 46 = "."
-                }
-                closedir(dir)
-            }
+            // on a computer with RustFilesPlus Server it is the server that counts
+            let n = Int(folderItemCount(path: path))
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
                     asked.remove(key)

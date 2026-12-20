@@ -32,6 +32,16 @@ final class BreadcrumbView: HoverView {
     override var mouseDownCanMoveWindow: Bool { false }
 
     static func segments(for url: URL) -> [Segment] {
+        // Krenaktron fork: on a network share the path says it all; each level asked of the computer held the window
+        if let m = Mounts.network(holding: url.path) {
+            var p = m.path
+            let inside = url.path.dropFirst(m.path.count).split(separator: "/")
+            return [Segment(title: (m.path as NSString).lastPathComponent, url: m.url)] + inside.enumerated().map { i, c in
+                p += "/" + c
+                let folder = i < inside.count - 1 || url.hasDirectoryPath
+                return Segment(title: c.replacingOccurrences(of: ":", with: "/"), url: URL(fileURLWithPath: p, isDirectory: folder))
+            }
+        }
         var result: [Segment] = []
         var u = url.standardizedFileURL
         // (at most 256 levels: never a walk that does not end, issue 429)

@@ -132,6 +132,10 @@ final class BrowserTab {
         let home = fm.homeDirectoryForCurrentUser.standardizedFileURL
         if url == home { return TabInfo(title: fm.displayName(atPath: url.path), icon: "house") }
         if url.lastPathComponent == ".Trash" { return TabInfo(title: String(localized: "Trash"), icon: "trash") }
+        // Krenaktron fork: on a network share the path says it; asked of the computer, it held the window for seconds (2026-12-20)
+        if let m = Mounts.network(holding: url.path) {
+            return TabInfo(title: Mounts.title(url.path), icon: m.path == url.path ? "hard-drive" : "folder")
+        }
         let isVolume = (try? url.resourceValues(forKeys: [.isVolumeKey]).isVolume) ?? false
         if isVolume || url.path == "/" {
             let name = (try? url.resourceValues(forKeys: [.volumeLocalizedNameKey]).volumeLocalizedName) ?? url.lastPathComponent
@@ -513,6 +517,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
         omni.breadcrumb.onNavigate = { [weak self] url in
             // Krenaktron fork: a search result's own segment (a file) opens its folder with it selected
             var isDir: ObjCBool = false
+            if url.isFileURL, url.hasDirectoryPath, Mounts.network(holding: url.path) != nil { self?.navigate(to: url); return }
             if url.isFileURL, FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir), !isDir.boolValue {
                 self?.navigate(to: url.deletingLastPathComponent(), selecting: url.lastPathComponent)
             } else {
@@ -1604,7 +1609,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
     }
 
     private static func describe(_ error: Error, at url: URL) -> (text: String, needsAccess: Bool) {
-        let name = FileManager.default.displayName(atPath: url.path)
+        let name = Mounts.title(url.path)
         switch error as? FsError {
         case .NotFound:
             return (String(localized: "“\(name)” can’t be found."), false)

@@ -1883,6 +1883,7 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror",
+ "unicode-normalization",
  "uniffi",
  "velopack",
  "zip 9.7.0",

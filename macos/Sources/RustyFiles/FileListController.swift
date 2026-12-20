@@ -376,9 +376,9 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         guard viewMode == .columns else { return }
         var next: URL?
         if selectedRows.count == 1, let row = selectedRows.first, let item = folder?.item(row: UInt32(row)), item.isDir, !display.isPackage(item),
-            let p = folder?.childPath(row: UInt32(row))
+            let folder, let u = Self.itemURL(folder, row)
         {
-            next = URL(fileURLWithPath: p)
+            next = u
         }
         if next != millerNext.dir {
             millerNext.show(next, showHidden: showHidden)
@@ -429,8 +429,8 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
     func updatePreview() {
         guard previewShown, archive == nil, folder != nil else { return previewPane.show(nil) }
         let row = viewMode == .details && selectedRows.contains(table.selectedRow) ? table.selectedRow : selectedRows.first
-        guard let row, let p = folder?.childPath(row: UInt32(row)) else { return previewPane.show(nil) }
-        previewPane.show(URL(fileURLWithPath: p))
+        guard let row, let folder, let u = Self.itemURL(folder, row) else { return previewPane.show(nil) }
+        previewPane.show(u)
     }
 
     private func layoutCard() {
@@ -1144,9 +1144,16 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         return selectedRows.compactMap { folder.item(row: UInt32($0))?.name }
     }
 
+    /// Krenaktron fork: the item of a row, a folder or not as the list says it: without that Foundation looks at the disk, which on a
+    /// network share held the window for each item (2026-12-20).
+    static func itemURL(_ folder: Folder, _ row: Int) -> URL? {
+        guard let path = folder.childPath(row: UInt32(row)), let item = folder.item(row: UInt32(row)) else { return nil }
+        return URL(fileURLWithPath: path, isDirectory: item.isDir && !item.link)
+    }
+
     var selectedURLs: [URL] {
         guard let folder else { return [] }
-        return selectedRows.compactMap { folder.childPath(row: UInt32($0)).map(URL.init(fileURLWithPath:)) }
+        return selectedRows.compactMap { Self.itemURL(folder, $0) }
     }
 
     /// Puts the lens under the one selected row, or hides it.
@@ -1234,7 +1241,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         let sel = selectedURLs
         commandBar.extract.isEnabled = any && archive == nil && !inTrash && !sel.isEmpty && sel.allSatisfy { isArchive(path: $0.path) }
         // Krenaktron fork: dimmed unless a folder picked has something to take out (no message box)
-        commandBar.ungroup.isEnabled = any && writable && archive == nil && !inTrash && Self.ungroupable(sel)
+        updateUngroup(sel, possible: any && writable && archive == nil && !inTrash)
         commandBar.compress.toolTip = ArchiveKinds.format(AppSettings.quickCompress).map { String(localized: "Compress to \($0.title)") } ?? String(localized: "Compress")
         commandBar.preview.isEnabled = !pageShown
         commandBar.preview.isOn = previewShown
@@ -1766,7 +1773,39 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         return any
     }
 
+    /// The last question about the Ungroup button: an older answer is dropped.
+    private var ungroupAsk = 0
+
+    /// The button follows the folders picked from a background thread: on a network share this very question held the window for
+    /// 4 s at a click on a large folder (2026-12-20). Until the answer the button stays as it is.
+    private func updateUngroup(_ picked: [URL], possible: Bool) {
+        ungroupAsk += 1
+        guard possible, let folder, selectedRows.allSatisfy({ folder.item(row: UInt32($0)).map { $0.isDir && !$0.link } ?? false }) else {
+            commandBar.ungroup.isEnabled = false
+            return
+        }
+        let ask = ungroupAsk
+        Task.detached(priority: .userInitiated) {
+            // a selection being dragged over or held down with the arrows asks once, at its end
+            try? await Task.sleep(for: .milliseconds(60))
+            guard await MainActor.run(body: { [weak self] in self?.ungroupAsk == ask }) else { return }
+            let can = Self.ungroupable(picked)
+            await MainActor.run { [weak self] in
+                guard let self, self.ungroupAsk == ask else { return }
+                self.commandBar.ungroup.isEnabled = can
+            }
+        }
+    }
+
+    /// For the menu, which cannot wait: on a share a folder is taken to hold something (an empty one is left as it is).
+    private static func ungroupableNow(_ urls: [URL]) -> Bool {
+        guard let first = urls.first else { return false }
+        if Mounts.network(holding: first.path) != nil { return true }
+        return ungroupable(urls)
+    }
+
     nonisolated private static func hasContent(_ u: URL) -> Bool {
+        if Mounts.network(holding: u.path) != nil { return folderItemCount(path: u.path) > 0 }
         guard let dir = opendir(u.path) else { return false }
         defer { closedir(dir) }
         while let e = readdir(dir) {
@@ -1782,7 +1821,9 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
     /// Krenaktron fork: the folders picked are watched, so Ungroup folder lights up or dims when
     /// something goes into them or leaves them (from this app or another).
     private func watchPickedFolders() {
-        let picked = Set(selectedURLs.prefix(20).filter { u in (try? u.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true })
+        // a share is not watched: opening the folder would hold the window, and changes made elsewhere are not told anyway
+        let dirs = selectedRows.prefix(20).filter { folder?.item(row: UInt32($0))?.isDir == true }
+        let picked = Set(dirs.compactMap { folder?.childPath(row: UInt32($0)) }.filter { Mounts.network(holding: $0) == nil }.map { URL(fileURLWithPath: $0, isDirectory: true) })
         for u in pickedWatchers.keys where !picked.contains(u) { pickedWatchers[u] = nil }
         for u in picked where pickedWatchers[u] == nil {
             pickedWatchers[u] = DirectoryWatcher(url: u) { [weak self] in self?.updateCommands() }
@@ -2024,9 +2065,9 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
             editArchive { try $0.rename(from: from, toName: newName) }
             return
         }
-        let from = folder?.childPath(row: UInt32(row)).map(URL.init(fileURLWithPath:)) ?? url.appendingPathComponent(original)
+        let from = folder.flatMap { Self.itemURL($0, row) } ?? url.appendingPathComponent(original)
         let oldExt = (original as NSString).pathExtension, newExt = (newName as NSString).pathExtension
-        let isFile = !((try? from.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? false)
+        let isFile = !(folder?.item(row: UInt32(row))?.isDir ?? false)
         if isFile, AppSettings.warnExtensionChange, oldExt.lowercased() != newExt.lowercased() {
             let alert = NSAlert()
             alert.messageText = newExt.isEmpty
@@ -2196,6 +2237,8 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
 
     /// Whether an item's contents are still in the cloud (macOS marks it "dataless").
     static func isOnlineOnly(_ path: String) -> Bool {
+        // (a cloud's folders are on this Mac, never on a share)
+        guard Mounts.network(holding: path) == nil else { return false }
         var st = stat()
         return lstat(path, &st) == 0 && st.st_flags & 0x4000_0000 != 0
     }
@@ -2216,7 +2259,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         var files: [URL] = []
         for row in rows {
             guard let item = folder.item(row: UInt32(row)), let path = folder.childPath(row: UInt32(row)) else { continue }
-            let u = URL(fileURLWithPath: path)
+            let u = URL(fileURLWithPath: path, isDirectory: item.isDir && !item.link)
             // a Finder smart folder opens as its results, like a folder
             if archive == nil, rows.count == 1, SmartFolder.isSmartFolder(u) {
                 onOpenFolder?(SmartFolder.url(u))
@@ -2573,7 +2616,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         }
         // Krenaktron fork: Ungroup folder, for folders only
         if !items.isEmpty, archive == nil, items.allSatisfy({ $0.isDir && !display.isPackage($0) }) {
-            b.add(String(localized: "Ungroup folder"), "ungroup", enabled: Self.ungroupable(urls)) { [weak self] in self?.ungroupFolders() }
+            b.add(String(localized: "Ungroup folder"), "ungroup", enabled: Self.ungroupableNow(urls)) { [weak self] in self?.ungroupFolders() }
         }
         b.sub(String(localized: "Tags"), "tag") { MenuActions.tagsMenu(urls, $0) }
         if archive == nil { b.sub(String(localized: "Scripts"), "scroll-text") { [weak self] m in self?.scriptsMenu(m) } }
@@ -3049,7 +3092,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
             guard let item = folder?.item(row: UInt32(row)) else { return nil }
             return ArchiveDrag.provider(archive.archive, inner: archive.place.child(item.name), isDir: item.isDir)
         }
-        return folder?.childPath(row: UInt32(row)).map { URL(fileURLWithPath: $0) as NSURL }
+        return folder.flatMap { Self.itemURL($0, row) as NSURL? }
     }
 
     /// Inside an archive, the members dragged, for a drop elsewhere in the app.
@@ -3254,6 +3297,13 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
     /// The details box for a row (Settings › Files › Show details on hover).
     func hoverDetails(row: Int) -> String? {
         guard let folder, archive == nil, let item = folder.item(row: UInt32(row)), let p = folder.childPath(row: UInt32(row)) else { return nil }
+        // Krenaktron fork: on a network share, what the list knows (the rest would open the file with the window waiting)
+        if Mounts.network(holding: p) != nil {
+            var lines = [display.name(item), display.kind(item)]
+            if !item.isDir { lines.append(display.size(item)) }
+            lines.append(display.date(item.modifiedMs))
+            return lines.filter { !$0.isEmpty }.joined(separator: "\n")
+        }
         return PreviewPane.hoverDetails(URL(fileURLWithPath: p), folder: item.isDir)
     }
 
@@ -3842,7 +3892,12 @@ extension FileListController {
             var tags: [String: String] = [:]
             var colors: [String: [Int]] = [:]
             if let gathered {
-                for path in gathered {
+                let many = itemTags(paths: gathered)
+                for t in many.found {
+                    if wantTags { tags[t.item] = TagColors.names(of: t.data).joined(separator: ", ") }
+                    if wantColors { colors[t.item] = TagColors.colors(of: t.data, known: known) }
+                }
+                for path in many.left {
                     if wantTags, let t = try? URL(fileURLWithPath: path).resourceValues(forKeys: [.tagNamesKey]).tagNames, !t.isEmpty {
                         tags[path] = t.joined(separator: ", ")
                     }
@@ -3854,7 +3909,9 @@ extension FileListController {
             } else if wantColors {
                 colors = TagColors.folder(dir, known: known)
             }
-            if wantTags && gathered == nil {
+            if wantTags && gathered == nil, let tagged = folderTags(path: dir.path) {
+                for t in tagged { tags[t.item] = TagColors.names(of: t.data).joined(separator: ", ") }
+            } else if wantTags && gathered == nil {
                 let names = (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []
                 for n in names {
                     if let t = try? dir.appendingPathComponent(n).resourceValues(forKeys: [.tagNamesKey]).tagNames, !t.isEmpty {
@@ -4023,6 +4080,8 @@ final class ProgressCard {
 enum SpotlightProps {
     /// For each item in `dir` that has any of `columns`: its texts. Blocks: off the main thread.
     nonisolated static func read(_ dir: URL, _ columns: [ListColumn]) -> [String: [ListColumn: String]] {
+        // a Windows computer has no Spotlight: each file was opened through the share for nothing
+        if servedFolder(path: dir.path) { return [:] }
         let names = (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []
         var out: [String: [ListColumn: String]] = [:]
         // a folder of many thousands: only the first 5000 are read, so it never holds up

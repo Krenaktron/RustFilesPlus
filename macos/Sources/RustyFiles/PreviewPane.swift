@@ -209,22 +209,26 @@ final class PreviewPane: FlippedView {
             viewer.load(nil)
             return
         }
-        let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .isPackageKey])
-        let folder = values?.isDirectory == true && values?.isPackage != true
-        nameLabel.stringValue = FileManager.default.displayName(atPath: url.path)
+        // Krenaktron fork: on a network share the list already said what it is, and its properties come from the background
+        let remote = Mounts.network(holding: url.path) != nil
+        let values = remote ? nil : try? url.resourceValues(forKeys: [.isDirectoryKey, .isPackageKey])
+        let folder = remote
+            ? url.hasDirectoryPath && !ItemDisplay.isPackageDirectory(named: url.lastPathComponent)
+            : values?.isDirectory == true && values?.isPackage != true
+        nameLabel.stringValue = Mounts.title(url.path)
 
         if folder {
             viewer.isHidden = true
             viewer.load(nil)
             iconView.isHidden = false
-            iconView.image = NSWorkspace.shared.icon(forFile: url.path)
+            iconView.image = remote ? NSWorkspace.shared.icon(for: .folder) : NSWorkspace.shared.icon(forFile: url.path)
         } else {
             viewer.isHidden = false
             iconView.isHidden = true
             viewer.load(url, resumeAt: Self.resume?.url == url ? Self.resume?.at : nil)
         }
         viewer.frame = visualBox.bounds
-        setProperties(Self.quickProperties(url, folder: folder))
+        setProperties(remote ? [] : Self.quickProperties(url, folder: folder, Self.quickPropertiesRaw(url)))
         // Krenaktron fork: the picture's proportions, for the handle's double click
         if !folder {
             let aspectGen = generation
@@ -241,11 +245,13 @@ final class PreviewPane: FlippedView {
         // the slow ones (folder contents, picture size, duration) come when they are known
         let gen = generation
         DispatchQueue.global(qos: .userInitiated).async {
+            let late = remote ? Self.quickPropertiesRaw(url) : nil
             let more = Self.slowProperties(url, folder: folder)
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
-                    guard gen == self.generation, !more.isEmpty else { return }
-                    self.setProperties(self.properties + more)
+                    let quick = remote ? Self.quickProperties(url, folder: folder, late) : []
+                    guard gen == self.generation, !(quick + more).isEmpty else { return }
+                    self.setProperties(self.properties + quick + more)
                 }
             }
         }
@@ -331,8 +337,7 @@ final class PreviewPane: FlippedView {
         return lines.joined(separator: "\n")
     }
 
-    private static func quickProperties(_ url: URL, folder: Bool) -> [(String, String)] {
-        let v = quickPropertiesRaw(url)
+    private static func quickProperties(_ url: URL, folder: Bool, _ v: URLResourceValues?) -> [(String, String)] {
         var out: [(String, String)] = []
         out.append((String(localized: "Type"), v?.localizedTypeDescription ?? (folder ? String(localized: "Folder") : "")))
         if !folder, let s = v?.fileSize { out.append((String(localized: "Size"), formatSize(bytes: UInt64(s)))) }

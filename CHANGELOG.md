@@ -16,6 +16,19 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 - **A network share being connected to shows it.** The first connection to a computer takes macOS up to 3.5 s, and the row
   clicked gave no sign of it. It now has a spinner until the share is connected, and more clicks on it are ignored meanwhile.
   Where: sidebar › Network.
+- **Folders of a computer with RustFilesPlus Server open at once.** Over a network share macOS asks for every item apart: a
+  folder of 2,500 items took 3 to 10 s. The server now reads the folder on its own disk when asked and sends the whole list
+  (names, sizes, dates, attributes); the number of items under each folder and the Finder tags come the same way. Opening,
+  copying and renaming go through the share as before. The Mac takes the list only when the
+  share's root was made at the same moment on both sides; with an older server, or one that does not answer, macOS lists the
+  folder as before. Update the server too. Where: every view, search results (tags).
+- **Clicking and opening folders on a network share no longer holds the window.** The Ungroup button, the tab's name, the path at
+  the top, the preview, the thumbnails and the tip under the pointer asked the computer with the window waiting: 4 s at a click
+  on a folder of 5,000 items, and 4 s more to open it. They now use what the list says, or ask in the background.
+- **Searches and lists over the network answer sooner**: small messages were held back by the network (about 40 ms each).
+- **A power cut no longer makes RustFilesPlus Server forget the Macs with access.** Its files are now written down to the disk
+  before they replace the old ones, and the list of Macs has a copy. The server also uses eight processor cores at most.
+- **A share whose computer went away is not shown as an empty folder** any more, but with the error.
 - **No more wait cursor when a computer's shares are connected.** The window asked every connected share for its free space, name and address several times for each share connected (and every 20 seconds), and waited for the computer at the other end. It now reads the list macOS already keeps, which waits for nobody (`Mounts.swift`); pinned places and tree folders on a share are read in the background, and several shares connected in a row draw the sidebar and Home once. Measured with one share reconnected: 190 ms of volume queries on the window's thread before, none after. Where: sidebar, Home, instant search.
 - **Disks that wake after RustFilesPlus Server are served.** The server looked for disks only when it started: a USB case
   still waking when Windows started the service was never listed nor searched. Disks and shares are now looked for every

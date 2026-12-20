@@ -37,6 +37,8 @@ velopack = { path = "../../vendor/velopack" }
 # server uses (aws-lc would need CMake)
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 ring = "0.17"
+# names listed by the server, accented as macOS gives them (netfolders.rs); already in the tree through other crates
+unicode-normalization = "0.1"
 
 [dev-dependencies]
 zip = { version = "9.3", default-features = false, features = ["deflate-flate2-zlib-rs", "deflate64", "aes-crypto"] }

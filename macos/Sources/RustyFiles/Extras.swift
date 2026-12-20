@@ -324,10 +324,20 @@ enum TagColors {
         guard size > 0 else { return [] }
         var data = Data(count: size)
         let got = data.withUnsafeMutableBytes { getxattr(path, attribute, $0.baseAddress, size, 0, XATTR_NOFOLLOW) }
-        guard got > 0,
-            let list = (try? PropertyListSerialization.propertyList(from: data.prefix(got), format: nil)) as? [String]
-        else { return [] }
-        return list.compactMap { entry in
+        return got > 0 ? colors(of: data.prefix(got), known: known) : []
+    }
+
+    /// The tags kept in the attribute, each as "Name\nIndex".
+    nonisolated private static func entries(_ data: Data) -> [String] {
+        (try? PropertyListSerialization.propertyList(from: data, format: nil)) as? [String] ?? []
+    }
+
+    nonisolated static func names(of data: Data) -> [String] {
+        entries(data).map { String($0.split(separator: "\n", omittingEmptySubsequences: false).first ?? "") }.filter { !$0.isEmpty }
+    }
+
+    nonisolated static func colors(of data: Data, known: [String: Int]) -> [Int] {
+        entries(data).compactMap { entry in
             let parts = entry.split(separator: "\n", omittingEmptySubsequences: false)
             let name = String(parts.first ?? "")
             // a tag set by name (setResourceValue(.tagNamesKey), the Tags panel, other apps) is
@@ -341,6 +351,16 @@ enum TagColors {
 
     /// Every tagged name in `dir`: its tag colours.
     nonisolated static func folder(_ dir: URL, known: [String: Int]) -> [String: [Int]] {
+        // on a computer with RustFilesPlus Server: all at once, instead of listing the folder again and one question per item,
+        // which kept the share busy for seconds while the next folder waited (2026-12-20)
+        if let tagged = folderTags(path: dir.path) {
+            return Dictionary(tagged.map { ($0.item, colors(of: $0.data, known: known)) }, uniquingKeysWith: { a, _ in a }).filter { !$0.value.isEmpty }
+        }
+        return folderHere(dir, known: known)
+    }
+
+    /// The same, asked of macOS item by item.
+    nonisolated static func folderHere(_ dir: URL, known: [String: Int]) -> [String: [Int]] {
         var out: [String: [Int]] = [:]
         for n in (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [] {
             let c = read(dir.appendingPathComponent(n).path, known: known)

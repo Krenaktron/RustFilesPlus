@@ -50,6 +50,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if ProcessInfo.processInfo.environment["RF_NOFERRY"] == nil { FerryService.shared.startIfEnabled() }
         // RF_SELFTEST (development): copies, moves, undoes and redoes in a scratch folder, prints, quits
         if ProcessInfo.processInfo.environment["RF_SELFTEST"] != nil { return SelfTest.run() }
+        if let roots = ProcessInfo.processInfo.environment["RF_COMPARE_FOLDERS"] { return FolderCompare.run(roots.split(separator: ":").map(String.init)) }
         // RF_DEMO_MENU=item|background (development): the list's menu opens by itself, to be looked at
         // RF_DEMO_PREVIEW=row (development): the preview pane open on that row, not remembered
         if let row = ProcessInfo.processInfo.environment["RF_DEMO_PREVIEW"].flatMap(Int.init) {
