@@ -13,6 +13,9 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
   macOS's thumbnail maker (it holds the last big pictures long after their thumbnails are done) is freed first. One with a file
   open in another program is still refused, and the message now names the program instead of "OSStatus error -47".
   Disks plugged into the Mac are ejected as before. Where: the eject button and menu of Drives (`Mounts.disconnect`).
+- **A network share being connected to shows it.** The first connection to a computer takes macOS up to 3.5 s, and the row
+  clicked gave no sign of it. It now has a spinner until the share is connected, and more clicks on it are ignored meanwhile.
+  Where: sidebar › Network.
 - **No more wait cursor when a computer's shares are connected.** The window asked every connected share for its free space, name and address several times for each share connected (and every 20 seconds), and waited for the computer at the other end. It now reads the list macOS already keeps, which waits for nobody (`Mounts.swift`); pinned places and tree folders on a share are read in the background, and several shares connected in a row draw the sidebar and Home once. Measured with one share reconnected: 190 ms of volume queries on the window's thread before, none after. Where: sidebar, Home, instant search.
 - **Disks that wake after RustFilesPlus Server are served.** The server looked for disks only when it started: a USB case
   still waking when Windows started the service was never listed nor searched. Disks and shares are now looked for every

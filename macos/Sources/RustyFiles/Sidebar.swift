@@ -181,6 +181,9 @@ final class SidebarView: FlippedView {
     private static let ejectStateChanged = Notification.Name("rfSidebarEjectStateChanged")
     private static var ejecting: Set<String> = []
 
+    /// Something in the sidebar started or ended being ejected or connected to.
+    static func busyChanged() { NotificationCenter.default.post(name: ejectStateChanged, object: nil) }
+
     static func isEjecting(_ volume: URL) -> Bool { ejecting.contains(Mounts.path(volume)) }
 
     static func beginEject(_ volume: URL) -> Bool {
@@ -520,8 +523,10 @@ final class SidebarListView: HoverView {
         let rows = rects()
         var active: Set<String> = []
         for (i, item) in items.enumerated() {
-            guard item.ejectable, let url = item.url, SidebarView.isEjecting(url) else { continue }
-            let path = Mounts.path(url)
+            guard let url = item.url else { continue }
+            let connecting = item.kind == .network && ConnectServer.connecting.contains(url)
+            guard connecting || item.ejectable && SidebarView.isEjecting(url) else { continue }
+            let path = connecting ? url.absoluteString : Mounts.path(url)
             active.insert(path)
             let spinner = ejectIndicators[path] ?? EjectIndicator(frame: .zero)
             spinner.frame = ejectRect(i, row: rows[i])
@@ -529,7 +534,7 @@ final class SidebarListView: HoverView {
                 spinner.style = .spinning
                 spinner.controlSize = .small
                 spinner.isIndeterminate = true
-                spinner.setAccessibilityLabel(String(localized: "Ejecting…"))
+                spinner.setAccessibilityLabel(connecting ? String(localized: "Connecting to \(item.title)") : String(localized: "Ejecting…"))
                 addSubview(spinner)
                 spinner.startAnimation(nil)
                 ejectIndicators[path] = spinner
@@ -799,7 +804,7 @@ final class SidebarListView: HoverView {
                     Draw.icon(item.expanded ? "chevron-down" : "chevron-right", in: NSRect(x: x, y: r.minY, width: 12, height: r.height), size: 12, color: p.textTertiary)
                 }
                 Draw.icon(item.icon, in: NSRect(x: x + 14, y: r.minY, width: 16, height: r.height), size: 16, color: item.kind == .network ? (item.away ? p.textTertiary : p.textSecondary) : p.accent)
-                Draw.text(item.title, in: NSRect(x: x + 14 + 16 + 8, y: r.minY, width: max(r.maxX - (x + 38) - 4, 0), height: r.height), font: Self.itemFont, color: item.away ? p.textSecondary : p.text)
+                Draw.text(item.title, in: NSRect(x: x + 14 + 16 + 8, y: r.minY, width: max(r.maxX - (x + 38) - (item.url.map(ConnectServer.connecting.contains) == true ? 26 : 4), 0), height: r.height), font: Self.itemFont, color: item.away ? p.textSecondary : p.text)
                 continue
             } else {
                 Draw.icon(item.icon, in: NSRect(x: r.minX + 8, y: r.minY, width: 16, height: r.height), size: 16, color: iconColor)

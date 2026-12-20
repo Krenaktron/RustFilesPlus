@@ -61,17 +61,17 @@ enum Mounts {
     /// does not answer, which is for disks that can be unplugged; a share in use is refused here too (an open file), and then
     /// false: the usual way asks its program to let go. Not on the main thread.
     static func disconnect(_ volume: URL) -> Bool {
-        let now = all()
-        guard let share = now.first(where: { $0.path == volume.path }), share.isNetwork else { return false }
-        // the folders macOS connected by itself inside it go first, the deepest before
-        let inside = now.filter { $0.path.hasPrefix(share.path + "/") }.sorted { $0.path.utf8.count > $1.path.utf8.count }
-        guard inside.allSatisfy(\.isNetwork) else { return false }
-        return inside.allSatisfy { letGo($0.path) } && letGo(share.path)
+        guard let share = all().first(where: { $0.path == volume.path }), share.isNetwork else { return false }
+        // The folders macOS connected by itself inside it go with it. Disconnected one by one, they made macOS leave the share's
+        // empty folder in /Volumes, and the next connection was named "Data-1".
+        return letGo(share.path)
     }
 
     private static func letGo(_ path: String) -> Bool {
         // up to 3 s for what ends by itself: a folder this app is reading, the thumbnail maker closing
         let end = DispatchTime.now() + 3
+        // another program has a second: Finder looks at a folder for an instant when the shares inside it go
+        let patience = DispatchTime.now() + 1
         repeat {
             if unmount(path, 0) == 0 { return true }
             guard errno == EBUSY else { return false }
@@ -80,7 +80,7 @@ enum Mounts {
             // and macOS starts it again for the next thumbnail. Another program is judged once it is gone: one that only
             // watches a folder holds nothing back.
             let thumbnailers = holders.filter(\.isThumbnailer)
-            if thumbnailers.isEmpty, holders.contains(where: { $0.pid != getpid() }) { return false }
+            if thumbnailers.isEmpty, DispatchTime.now() > patience, holders.contains(where: { $0.pid != getpid() }) { return false }
             for h in thumbnailers { kill(h.pid, SIGTERM) }
             usleep(100_000)
         } while DispatchTime.now() < end
@@ -95,8 +95,12 @@ enum Mounts {
         }
     }
 
-    /// The programs of this account with something open on the disk mounted at `path`.
+    /// The programs of this account with something open on the disk mounted at `path`, or on a share inside it.
     private static func holders(of path: String) -> [Holder] {
+        ([path] + all().map(\.path).filter { $0.hasPrefix(path + "/") }).flatMap(holders(on:))
+    }
+
+    private static func holders(on path: String) -> [Holder] {
         var pids = [pid_t](repeating: 0, count: 4096)
         let size = MemoryLayout<pid_t>.size
         let got = proc_listpidspath(UInt32(PROC_ALL_PIDS), 0, path, UInt32(PROC_LISTPIDSPATH_PATH_IS_VOLUME), &pids, Int32(pids.count * size))

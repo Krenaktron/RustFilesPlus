@@ -36,7 +36,13 @@ enum ConnectServer {
         mount(url, window: window, then: open)
     }
 
+    /// Krenaktron fork: the addresses being connected to; their rows in the sidebar show it. The first connection to a computer
+    /// takes macOS up to 3.5 s.
+    private(set) static var connecting: Set<URL> = [] { didSet { SidebarView.busyChanged() } }
+
     static func mount(_ url: URL, window: NSWindow?, then open: @escaping (URL) -> Void) {
+        // a second click while it connects asks for nothing more
+        guard connecting.insert(url).inserted else { return }
         let job = StatusCenter.shared.add(title: String(localized: "Connecting to \(url.host ?? url.absoluteString)"), folder: nil, cancel: nil)
         // macOS asks for the name and password itself when the server wants them
         let ui = NSMutableDictionary()
@@ -44,6 +50,7 @@ enum ConnectServer {
         var request: AsyncRequestID?
         let status = NetFSMountURLAsync(url as CFURL, nil, nil, nil, ui, nil, &request, DispatchQueue.main) { status, _, mounts in
             MainActor.assumeIsolated {
+                connecting.remove(url)
                 let points = (mounts as? [String]) ?? []
                 if status == 0, let first = points.first {
                     job.succeed()
@@ -63,6 +70,7 @@ enum ConnectServer {
             }
         }
         if status != 0 {
+            connecting.remove(url)
             let text = String(localized: "Could not connect to \(url.absoluteString) (error \(Int(status))).")
             job.fail(text)
             fail(text, window)
