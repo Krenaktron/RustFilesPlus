@@ -345,7 +345,9 @@ final class InstantDisksFlyout: NSViewController {
             stack.topAnchor.constraint(equalTo: root.topAnchor, constant: Self.margin),
             root.bottomAnchor.constraint(equalTo: stack.bottomAnchor, constant: Self.margin),
         ])
-        preferredContentSize = root.fittingSize // the popover follows
+        // the popover follows, also when a row goes (the view's own fitting size kept the height it had)
+        let size = stack.fittingSize
+        preferredContentSize = NSSize(width: size.width + 2 * Self.margin, height: size.height + 2 * Self.margin)
     }
 
     @objc private func toggled(_ sender: NSButton) {
