@@ -1,4 +1,9 @@
 {
+"Instant search speed": "Ակնթարթային որոնման արագությունը",
+"Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "Որոնում է %@ յուրաքանչյուր միացված NTFS սկավառակում, այս Mac-ում կամ ցանցի համակարգչում, ակնթարթային որոնմամբ (սկավառակի ֆայլերի աղյուսակ) և սովորական որոնմամբ, որն անցնում է պանակներով առավելագույնը 20 վայրկյան։ Մինչև կես րոպե մեկ սկավառակի համար։",
+"standard search %@": "սովորական որոնում %@",
+"standard search not finished after %@ (%@ folders)": "սովորական որոնումը չավարտվեց %@ անց (%@ պանակ)",
+"%@ found in %@": "գտնվել է %@՝ %@ում",
 "“%@” no longer lets this Mac search: right-click one of its shares › Include in Instant Search": "“%@”-ը այլևս թույլ չի տալիս այս Mac-ին որոնել՝ աջ սեղմեք նրա ընդհանուր թղթապանակներից մեկի վրա › Ներառել ակնթարթային որոնման մեջ",
 "Search box always open": "Որոնման դաշտը միշտ բաց է",
 "Beside the address. ⚡ and the magnifier choose what it searches: every NTFS disk, or this folder and its subfolders. Off: it opens with them.": "Հասցեի կողքին։ ⚡-ն ու խոշորացույցը ընտրում են, թե որտեղ որոնել՝ բոլոր NTFS սկավառակներում, թե այս թղթապանակում և դրա ենթաթղթապանակներում։ Անջատված՝ բացվում է դրանցով։",

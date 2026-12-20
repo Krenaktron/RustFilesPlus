@@ -1,4 +1,9 @@
 {
+"Instant search speed": "Szybkość wyszukiwania błyskawicznego",
+"Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "Szuka %@ na każdym podłączonym dysku NTFS, na tym Macu lub na komputerze w sieci, wyszukiwaniem błyskawicznym (tabela plików dysku) i wyszukiwaniem standardowym, które przechodzi przez foldery najwyżej 20 sekund. Do pół minuty na dysk.",
+"standard search %@": "wyszukiwanie standardowe %@",
+"standard search not finished after %@ (%@ folders)": "wyszukiwanie standardowe nieukończone po %@ (foldery: %@)",
+"%@ found in %@": "znaleziono %@ w %@",
 "“%@” no longer lets this Mac search: right-click one of its shares › Include in Instant Search": "„%@” nie pozwala już temu Macowi wyszukiwać: kliknij prawym przyciskiem jeden z jego udziałów › Dołącz do wyszukiwania błyskawicznego",
 "Search box always open": "Pole wyszukiwania zawsze otwarte",
 "Beside the address. ⚡ and the magnifier choose what it searches: every NTFS disk, or this folder and its subfolders. Off: it opens with them.": "Obok adresu. ⚡ i lupa wybierają, co przeszukuje: wszystkie dyski NTFS albo ten folder i jego podfoldery. Wyłączone: otwiera się nimi.",

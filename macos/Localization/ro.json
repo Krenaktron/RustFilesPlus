@@ -1,4 +1,9 @@
 {
+"Instant search speed": "Viteza căutării instantanee",
+"Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "Caută %@ pe fiecare disc NTFS conectat, pe acest Mac sau pe un computer din rețea, cu căutarea instantanee (tabela de fișiere a discului) și cu căutarea standard, care parcurge dosarele cel mult 20 de secunde. Până la jumătate de minut pe disc.",
+"standard search %@": "căutare standard %@",
+"standard search not finished after %@ (%@ folders)": "căutarea standard nu s-a terminat după %@ (%@ dosare)",
+"%@ found in %@": "%@ găsite în %@",
 "“%@” no longer lets this Mac search: right-click one of its shares › Include in Instant Search": "„%@” nu mai lasă acest Mac să caute: clic dreapta pe una dintre partajările lui › Include în căutarea instantanee",
 "Search box always open": "Caseta de căutare mereu deschisă",
 "Beside the address. ⚡ and the magnifier choose what it searches: every NTFS disk, or this folder and its subfolders. Off: it opens with them.": "Lângă adresă. ⚡ și lupa aleg ce caută: toate discurile NTFS, sau acest dosar și subdosarele lui. Dezactivat: se deschide cu ele.",

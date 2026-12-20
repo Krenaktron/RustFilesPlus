@@ -1,4 +1,9 @@
 {
+"Instant search speed": "インスタント検索の速度",
+"Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "接続中の各NTFSディスク（このMacまたはネットワーク上のコンピュータ）で %@ を、インスタント検索（ディスクのファイルテーブル）と、フォルダを最大20秒たどる標準検索で探します。1ディスクにつき最大30秒ほどです。",
+"standard search %@": "標準検索 %@",
+"standard search not finished after %@ (%@ folders)": "標準検索は %@ 経過しても未完了（%@ フォルダ）",
+"%@ found in %@": "%@ 件を %@ で検出",
 "“%@” no longer lets this Mac search: right-click one of its shares › Include in Instant Search": "「%@」はこの Mac の検索をもう許可していません：その共有を右クリック › インスタント検索に含める",
 "Search box always open": "検索ボックスを常に表示",
 "Beside the address. ⚡ and the magnifier choose what it searches: every NTFS disk, or this folder and its subfolders. Off: it opens with them.": "アドレスの横に表示。⚡と虫めがねで検索対象を選びます：すべてのNTFSディスク、またはこのフォルダとサブフォルダ。オフ：それらのボタンで開きます。",

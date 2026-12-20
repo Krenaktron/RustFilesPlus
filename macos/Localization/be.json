@@ -1,4 +1,9 @@
 {
+"Instant search speed": "Хуткасць імгненнага пошуку",
+"Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "Шукае %@ на кожным падлучаным дыску NTFS, на гэтым Mac або на камп’ютары ў сетцы, імгненным пошукам (табліца файлаў дыска) і звычайным пошукам, які абыходзіць папкі не даўжэй за 20 секунд. Да паўхвіліны на дыск.",
+"standard search %@": "звычайны пошук %@",
+"standard search not finished after %@ (%@ folders)": "звычайны пошук не скончаны за %@ (папак: %@)",
+"%@ found in %@": "знойдзена %@ за %@",
 "“%@” no longer lets this Mac search: right-click one of its shares › Include in Instant Search": "“%@” больш не дазваляе гэтаму Mac шукаць: пстрыкніце правай кнопкай па адной з яго агульных папак › Уключыць у імгненны пошук",
 "Search box always open": "Поле пошуку заўсёды адкрытае",
 "Beside the address. ⚡ and the magnifier choose what it searches: every NTFS disk, or this folder and its subfolders. Off: it opens with them.": "Побач з адрасам. ⚡ і лупа выбіраюць, дзе шукаць: на ўсіх дысках NTFS або ў гэтай папцы і яе падпапках. Выключана: адкрываецца імі.",

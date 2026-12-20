@@ -1,4 +1,9 @@
 {
+"Instant search speed": "Brzina trenutačnog pretraživanja",
+"Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "Traži %@ na svakom povezanom NTFS disku, na ovom Macu ili na računalu u mreži, trenutačnim pretraživanjem (tablica datoteka diska) i standardnim pretraživanjem, koje obilazi mape najviše 20 sekundi. Do pola minute po disku.",
+"standard search %@": "standardno pretraživanje %@",
+"standard search not finished after %@ (%@ folders)": "standardno pretraživanje nije završeno nakon %@ (mapa: %@)",
+"%@ found in %@": "pronađeno %@ za %@",
 "“%@” no longer lets this Mac search: right-click one of its shares › Include in Instant Search": "“%@” više ne dopušta ovom Macu pretraživanje: desni klik na jedno od njegovih dijeljenja › Uključi u trenutačno pretraživanje",
 "Search box always open": "Okvir za pretraživanje uvijek otvoren",
 "Beside the address. ⚡ and the magnifier choose what it searches: every NTFS disk, or this folder and its subfolders. Off: it opens with them.": "Pokraj adrese. ⚡ i povećalo biraju što pretražuje: sve NTFS diskove, ili ovu mapu i njezine podmape. Isključeno: otvara se njima.",

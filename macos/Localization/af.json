@@ -1,4 +1,9 @@
 {
+"Instant search speed": "Spoed van kitssoektog",
+"Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "Soek %@ op elke gekoppelde NTFS-skyf, op hierdie Mac of op 'n netwerkrekenaar, met die kitssoektog (die skyf se lêertabel) en met die standaardsoektog, wat hoogstens 20 sekondes deur die vouers loop. Tot 'n halwe minuut per skyf.",
+"standard search %@": "standaardsoektog %@",
+"standard search not finished after %@ (%@ folders)": "standaardsoektog nie klaar na %@ nie (%@ vouers)",
+"%@ found in %@": "%@ gevind in %@",
 "“%@” no longer lets this Mac search: right-click one of its shares › Include in Instant Search": "“%@” laat hierdie Mac nie meer soek nie: regsklik op een van sy gedeelde vouers › Sluit in by Kitssoektog",
 "Search box always open": "Soekveld altyd oop",
 "Beside the address. ⚡ and the magnifier choose what it searches: every NTFS disk, or this folder and its subfolders. Off: it opens with them.": "Langs die adres. ⚡ en die vergrootglas kies wat dit deursoek: alle NTFS-skywe, of hierdie vouer en sy subvouers. Af: dit maak met hulle oop.",

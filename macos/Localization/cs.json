@@ -1,4 +1,9 @@
 {
+"Instant search speed": "Rychlost okamžitého hledání",
+"Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "Hledá %@ na každém připojeném disku NTFS, v tomto Macu nebo v počítači v síti, okamžitým hledáním (tabulka souborů disku) a standardním hledáním, které prochází složky nejvýše 20 sekund. Až půl minuty na disk.",
+"standard search %@": "standardní hledání %@",
+"standard search not finished after %@ (%@ folders)": "standardní hledání nedokončeno po %@ (složek: %@)",
+"%@ found in %@": "nalezeno %@ za %@",
 "“%@” no longer lets this Mac search: right-click one of its shares › Include in Instant Search": "„%@“ už tomuto Macu nedovolí hledat: klikněte pravým tlačítkem na jeho sdílenou složku › Zahrnout do okamžitého hledání",
 "Search box always open": "Pole hledání stále otevřené",
 "Beside the address. ⚡ and the magnifier choose what it searches: every NTFS disk, or this folder and its subfolders. Off: it opens with them.": "Vedle adresy. ⚡ a lupa volí, co prohledává: všechny disky NTFS, nebo tuto složku a její podsložky. Vypnuto: otevře se jimi.",

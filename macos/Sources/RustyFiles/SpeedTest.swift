@@ -34,7 +34,7 @@ final class SpeedTest {
     func stop() { cancelled = true }
 
     func run() {
-        guard !isRunning else { return }
+        guard !isRunning, !InstantSpeedTest.shared.isRunning else { return } // Krenaktron fork: one test at a time
         cancelled = false
         state = .running(String(localized: "Making the test folders…"))
         let sizes = [1_000, 10_000, 100_000]
@@ -120,6 +120,7 @@ extension SettingsContent {
                 },
                 empty: "", rowActions: [], buttons: []))
         }
+        rows += InstantSpeedTest.rows() // Krenaktron fork: the instant search's own test
         return rows
     }
 }

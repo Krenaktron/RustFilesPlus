@@ -1,4 +1,9 @@
 {
+"Instant search speed": "მყისიერი ძიების სიჩქარე",
+"Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "ეძებს %@-ს ყველა დაკავშირებულ NTFS დისკზე, ამ Mac-ზე ან ქსელის კომპიუტერზე, მყისიერი ძიებით (დისკის ფაილების ცხრილი) და სტანდარტული ძიებით, რომელიც საქაღალდეებს მაქსიმუმ 20 წამს გადის. დისკზე ნახევარ წუთამდე.",
+"standard search %@": "სტანდარტული ძიება %@",
+"standard search not finished after %@ (%@ folders)": "სტანდარტული ძიება არ დასრულდა %@-ის შემდეგ (%@ საქაღალდე)",
+"%@ found in %@": "ნაპოვნია %@, დრო %@",
 "“%@” no longer lets this Mac search: right-click one of its shares › Include in Instant Search": "“%@” აღარ აძლევს ამ Mac-ს ძიების უფლებას: დააწკაპუნეთ მარჯვენა ღილაკით მის ერთ-ერთ გაზიარებულ საქაღალდეზე › მყისიერ ძიებაში ჩართვა",
 "Search box always open": "საძიებო ველი ყოველთვის ღიაა",
 "Beside the address. ⚡ and the magnifier choose what it searches: every NTFS disk, or this folder and its subfolders. Off: it opens with them.": "მისამართის გვერდით. ⚡ და გამადიდებელი ირჩევენ, სად მოიძებნოს: ყველა NTFS დისკზე, ან ამ საქაღალდესა და მის ქვესაქაღალდეებში. გამორთული: იხსნება მათით.",

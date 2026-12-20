@@ -13,6 +13,10 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
   from its kept index and the change journal. Tested on Windows with a virtual disk: arriving, leaving, coming back, and
   taken out and put back at once.
 - **The search box's disk list has the same margin on every side** (its text touched the left edge).
+- **A search over the network brings only what is asked for.** The server sent the hits of every disk of the computer, and the
+  Mac threw away the ones outside the connected shares. The Mac now names the shares it searches, and the server looks in and
+  sends only those. Measured over Wi-Fi with `*.jpg`: from 8.0 s to 0.6 s, with the same hits. An older server still works,
+  as slowly as before: update it too.
 - **The instant search follows the shares connected on this Mac.** A network computer's shares were listed and searched even
   when they were not connected, so an ejected one stayed in the disk list and its files in the results. The results, the
   disk list, the box's count and Settings now follow what is connected, at once, also while a search or the list is open.
@@ -23,6 +27,10 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
   unchecked, and choosing it pairs again through that share.
 
 ## Added
+- **A speed test of the instant search**, in Settings › Speed test, under the folder listing one. On each NTFS disk connected
+  now, on this Mac or on a network computer, it looks for `*.jpg` with the instant search (the middle of three runs) and with
+  the standard search, which walks the folders and is stopped after 20 seconds. Read only. Tested with two network disks; not
+  tested with an NTFS disk on the Mac.
 - **Network computers in the sidebar.** A Network section, after Drives, lists the computers that share files on the local
   network: Windows computers (WS-Discovery, with their NetBIOS name) and the ones announced by Bonjour (Macs, NAS, Linux).
   A computer opens to its shares: the mounted ones, and all of them when it has RustFilesPlus Server; a share not mounted

@@ -1,4 +1,9 @@
 {
+"Instant search speed": "سرعت جستجوی فوری",
+"Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "%@ را در هر دیسک NTFS متصل، روی این مک یا رایانه‌ای در شبکه، با جستجوی فوری (جدول پرونده‌های دیسک) و با جستجوی معمولی که حداکثر ۲۰ ثانیه پوشه‌ها را می‌پیماید جستجو می‌کند. تا نیم دقیقه برای هر دیسک.",
+"standard search %@": "جستجوی معمولی %@",
+"standard search not finished after %@ (%@ folders)": "جستجوی معمولی پس از %@ تمام نشد (%@ پوشه)",
+"%@ found in %@": "%@ مورد در %@ پیدا شد",
 "“%@” no longer lets this Mac search: right-click one of its shares › Include in Instant Search": "“%@” دیگر به این Mac اجازهٔ جستجو نمی‌دهد: روی یکی از پوشه‌های اشتراکی آن راست‌کلیک کنید › گنجاندن در جستجوی فوری",
 "Search box always open": "کادر جستجو همیشه باز",
 "Beside the address. ⚡ and the magnifier choose what it searches: every NTFS disk, or this folder and its subfolders. Off: it opens with them.": "کنار نشانی. ⚡ و ذره‌بین انتخاب می‌کنند کجا جستجو شود: همهٔ دیسک‌های NTFS، یا این پوشه و زیرپوشه‌هایش. خاموش: با آن‌ها باز می‌شود.",

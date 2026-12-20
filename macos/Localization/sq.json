@@ -1,4 +1,9 @@
 {
+"Instant search speed": "Shpejtësia e kërkimit të çastit",
+"Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "Kërkon %@ në çdo disk NTFS të lidhur, në këtë Mac ose në një kompjuter të rrjetit, me kërkimin e çastit (tabela e skedarëve të diskut) dhe me kërkimin standard, që i përshkon dosjet për 20 sekonda më së shumti. Deri në gjysmë minute për disk.",
+"standard search %@": "kërkimi standard %@",
+"standard search not finished after %@ (%@ folders)": "kërkimi standard nuk mbaroi pas %@ (%@ dosje)",
+"%@ found in %@": "%@ u gjetën për %@",
 "“%@” no longer lets this Mac search: right-click one of its shares › Include in Instant Search": "“%@” nuk e lejon më këtë Mac të kërkojë: kliko me të djathtën në një nga ndarjet e tij › Përfshi në kërkimin e menjëhershëm",
 "Search box always open": "Kutia e kërkimit gjithmonë e hapur",
 "Beside the address. ⚡ and the magnifier choose what it searches: every NTFS disk, or this folder and its subfolders. Off: it opens with them.": "Pranë adresës. ⚡ dhe zmadhuesi zgjedhin ku kërkon: në të gjithë disqet NTFS, ose në këtë dosje dhe nëndosjet e saj. Joaktive: hapet me to.",

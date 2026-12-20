@@ -1,4 +1,9 @@
 {
+"Instant search speed": "Kelajuan carian segera",
+"Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "Mencari %@ pada setiap cakera NTFS yang disambungkan, pada Mac ini atau pada komputer rangkaian, dengan carian segera (jadual fail cakera) dan dengan carian standard, yang menyusuri folder selama 20 saat paling lama. Sehingga setengah minit bagi setiap cakera.",
+"standard search %@": "carian standard %@",
+"standard search not finished after %@ (%@ folders)": "carian standard belum selesai selepas %@ (%@ folder)",
+"%@ found in %@": "%@ ditemui dalam %@",
 "“%@” no longer lets this Mac search: right-click one of its shares › Include in Instant Search": "“%@” tidak lagi membenarkan Mac ini mencari: klik kanan salah satu perkongsiannya › Sertakan dalam Carian segera",
 "Search box always open": "Kotak carian sentiasa terbuka",
 "Beside the address. ⚡ and the magnifier choose what it searches: every NTFS disk, or this folder and its subfolders. Off: it opens with them.": "Di sebelah alamat. ⚡ dan kanta pembesar memilih apa yang dicari: semua cakera NTFS, atau folder ini dan subfoldernya. Mati: ia dibuka dengannya.",

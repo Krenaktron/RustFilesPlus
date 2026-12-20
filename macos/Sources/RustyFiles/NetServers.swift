@@ -88,6 +88,10 @@ final class NetServers {
 
     func isConnected(_ address: String, _ share: String) -> Bool { connected[address]?.contains(share.lowercased()) ?? false }
 
+    /// Where a connected share is mounted ("/Volumes/Data").
+    func mountPath(_ address: String, _ share: String) -> String? { paths[address]?[share] }
+    private var paths: [String: [String: String]] = [:]
+
     /// The computers that answered last time and have a share connected here: the instant search asks them.
     var ready: [NetServer] {
         AppSettings.netServers.compactMap { a in
@@ -228,6 +232,7 @@ final class NetServers {
                 }
             }
             c.server.setMounts(mounts: map)
+            paths[address] = map
             now[address] = Set(map.keys.map { $0.lowercased() })
         }
         guard now != connected else { return }

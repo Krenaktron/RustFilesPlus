@@ -1,4 +1,9 @@
 {
+"Instant search speed": "Ταχύτητα άμεσης αναζήτησης",
+"Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "Αναζητά %@ σε κάθε συνδεδεμένο δίσκο NTFS, σε αυτό το Mac ή σε υπολογιστή του δικτύου, με την άμεση αναζήτηση (τον πίνακα αρχείων του δίσκου) και με την τυπική αναζήτηση, που διατρέχει τους φακέλους για 20 δευτερόλεπτα το πολύ. Έως μισό λεπτό ανά δίσκο.",
+"standard search %@": "τυπική αναζήτηση %@",
+"standard search not finished after %@ (%@ folders)": "η τυπική αναζήτηση δεν ολοκληρώθηκε μετά από %@ (%@ φάκελοι)",
+"%@ found in %@": "βρέθηκαν %@ σε %@",
 "“%@” no longer lets this Mac search: right-click one of its shares › Include in Instant Search": "Ο υπολογιστής “%@” δεν επιτρέπει πια σε αυτό το Mac να αναζητά: δεξί κλικ σε έναν κοινόχρηστο φάκελό του › Συμπερίληψη στην άμεση αναζήτηση",
 "Search box always open": "Πεδίο αναζήτησης πάντα ανοιχτό",
 "Beside the address. ⚡ and the magnifier choose what it searches: every NTFS disk, or this folder and its subfolders. Off: it opens with them.": "Δίπλα στη διεύθυνση. Το ⚡ και ο μεγεθυντικός φακός επιλέγουν τι αναζητεί: όλους τους δίσκους NTFS ή αυτόν τον φάκελο και τους υποφακέλους του. Ανενεργό: ανοίγει με αυτά.",

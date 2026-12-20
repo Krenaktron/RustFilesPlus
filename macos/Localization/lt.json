@@ -1,4 +1,9 @@
 {
+"Instant search speed": "Momentinės paieškos greitis",
+"Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "Ieško %@ kiekviename prijungtame NTFS diske, šiame „Mac“ arba tinklo kompiuteryje, momentine paieška (disko failų lentelė) ir įprasta paieška, kuri aplankus peržiūri ne ilgiau kaip 20 sekundžių. Iki pusės minutės vienam diskui.",
+"standard search %@": "įprasta paieška %@",
+"standard search not finished after %@ (%@ folders)": "įprasta paieška nebaigta po %@ (aplankų: %@)",
+"%@ found in %@": "rasta %@ per %@",
 "“%@” no longer lets this Mac search: right-click one of its shares › Include in Instant Search": "„%@“ nebeleidžia šiam „Mac“ ieškoti: dešiniuoju pelės mygtuku spustelėkite vieną jo bendrinamą aplanką › Įtraukti į momentinę paiešką",
 "Search box always open": "Paieškos laukas visada atidarytas",
 "Beside the address. ⚡ and the magnifier choose what it searches: every NTFS disk, or this folder and its subfolders. Off: it opens with them.": "Šalia adreso. ⚡ ir didinamasis stiklas parenka, kur ieškoti: visuose NTFS diskuose arba šiame aplanke ir jo poaplankiuose. Išjungta: atsidaro jais.",

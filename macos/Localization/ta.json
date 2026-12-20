@@ -1,4 +1,9 @@
 {
+"Instant search speed": "உடனடித் தேடலின் வேகம்",
+"Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "இந்த Mac அல்லது பிணையக் கணினியில் இணைக்கப்பட்ட ஒவ்வொரு NTFS வட்டிலும் %@ ஐ, உடனடித் தேடலாலும் (வட்டின் கோப்பு அட்டவணை), கோப்புறைகளை அதிகபட்சம் 20 வினாடிகள் கடந்து செல்லும் வழக்கமான தேடலாலும் தேடுகிறது. ஒரு வட்டுக்கு அரை நிமிடம் வரை.",
+"standard search %@": "வழக்கமான தேடல் %@",
+"standard search not finished after %@ (%@ folders)": "வழக்கமான தேடல் %@ க்குப் பிறகும் முடியவில்லை (%@ கோப்புறைகள்)",
+"%@ found in %@": "%@ கிடைத்தன, %@",
 "“%@” no longer lets this Mac search: right-click one of its shares › Include in Instant Search": "“%@” இனி இந்த Mac-ஐத் தேட அனுமதிக்காது: அதன் பகிர்வுகளில் ஒன்றை வலது கிளிக் செய்க › உடனடித் தேடலில் சேர்",
 "Search box always open": "தேடல் பெட்டி எப்போதும் திறந்திருக்கும்",
 "Beside the address. ⚡ and the magnifier choose what it searches: every NTFS disk, or this folder and its subfolders. Off: it opens with them.": "முகவரிக்கு அருகில். ⚡ மற்றும் உருப்பெருக்கி எதைத் தேடுவது என்பதைத் தேர்வு செய்கின்றன: எல்லா NTFS வட்டுகள், அல்லது இந்தக் கோப்புறை மற்றும் அதன் துணைக்கோப்புறைகள். முடக்கம்: அவற்றால் திறக்கும்.",

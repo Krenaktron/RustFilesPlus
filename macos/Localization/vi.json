@@ -1,4 +1,9 @@
 {
+"Instant search speed": "Tốc độ tìm kiếm tức thì",
+"Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "Tìm %@ trên mỗi ổ đĩa NTFS đang kết nối, trên máy Mac này hoặc trên máy tính trong mạng, bằng tìm kiếm tức thì (bảng tệp của ổ đĩa) và bằng tìm kiếm tiêu chuẩn, duyệt các thư mục trong tối đa 20 giây. Tối đa nửa phút cho mỗi ổ đĩa.",
+"standard search %@": "tìm kiếm tiêu chuẩn %@",
+"standard search not finished after %@ (%@ folders)": "tìm kiếm tiêu chuẩn chưa xong sau %@ (%@ thư mục)",
+"%@ found in %@": "tìm thấy %@ trong %@",
 "“%@” no longer lets this Mac search: right-click one of its shares › Include in Instant Search": "“%@” không còn cho phép Mac này tìm kiếm: nhấp chuột phải vào một thư mục chia sẻ của nó › Đưa vào Tìm kiếm tức thì",
 "Search box always open": "Ô tìm kiếm luôn mở",
 "Beside the address. ⚡ and the magnifier choose what it searches: every NTFS disk, or this folder and its subfolders. Off: it opens with them.": "Bên cạnh địa chỉ. ⚡ và kính lúp chọn nơi tìm: mọi ổ NTFS, hoặc thư mục này và các thư mục con. Tắt: ô mở bằng chúng.",

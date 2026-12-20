@@ -1,4 +1,9 @@
 {
+"Instant search speed": "מהירות החיפוש המיידי",
+"Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "מחפש %@ בכל כונן NTFS מחובר, ב-Mac הזה או במחשב ברשת, בחיפוש המיידי (טבלת הקבצים של הכונן) ובחיפוש הרגיל, שעובר על התיקיות במשך 20 שניות לכל היותר. עד חצי דקה לכל כונן.",
+"standard search %@": "חיפוש רגיל %@",
+"standard search not finished after %@ (%@ folders)": "החיפוש הרגיל לא הסתיים לאחר %@ (%@ תיקיות)",
+"%@ found in %@": "נמצאו %@ תוך %@",
 "“%@” no longer lets this Mac search: right-click one of its shares › Include in Instant Search": "“%@” כבר לא מאפשר ל־Mac הזה לחפש: לחיצה ימנית על אחד השיתופים שלו › הכללה בחיפוש המיידי",
 "Search box always open": "תיבת החיפוש תמיד פתוחה",
 "Beside the address. ⚡ and the magnifier choose what it searches: every NTFS disk, or this folder and its subfolders. Off: it opens with them.": "ליד הכתובת. ⚡ והזכוכית המגדלת בוחרים במה לחפש: בכל דיסקי ה־NTFS, או בתיקייה הזו ובתיקיות המשנה שלה. כבוי: היא נפתחת דרכם.",

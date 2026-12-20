@@ -1,4 +1,9 @@
 {
+"Instant search speed": "即时搜索速度",
+"Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "在每个已连接的 NTFS 磁盘上（此 Mac 或网络上的电脑）查找 %@：先用即时搜索（磁盘的文件表），再用逐个遍历文件夹、最多 20 秒的标准搜索。每个磁盘最多半分钟。",
+"standard search %@": "标准搜索 %@",
+"standard search not finished after %@ (%@ folders)": "标准搜索在 %@ 后仍未完成（%@ 个文件夹）",
+"%@ found in %@": "找到 %@ 个，用时 %@",
 "“%@” no longer lets this Mac search: right-click one of its shares › Include in Instant Search": "“%@”不再允许此 Mac 搜索：右键点按它的某个共享 › 加入即时搜索",
 "Search box always open": "搜索框始终打开",
 "Beside the address. ⚡ and the magnifier choose what it searches: every NTFS disk, or this folder and its subfolders. Off: it opens with them.": "在地址旁边。⚡ 和放大镜选择搜索范围：所有 NTFS 磁盘，或此文件夹及其子文件夹。关闭：用它们打开搜索框。",

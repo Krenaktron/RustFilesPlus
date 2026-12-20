@@ -1,4 +1,9 @@
 {
+"Instant search speed": "Direktsökningens hastighet",
+"Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "Söker efter %@ på varje ansluten NTFS-disk, på den här Macen eller på en nätverksdator, med direktsökningen (diskens filtabell) och med standardsökningen, som går igenom mapparna i högst 20 sekunder. Upp till en halv minut per disk.",
+"standard search %@": "standardsökning %@",
+"standard search not finished after %@ (%@ folders)": "standardsökning inte klar efter %@ (%@ mappar)",
+"%@ found in %@": "%@ hittades på %@",
 "“%@” no longer lets this Mac search: right-click one of its shares › Include in Instant Search": "”%@” låter inte längre den här Macen söka: högerklicka på en av dess delningar › Ta med i Direktsökning",
 "Search box always open": "Sökfält alltid öppet",
 "Beside the address. ⚡ and the magnifier choose what it searches: every NTFS disk, or this folder and its subfolders. Off: it opens with them.": "Bredvid adressen. ⚡ och förstoringsglaset väljer vad det söker i: alla NTFS-diskar eller den här mappen och dess undermappar. Av: det öppnas med dem.",

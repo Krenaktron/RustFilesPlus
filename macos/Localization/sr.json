@@ -1,4 +1,9 @@
 {
+"Instant search speed": "Брзина тренутне претраге",
+"Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "Тражи %@ на сваком повезаном NTFS диску, на овом Mac-у или на рачунару у мрежи, тренутном претрагом (табела датотека диска) и стандардном претрагом, која обилази фасцикле највише 20 секунди. До пола минута по диску.",
+"standard search %@": "стандардна претрага %@",
+"standard search not finished after %@ (%@ folders)": "стандардна претрага није завршена после %@ (фасцикли: %@)",
+"%@ found in %@": "пронађено %@ за %@",
 "“%@” no longer lets this Mac search: right-click one of its shares › Include in Instant Search": "„%@“ више не дозвољава овом Mac-у претрагу: десни клик на једно од његових дељења › Укључи у тренутну претрагу",
 "Search box always open": "Поље претраге увек отворено",
 "Beside the address. ⚡ and the magnifier choose what it searches: every NTFS disk, or this folder and its subfolders. Off: it opens with them.": "Поред адресе. ⚡ и лупа бирају шта претражује: све NTFS дискове, или ову фасциклу и њене подфасцикле. Искључено: отвара се њима.",

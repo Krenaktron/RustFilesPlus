@@ -1,4 +1,9 @@
 {
+"Instant search speed": "Pikahaun nopeus",
+"Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "Etsii %@ jokaiselta yhdistetyltä NTFS-levyltä, tällä Macilla tai verkon tietokoneella, pikahaulla (levyn tiedostotaulukko) ja tavallisella haulla, joka käy kansioita läpi enintään 20 sekuntia. Enintään puoli minuuttia levyä kohti.",
+"standard search %@": "tavallinen haku %@",
+"standard search not finished after %@ (%@ folders)": "tavallinen haku kesken ajan %@ jälkeen (%@ kansiota)",
+"%@ found in %@": "%@ löytyi ajassa %@",
 "“%@” no longer lets this Mac search: right-click one of its shares › Include in Instant Search": "“%@” ei enää anna tämän Macin hakea: napsauta hiiren oikealla jotakin sen jakoa › Ota mukaan Pikahakuun",
 "Search box always open": "Hakukenttä aina auki",
 "Beside the address. ⚡ and the magnifier choose what it searches: every NTFS disk, or this folder and its subfolders. Off: it opens with them.": "Osoitteen vieressä. ⚡ ja suurennuslasi valitsevat, mistä se hakee: kaikilta NTFS-levyiltä tai tästä kansiosta alikansioineen. Pois: se avautuu niistä.",

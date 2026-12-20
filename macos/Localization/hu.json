@@ -1,4 +1,9 @@
 {
+"Instant search speed": "Az azonnali keresés sebessége",
+"Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "Ezt keresi: %@, minden csatlakoztatott NTFS-lemezen, ezen a Macen vagy egy hálózati számítógépen, az azonnali kereséssel (a lemez fájltáblája) és a normál kereséssel, amely legfeljebb 20 másodpercig járja be a mappákat. Lemezenként legfeljebb fél perc.",
+"standard search %@": "normál keresés %@",
+"standard search not finished after %@ (%@ folders)": "a normál keresés %@ után sem fejeződött be (%@ mappa)",
+"%@ found in %@": "%@ találat, %@",
 "“%@” no longer lets this Mac search: right-click one of its shares › Include in Instant Search": "„%@” már nem engedi keresni ezt a Macet: jobb kattintás egyik megosztására › Felvétel az azonnali keresésbe",
 "Search box always open": "A keresőmező mindig nyitva",
 "Beside the address. ⚡ and the magnifier choose what it searches: every NTFS disk, or this folder and its subfolders. Off: it opens with them.": "A cím mellett. A ⚡ és a nagyító választja ki, mit keres: minden NTFS-lemezt, vagy ezt a mappát az almappáival. Ki: velük nyílik meg.",
