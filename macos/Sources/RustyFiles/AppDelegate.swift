@@ -11,6 +11,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var home: URL { BrowserTab.homeURL }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // Krenaktron fork, development aid: tiles left behind in the grid (GhostTest.swift), before anything else starts
+        if ProcessInfo.processInfo.environment["RF_GHOSTS"] != nil { return GhostTest.run() }
         setShowSystemFiles(show: AppSettings.showSystemFiles)
         Updater.start()
         Support.countStart()

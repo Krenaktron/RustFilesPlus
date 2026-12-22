@@ -36,6 +36,21 @@ enum OpLog {
         }
     }
 
+    /// What the grid was last told to do (`strayTile`).
+    @MainActor static var gridDid = ""
+    @MainActor private static var strays = 0
+
+    /// A tile whose item the grid had let go was taken away (Tiles.swift): one line for a burst, with what came before it.
+    @MainActor static func strayTile() {
+        strays += 1
+        guard strays == 1 else { return }
+        let after = gridDid
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            if ProcessInfo.processInfo.environment["RF_GHOSTS"] == nil { write("GRID \(strays) tiles without an item taken away, after: \(after)") }
+            strays = 0
+        }
+    }
+
     nonisolated static func describe(_ op: FileOp) -> String {
         switch op {
         case .moves(let pairs): return "moves[" + pairs.map { "\($0.from.path) -> \($0.to.path)" }.joined(separator: "; ") + "]"

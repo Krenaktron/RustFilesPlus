@@ -6,7 +6,16 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 
 ## Unreleased
 
-Nothing yet.
+### Fixed
+- **Tiles of a folder no longer stay on screen over the next ones.** In Tiles, Cards and List some pictures could stay in place
+  whatever folder was opened after, drawn over its files. macOS' grid sometimes lets go of a tile's item and leaves its picture
+  behind; seen inside a running app: 167 of them in a folder of one item. A tile now goes with its item (`TileItem.deinit`). What
+  makes the grid do it was not found: 16 situations tried by a new test (`GhostTest.swift`) never did. If it happens again it cleans
+  itself, and the operations log says what came before ("GRID … tiles without an item taken away").
+- **The grid's columns are evenly spaced again.** At some widths, and with the fixed scroll bar macOS shows when a mouse is used,
+  the grid counted one column too many (a quarter of a point was enough), fell back to one less and spread them out; the columns
+  then changed while scrolling.
+- After a drag, only the dragged tiles are shown again, not every tile the grid keeps aside.
 
 ## 1.2.0 (2026-12-20)
 

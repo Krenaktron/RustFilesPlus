@@ -62,7 +62,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
     }
     let tiles = TileCollectionView()
     private let tileLayout = NSCollectionViewFlowLayout()
-    private let tileScroll = SwipeScrollView()
+    let tileScroll = SwipeScrollView()
     private(set) var viewMode: ViewMode = AppSettings.defaultView
     /// The Settings page, shown in the card in place of the folder.
     private var settingsView: SettingsView?
@@ -310,6 +310,8 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         card.onLayout = { [weak self] in self?.layoutCard() }
         NotificationCenter.default.addObserver(self, selector: #selector(statusCenterChanged), name: .rfStatusCenterChanged, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(cutChanged), name: .rfCutChanged, object: nil)
+        // Krenaktron fork: the kind of scroll bar changed: the grid's columns are counted again
+        NotificationCenter.default.addObserver(self, selector: #selector(scrollBarsChanged), name: NSScroller.preferredScrollerStyleDidChangeNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(folderSized), name: .rfFolderSized, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(updateChanged), name: .rfUpdateChanged, object: nil)
         status.onUpdate = { Updater.restart() }
@@ -529,10 +531,15 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
                 tileLayout.invalidateLayout()
             }
             // as many columns as fit, left-aligned with 4 between them (not spread out)
+            // Krenaktron fork: in the width the tiles really have. macOS turns the floating scroll bar into a fixed one when a mouse
+            // is used, and the count still took the bar's room: one column too many, so the grid fell back to one less, spread out
             let cellW = viewMode.cellSize.width
-            let cols = max(Int((b.width - 2 * TileMetrics.padX + TileMetrics.gap) / (cellW + TileMetrics.gap)), 1)
+            let bar = tileScroll.scrollerStyle == .legacy && tileScroll.hasVerticalScroller ? NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy) : 0
+            // (whole points: the grid's width is cut to the screen's, and a quarter of a point too many cost a column as well)
+            let gridW = (b.width - bar).rounded(.down)
+            let cols = max(Int((gridW - 2 * TileMetrics.padX + TileMetrics.gap) / (cellW + TileMetrics.gap)), 1)
             let used = CGFloat(cols) * (cellW + TileMetrics.gap) - TileMetrics.gap
-            let right = max(b.width - TileMetrics.padX - used, TileMetrics.padX)
+            let right = max(gridW - TileMetrics.padX - used, TileMetrics.padX)
             if tileLayout.sectionInset.right != right {
                 tileLayout.sectionInset.right = right
                 tileLayout.invalidateLayout()
@@ -669,6 +676,12 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
 
     func applyViewModeQuietly() { applyViewMode() }
 
+    /// Krenaktron fork: the layout for GhostTest.swift, nothing kept in the settings.
+    func testLayout(_ mode: ViewMode) {
+        viewMode = mode
+        applyViewMode()
+    }
+
     private func applyViewMode() {
         let isTiles = viewMode.isGrid
         let columns = viewMode == .columns
@@ -745,7 +758,9 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         listWidths = nil
         switch viewMode {
         case .details, .columns: table.reloadData()
-        case .tiles, .cards, .list: tiles.reloadData()
+        case .tiles, .cards, .list:
+            OpLog.gridDid = "listed again (\(displayedFolder?.count() ?? 0) items, scrolled \(Int(scrollY)))"
+            tiles.reloadData()
         }
     }
 
@@ -1673,7 +1688,10 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         // the pictures are asked for again at the new size
         ThumbnailCache.shared.clear()
         applyViewMode()
-        if viewMode == .tiles { tiles.reloadData() }
+        if viewMode == .tiles {
+            OpLog.gridDid = "tile size"
+            tiles.reloadData()
+        }
     }
 
     /// Adds the selected items to the shelf, and shows it.
@@ -3315,9 +3333,15 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         item.hidden || (!Clipboard.cutPaths.isEmpty && folder?.childPath(row: UInt32(row)).map(Clipboard.isCut) == true)
     }
 
+    /// Krenaktron fork: after the scroll views have taken the new kind of bar.
+    @objc func scrollBarsChanged() {
+        DispatchQueue.main.async { [weak self] in MainActor.assumeIsolated { self?.card.needsLayout = true } }
+    }
+
     /// A cut was made, pasted or replaced: the rows shown fade or come back.
     @objc func cutChanged() {
         if viewMode.isGrid {
+            OpLog.gridDid = "tiles drawn again (cut or paste)"
             tiles.reloadItems(at: tiles.indexPathsForVisibleItems())
         } else if table.numberOfRows > 0 {
             let rows = table.rows(in: table.visibleRect)
@@ -3462,12 +3486,19 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         ArchiveDrag.current = nil
         // Krenaktron fork: no tile stays outlined as a drop target, and every tile is visible (the
         // dragged ones were never hidden: see willBeginAt; a moved one goes when the list is read again).
+        endTileDrag(moved: operation.contains(.move) || operation.contains(.delete), by: NSPoint(x: screenPoint.x - dragStart.x, y: screenPoint.y - dragStart.y))
+    }
+
+    /// The end of a drag of tiles (also called by GhostTest.swift).
+    func endTileDrag(_ picked: Set<IndexPath>? = nil, moved: Bool, by offset: NSPoint) {
+        let collectionView = tiles
+        if let picked { draggedTiles = picked }
         for item in collectionView.visibleItems() where item.highlightState == .asDropTarget { item.highlightState = .none }
         // Only the dragged tiles are touched, and they get their own look back by being configured
         // again (a hidden or cut file stays at 60 %: setting every tile to 1 erased that). After a
         // move the list is read again and they go; if they are still there a second later (a move
         // refused), they come back then.
-        for item in collectionView.visibleItems() { item.view.isHidden = false }
+        showTilesAfterDrag(draggedTiles)
         let dragged = draggedTiles
         draggedTiles = []
         let restore = { [weak collectionView] in
@@ -3477,17 +3508,18 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
             // reloading an item drops its selection (measured: 1 selected before, 0 after): the
             // items dragged and dropped nowhere stay selected, as in Finder
             let selected = cv.selectionIndexPaths
+            OpLog.gridDid = "\(still.count) tiles drawn again after a drag"
             cv.reloadItems(at: still)
             cv.selectionIndexPaths = selected
         }
-        if operation.contains(.move) || operation.contains(.delete) {
+        if moved {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: restore)
         } else {
             // Krenaktron fork: a drop that moved nothing: the picture slides back to its tile in
             // 0.2 s, easing out, and the dimmed tiles come back in a short fade (the owner: the
             // system's slide back was too slow, none at all too abrupt). A hidden or cut file fades
             // back to its own 60 %.
-            slideBack(collectionView, tiles: dragged.sorted(), by: NSPoint(x: screenPoint.x - dragStart.x, y: screenPoint.y - dragStart.y))
+            slideBack(collectionView, tiles: dragged.sorted(), by: offset)
             NSAnimationContext.runAnimationGroup({ ctx in
                 ctx.duration = 0.25
                 ctx.timingFunction = CAMediaTimingFunction(name: .easeOut)
@@ -3504,6 +3536,12 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
 }
 
 extension FileListController {
+    /// Krenaktron fork: the tiles that were dragged are visible again.
+    func showTilesAfterDrag(_ dragged: Set<IndexPath>) {
+        // (only those: the grid also keeps tiles it hid itself, to use again)
+        for at in dragged { tiles.item(at: at)?.view.isHidden = false }
+    }
+
     /// Krenaktron fork: each drag picture, in a small borderless window where the drop left it, slides
     /// back onto its tile and fades out as it lands.
     fileprivate func slideBack(_ cv: NSCollectionView, tiles: [IndexPath], by offset: NSPoint) {

@@ -306,6 +306,18 @@ final class TileItem: NSCollectionViewItem {
 
     var tile: TileView { view as! TileView }
 
+    /// Krenaktron fork: a tile goes with its item. The grid sometimes lets an item go and leaves its view behind: nothing owned it
+    /// any more, so it stayed over every folder shown after (measured in the running app, 2026-12-22: 167 tiles without an item in
+    /// a folder of one). A moment later, never while the grid is going through its views.
+    isolated deinit {
+        guard let left = viewIfLoaded, left.superview != nil else { return }
+        DispatchQueue.main.async {
+            guard left.superview != nil else { return }
+            left.removeFromSuperview()
+            OpLog.strayTile()
+        }
+    }
+
     override func loadView() {
         view = TileView(frame: NSRect(origin: .zero, size: ViewMode.tiles.cellSize))
         textField = tile.label
