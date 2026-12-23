@@ -37,6 +37,10 @@ extension AppSettings {
 
 /// The pairing codes, one Keychain item per computer: they let anyone who has them ask the server for file names.
 enum PairingKeychain {
+    /// Every use of the Keychain, one after the other and never on the main thread: macOS may ask for the password first (it does
+    /// after each new build), and the caller waits until it is answered. The app used to have no window until then (2026-12-23).
+    static let queue = DispatchQueue(label: "com.krenaktron.rustfilesplus.keychain", qos: .userInitiated)
+
     private static let service = "com.krenaktron.rustfilesplus.network"
 
     private static func query(_ address: String) -> [String: Any] {
@@ -77,6 +81,8 @@ final class NetServers {
     }
 
     private(set) var computers: [String: Computer] = [:]
+    /// The computers whose pairing code is still being read from the Keychain (macOS may be asking for the password).
+    private var unlocking: Set<String> = []
     private var timer: Timer?
     /// A computer added from one of its shares (right-click › Include in Instant Search): only that share is searched,
     /// the others left out once the computer says which it has.
@@ -116,14 +122,15 @@ final class NetServers {
         // with the way back; one that is only off says nothing (owner, 2026-12-18)
         let refused = AppSettings.netServers.filter { computers[$0]?.error.map(Self.refuses) ?? false }
         let back = refused.map { String(localized: "“\(Self.host(of: $0))” no longer lets this Mac search: right-click one of its shares › Include in Instant Search") }
-        guard !ok.isEmpty else { return back.joined(separator: " · ") }
+        let coming = AppSettings.netServers.filter(unlocking.contains).map { String(localized: "Connecting to \(Self.host(of: $0))…") }
+        guard !ok.isEmpty else { return (coming + back).joined(separator: " · ") }
         let disks = ok.reduce(0) { $0 + $1.count }
         let items = ok.flatMap { $0 }.reduce(UInt64(0)) { $0 + $1.files + $1.folders }
         let line = String(localized: "\(ok.count.formatted()) network computers · \(disks.formatted()) disks · \(items.formatted()) items")
         // a disk the computer is still reading (its first start: no kept index yet) is not searched yet: said so
         let reading = ok.flatMap { $0 }.filter { $0.state != "ready" }.map(\.letter)
         let all = reading.isEmpty ? line : line + " · " + String(localized: "reading \(reading.joined(separator: " "))…")
-        return ([all] + back).joined(separator: " · ")
+        return ([all] + coming + back).joined(separator: " · ")
     }
 
     /// The computer answered but refused this Mac: a pairing it no longer knows ("not paired") or another certificate (its
@@ -147,15 +154,27 @@ final class NetServers {
         }
     }
 
-    /// The computers of the settings, each made once, and asked for their disks.
+    /// The computers of the settings, each made once its code is read from the Keychain, and asked for their disks. The app
+    /// does not wait for it: until then only the network part of the instant search is missing, and the box says so.
     private func load() {
-        for address in AppSettings.netServers where computers[address] == nil {
-            guard let code = PairingKeychain.load(address) else { continue }
-            computers[address] = Computer(server: NetServer(address: address, pairing: code))
+        for address in AppSettings.netServers where computers[address] == nil && unlocking.insert(address).inserted {
+            PairingKeychain.queue.async {
+                let code = PairingKeychain.load(address)
+                DispatchQueue.main.async { MainActor.assumeIsolated { NetServers.shared.unlocked(address, code) } }
+            }
         }
-        applyOffShares()
-        updateMounts()
-        refreshAll()
+    }
+
+    private func unlocked(_ address: String, _ code: String?) {
+        unlocking.remove(address)
+        // removed, or paired again, in the meantime: this code is no longer the one
+        if let code, computers[address] == nil, AppSettings.netServers.contains(address) {
+            computers[address] = Computer(server: NetServer(address: address, pairing: code))
+            applyOffShares()
+            updateMounts()
+            refresh(address)
+        }
+        NotificationCenter.default.post(name: .rfNetServersChanged, object: nil)
     }
 
     func refreshAll() {
@@ -346,9 +365,14 @@ final class NetServers {
     func add(address: String, code: String, only share: String? = nil) {
         let address = address.trimmingCharacters(in: .whitespacesAndNewlines)
         let code = code.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !address.isEmpty, code.hasPrefix("rfp1:"), PairingKeychain.save(code, for: address) else {
-            return
+        guard !address.isEmpty, code.hasPrefix("rfp1:") else { return }
+        PairingKeychain.queue.async {
+            guard PairingKeychain.save(code, for: address) else { return }
+            DispatchQueue.main.async { MainActor.assumeIsolated { NetServers.shared.added(address, code, only: share) } }
         }
+    }
+
+    private func added(_ address: String, _ code: String, only share: String?) {
         computers[address] = Computer(server: NetServer(address: address, pairing: code))
         if let share { onlyShare[address] = share }
         if !AppSettings.netServers.contains(address) { AppSettings.netServers.append(address) }
@@ -357,7 +381,7 @@ final class NetServers {
     }
 
     func remove(_ address: String) {
-        PairingKeychain.delete(address)
+        PairingKeychain.queue.async { PairingKeychain.delete(address) }
         computers[address] = nil
         AppSettings.netOffShares.removeAll { $0.hasPrefix("\(address)|") }
         AppSettings.netServers.removeAll { $0 == address }
@@ -371,7 +395,9 @@ final class NetServers {
         for address in AppSettings.netServers {
             let c = shared.computers[address]
             let detail: String
-            if c == nil {
+            if c == nil, shared.unlocking.contains(address) {
+                detail = String(localized: "Asking…")
+            } else if c == nil {
                 detail = String(localized: "Not paired: right-click one of its shares › Include in Instant Search")
             } else if let e = c?.error {
                 detail = String(localized: "Not answering: \(e)")

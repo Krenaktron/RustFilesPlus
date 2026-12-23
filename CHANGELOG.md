@@ -28,6 +28,9 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 ### Fixed
 - A search in the startup disk itself (/) now goes into Users and Applications, which macOS keeps on a second volume.
 - With many results, the list of a running search is refreshed one time after the other, not several at once.
+- **The app opens at once while macOS asks for the Keychain password** (it does after each new build, for the pairing code of a
+  network computer). It had no window at all until the password was given; now only the network part of the instant search waits
+  for it, and the search box says "Connecting to …".
 - The ⚡ in a text of Settings was drawn as a colour emoji.
 - List fills column by column and scrolls sideways: an item selected by the app out of sight is now scrolled to.
 - A development copy run outside its app no longer ends by asking about notifications.
