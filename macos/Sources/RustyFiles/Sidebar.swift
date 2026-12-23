@@ -32,6 +32,8 @@ final class SidebarView: FlippedView {
         var pinID: String? = nil
         var tint: NSColor? = nil
         var isFile = false
+        /// Krenaktron fork: a network share not mounted on this Mac (drawn quieter).
+        var away = false
         var onBoard: Bool { pinID != nil }
     }
 
@@ -801,8 +803,8 @@ final class SidebarListView: HoverView {
                 if item.expandable {
                     Draw.icon(item.expanded ? "chevron-down" : "chevron-right", in: NSRect(x: x, y: r.minY, width: 12, height: r.height), size: 12, color: p.textTertiary)
                 }
-                Draw.icon(item.icon, in: NSRect(x: x + 14, y: r.minY, width: 16, height: r.height), size: 16, color: item.kind == .network ? p.textSecondary : p.accent)
-                Draw.text(item.title, in: NSRect(x: x + 14 + 16 + 8, y: r.minY, width: max(r.maxX - (x + 38) - (item.url.map(ConnectServer.connecting.contains) == true ? 26 : 4), 0), height: r.height), font: Self.itemFont, color: p.text)
+                Draw.icon(item.icon, in: NSRect(x: x + 14, y: r.minY, width: 16, height: r.height), size: 16, color: item.kind == .network ? (item.away ? p.textTertiary : p.textSecondary) : p.accent)
+                Draw.text(item.title, in: NSRect(x: x + 14 + 16 + 8, y: r.minY, width: max(r.maxX - (x + 38) - (item.url.map(ConnectServer.connecting.contains) == true ? 26 : 4), 0), height: r.height), font: Self.itemFont, color: item.away ? p.textSecondary : p.text)
                 continue
             } else {
                 Draw.icon(item.icon, in: NSRect(x: r.minX + 8, y: r.minY, width: 16, height: r.height), size: 16, color: iconColor)

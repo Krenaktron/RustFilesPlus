@@ -77,7 +77,7 @@ connect to the internet. Details: [SECURITY.md](../SECURITY.md#rustfilesplus-ser
 ## Network computers in the sidebar
 
 The **Network** section, after Drives, lists the computers that share files on the local network (Windows, and the ones announced
-by Bonjour). A computer opens to the shares connected; to connect one, click the computer (with none connected yet) or right-click it › Connect. Ejecting a share
+by Bonjour). A computer that is on opens to its shares: the connected ones and, quieter, the others it offers when it has RustFilesPlus Server; a click on one connects and opens it. Ejecting a share
 takes a fraction of a second, and when a program holds a file of it open, the message names the program.
 
 ## Two boxes: address and search

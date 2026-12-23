@@ -35,7 +35,8 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 - **The text typed goes along from one search to the other** (⚡ and the magnifier), and the box shows the text of the results on
   screen for both.
 - **Nothing of what is disconnected is shown.** A disk, a share or a computer appears when it is there, with everything the app does
-  for it, and leaves no row behind when it goes: Settings › Instant search and Disks, the Network section, the list of disks. What
+  for it, and leaves no row behind when it goes: Settings › Instant search and Disks, the Network section, the list of disks. A computer that is on still
+  shows in Network every share it offers, connected or not. What
   you chose for it, its index and the pairing are kept, unseen, for its return.
 
 ### Fixed
