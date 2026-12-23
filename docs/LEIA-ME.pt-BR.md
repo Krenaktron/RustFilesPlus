@@ -71,8 +71,9 @@ estado em que se encontra, sem garantia de qualquer tipo.
   inteiras, com cabeçalho e fontes, e o texto pode ser selecionado e copiado. Markdown aparece
   formatado, sem as marcas. Vídeos e sons têm player embaixo da imagem com switch de Reprodução
   automática. Mão aberta onde dá para arrastar, mão fechada enquanto arrasta.
-- **Buscar nesta pasta ou em tudo**: o botão ao lado da lupa, na caixa de busca, escolhe onde cada busca procura. A lupa:
-  esta pasta e as subpastas (padrão) ou todo este Mac. O raio: todos os discos (padrão) ou só esta pasta e as subpastas.
+- **Onde cada busca procura**, no botão ao lado da lupa, na caixa de busca: *Esta pasta*, *Esta pasta + subpastas* ou tudo:
+  *Este Mac (sem a rede)* na lupa, *Todos os discos + rede* no raio.
+- O **×** da caixa sai da busca e volta à pasta; trocar entre o raio e a lupa mantém o texto digitado.
 - **Digitar seleciona o item, como no Finder, nas cinco vistas** (antes só em Detalhes e Colunas): "a" vai ao
   primeiro nome que começa com a, as letras seguintes vão afinando, e cerca de 1,1 s depois da última a próxima
   letra começa de novo. Maiúsculas e acentos não contam. Ajustes › Arquivos e pastas › **Typing in a folder**
@@ -113,7 +114,7 @@ estado em que se encontra, sem garantia de qualquer tipo.
 
 | Página | O que o RustFilesPlus acrescenta |
 | --- | --- |
-| **Busca instantânea** (página nova) | Caixa de busca sempre aberta, A lupa procura em (esta pasta ou todo este Mac), A busca instantânea procura em (todos os discos ou esta pasta), computadores da rede (um switch por compartilhamento), buscar enquanto digita (desligado: Enter ou botão Buscar), espera depois de digitar, buscas recentes, discos pesquisados, arquivos de sistema e ocultos, exclusões, serviço de leitura |
+| **Busca instantânea** (página nova) | Caixa de busca sempre aberta, A lupa procura em (esta pasta, com subpastas ou este Mac), A busca instantânea procura em (esta pasta, com subpastas ou todos os discos + rede), computadores da rede (um switch por compartilhamento), buscar enquanto digita (desligado: Enter ou botão Buscar), espera depois de digitar, buscas recentes, discos pesquisados, arquivos de sistema e ocultos, exclusões, serviço de leitura |
 | **Teste de velocidade** | A busca instantânea contra a busca padrão, em cada disco NTFS conectado |
 | **Discos** (página nova) | Manter discos acordados (desligado por padrão), ler a cada 15 s … 10 min (padrão 1 min) e a lista dos discos conectados, cada um com seu switch e a hora da última leitura |
 | **Arquivos e pastas** | Seleção com o mouse (Windows ou Mac), Truncamento de nomes e Manter pelo menos N caracteres, Mostrar o número de itens das pastas (desligado por padrão), Tocar em Option para ir ao item seguinte (desligado por padrão) |

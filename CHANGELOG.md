@@ -15,17 +15,29 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
   Quick Look. Kept from the Mac's own lists: the same letter again after the pause goes to the next name that starts with it.
   Settings › Files and folders › **Typing in a folder** (rustyfiles') still chooses between this, the default, and filtering.
 
-- **Where a search looks: this folder or everything.** A small button in the search box, beside the magnifier, shows it and changes
-  it: a folder for "This folder and its subfolders", a screen for "Everywhere on this Mac" (magnifier), a disk for "Every disk" (⚡).
-  Each of the two searches remembers its own choice, also in Settings › Instant search (**The magnifier looks in**, **Instant search
-  looks in**). As before by default: the magnifier in this folder, ⚡ on every disk. Results on screen are searched again at once in
-  the new place; Up goes to the folder searched.
-  - *Everywhere on this Mac* (`SearchJob::everywhere`) walks the startup disk and the disks connected: 85,000 folders in 0.6 s on the
+- **Where a search looks: three places.** A small button in the search box, beside the magnifier, shows it and changes it: **This
+  folder**, **This folder + subfolders**, or everything, which says whether the network is in it: **This Mac (no network)** for the
+  magnifier, **All disks + network** for ⚡. Each of the two searches remembers its own choice, also in Settings › Instant search
+  (**The magnifier looks in**, **Instant search looks in**). As before by default: the magnifier in this folder and its subfolders,
+  ⚡ everywhere. Results on screen are searched again at once in the new place; Up goes to the folder searched.
+  - *This Mac* (`SearchJob::everywhere`) walks the startup disk and the disks connected: 85,000 folders in 0.6 s on the
     Mac it was made on. A disk ⚡ has read answers from its file table and is not walked. Left out: Time Machine backups, cloud folders
     not downloaded, network shares (⚡ searches those) and, unless hidden items are shown, what macOS hides (~/Library, /usr…).
   - *⚡ in this folder* asks the file table for that folder only. When the folder is not on a disk ⚡ reads, the box says so.
+    The list of disks stays at hand beside it.
+
+### Changed
+- **× in the search box leaves the search.** With results on screen it goes back to the folder as it was, past every search made from
+  it, instead of only emptying the box; Forward shows the results again. On a text not searched yet it only clears it.
+- **The text typed goes along from one search to the other** (⚡ and the magnifier), and the box shows the text of the results on
+  screen for both.
+- **Nothing of what is disconnected is shown.** A disk, a share or a computer appears when it is there, with everything the app does
+  for it, and leaves no row behind when it goes: Settings › Instant search and Disks, the Network section, the list of disks. What
+  you chose for it, its index and the pairing are kept, unseen, for its return.
 
 ### Fixed
+- **A folder with an accent in its name is searched like any other.** macOS writes "ç" as two characters and Windows as one: ⚡ in such
+  a folder found nothing, on a network computer and on a disk connected to the Mac, and an exclusion with an accent could be missed.
 - **⚡ finds the files of every folder a share shows.** A folder of a share may lead to another folder or disk of the computer (a
   junction, a disk mounted in a folder). The Mac opens it as any other, but the search left its files out, because the file table
   has them at their real address. RustFilesPlus Server now says, when asked, where such folders lead (`links.rs`, request `LINKS`), for
@@ -44,7 +56,8 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 ### Tests
 - `TypingTest.swift` (`RF_TYPING=details|columns|tiles|cards|list|groups-…`): real key events in each view, plain and in groups with
   one folded.
-- `ScopeTest.swift` (`RF_SCOPE=1`): both places of the magnifier and ⚡ in a folder, in a real window.
+- `ScopeTest.swift` (`RF_SCOPE=1`): the places of the magnifier and ⚡, in a real window.
+- `SearchBoxTest.swift` (`RF_BOX=1`): × and the text kept from one search to the other, box always open or not, live or on Enter.
 
 ## 1.2.1 (2026-12-22)
 

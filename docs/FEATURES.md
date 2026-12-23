@@ -18,9 +18,10 @@ Code written for the fork is marked with the comment `Krenaktron fork`.
   disk is searchable about 0.1 s after it is connected. Then only what changed since is asked from the disk's
   change journal (USN); without a journal to go by, the MFT is read again in the background ("updating…" in the box).
 - **No result limit**: everything that matches is listed, sorted (2 million items in 0.3 s).
-- **This folder or everything**: the button beside the magnifier in the search box chooses where each search looks. The magnifier:
-  this folder and its subfolders (default) or everywhere on this Mac. ⚡: every disk (default) or only this folder and its
-  subfolders. Network shares are searched by ⚡, or by the magnifier from inside them.
+- **Where each search looks**, with the button beside the magnifier in the search box: *This folder*, *This folder + subfolders*, or
+  everything: *This Mac (no network)* for the magnifier, *All disks + network* for ⚡. Network shares are searched by ⚡, or by the
+  magnifier from inside them.
+- **×** in the box leaves the search and goes back to the folder; changing between ⚡ and the magnifier keeps the text typed.
 - **Settings › Instant search**: search as you type or on Enter, the wait after typing, the disks
   searched, system and hidden files, exclusions (a folder, a file, or a name with `*` and `?`), and the
   reading service.
@@ -75,7 +76,7 @@ connect to the internet. Details: [SECURITY.md](../SECURITY.md#rustfilesplus-ser
 ## Network computers in the sidebar
 
 The **Network** section, after Drives, lists the computers that share files on the local network (Windows, and the ones announced
-by Bonjour). A computer opens to its shares; a click on one connects and opens it, with a spinner meanwhile. Ejecting a share
+by Bonjour). A computer opens to the shares connected; to connect one, click the computer (with none connected yet) or right-click it › Connect. Ejecting a share
 takes a fraction of a second, and when a program holds a file of it open, the message names the program.
 
 ## Two boxes: address and search
@@ -208,8 +209,8 @@ Settings › **Disks** (also Extras › Keep Disks Awake). External hard disks g
 idle minutes, and the next folder opened on them waits seconds while the disk spins up again. With
 this on, the app reads a small piece (4 KB) of a file on each disk you turn on in the list, every
 15 s to 10 min (1 min by default), so the disk never stays idle long enough to sleep. Every
-connected disk is listed (the startup disk is not); one chosen earlier and not connected stays in
-the list as "Not connected".
+connected disk is listed (the startup disk is not); one chosen earlier is read again as soon as it
+is back.
 
 **It only reads, nothing is written**, and the read really reaches the disk:
 

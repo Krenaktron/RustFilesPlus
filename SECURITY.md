@@ -63,7 +63,8 @@ raw disk needs).
   its own folders (`C:\Program Files\RustFilesPlus Server`, `C:\ProgramData\RustFilesPlus Server`).
 - **What leaves the PC:** names, sizes, dates and attributes, item counts and Finder tags, and, for pairing, one SHA-256. **Never a
   file's contents**: files open through Windows sharing, with your Windows password. Searches and folder listings answer only with
-  what the PC's shares show; of a disk that is not shared, only its letter, name and number of files.
+  what the PC's shares show; of a disk that is not shared, only its letter, name and number of files. What a share shows includes the
+  folders in it that lead elsewhere on the PC (junctions), as Windows itself shows them through the share.
 - **Local network only.** It listens on TCP 47800 and refuses addresses that are not local; its installer adds one Firewall rule (this
   program, private networks, local subnet). It never connects to the internet.
 - **Encrypted, with a pinned certificate.** TLS with a certificate made on that PC; the Mac remembers its fingerprint at pairing and refuses
