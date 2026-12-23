@@ -568,4 +568,21 @@ mod tests {
             let _ = std::fs::remove_dir_all(d);
         }
     }
+
+    /// A real server asked for files (RFP_ADDR, RFP_CODE, RFP_FILES="D:/a/b.png|…"): what it sends or why not, and how long it took.
+    #[test]
+    #[ignore]
+    fn a_real_server_sends() {
+        let var = |n: &str| std::env::var(n).unwrap_or_default();
+        let t = std::time::Instant::now();
+        let mut c = Client::connect(&var("RFP_ADDR"), &var("RFP_CODE")).unwrap();
+        let l = c.volumes().unwrap();
+        println!("  connected in {:?}: {}", t.elapsed(), l.volumes.iter().map(|v| format!("{} {}", v.letter, v.state)).collect::<Vec<_>>().join(", "));
+        for f in var("RFP_FILES").split('|').filter(|f| f.len() > 2) {
+            let t = std::time::Instant::now();
+            let mut got = Vec::new();
+            let r = c.read(&ReadAsk { v: f[..2].into(), d: f[2..].into(), max: u64::MAX }, &mut got, || true).unwrap();
+            println!("  {}: {r:?}, {} bytes, {:?}, sha {}", f.rsplit('/').next().unwrap_or(f), got.len(), t.elapsed(), &hex(&sha256(&got))[..16]);
+        }
+    }
 }
