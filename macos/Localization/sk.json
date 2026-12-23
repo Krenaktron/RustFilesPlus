@@ -1,4 +1,12 @@
 {
+"Copy to…": "Kopírovať do…",
+"Copying from “%@”": "Kopírovanie z „%@“",
+"Copying to “%@”": "Kopírovanie do „%@“",
+"Delete “%@” from the phone?": "Vymazať „%@“ z telefónu?",
+"Delete %lld items from the phone?": "Vymazať z telefónu položky (%lld)?",
+"“%@” is no longer connected.": "„%@“ už nie je pripojený.",
+"“%@” is being used by another app. Close it, or unplug the phone and plug it in again.": "„%@“ používa iná aplikácia. Zatvorte ju alebo telefón odpojte a znova pripojte.",
+"Unlock “%@” and choose “File transfer” in its USB notification, then refresh.": "Odomknite „%@“, v upozornení USB zvoľte „Prenos súborov“ a obnovte.",
 "Recents": "Nedávne",
 "Utilities": "Utility",
 "Trash of “%@”": "Kôš disku „%@“",

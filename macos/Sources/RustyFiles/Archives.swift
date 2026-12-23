@@ -11,6 +11,7 @@ struct ArchivePlace: Sendable {
     /// opens as a folder. Touches the disk (a few `stat`s); cheap enough off the main thread.
     static func locate(_ url: URL) -> ArchivePlace? {
         guard url.isFileURL else { return nil }
+        if let p = Phones.place(of: url) { return p }
         // Krenaktron fork: no name on the way is an archive's: nothing to ask of the disk (or of a network computer)
         guard url.pathComponents.contains(where: { isArchive(path: $0) }) else { return nil }
         var parts: [String] = []
@@ -57,6 +58,7 @@ enum ArchiveStore {
 
     static func cached(_ url: URL) -> Archive? { archives[key(url)] }
     static func store(_ archive: Archive, for url: URL) { archives[key(url)] = archive }
+    static func forget(_ url: URL) { archives = archives.filter { $0.key.path != url.path } }
     static func password(for url: URL) -> String? { passwords[url.path] }
     static func setPassword(_ pw: String, for url: URL) { passwords[url.path] = pw }
 

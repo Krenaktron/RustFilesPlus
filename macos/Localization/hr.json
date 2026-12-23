@@ -1,4 +1,12 @@
 {
+"Copy to…": "Kopiraj u…",
+"Copying from “%@”": "Kopiranje s „%@”",
+"Copying to “%@”": "Kopiranje na „%@”",
+"Delete “%@” from the phone?": "Izbrisati „%@” s telefona?",
+"Delete %lld items from the phone?": "Izbrisati %lld stavki s telefona?",
+"“%@” is no longer connected.": "„%@” više nije povezan.",
+"“%@” is being used by another app. Close it, or unplug the phone and plug it in again.": "„%@” koristi druga aplikacija. Zatvorite je ili isključite telefon i ponovno ga priključite.",
+"Unlock “%@” and choose “File transfer” in its USB notification, then refresh.": "Otključajte „%@”, u USB obavijesti odaberite „Prijenos datoteka” pa osvježite.",
 "Recents": "Nedavno",
 "Utilities": "Uslužni programi",
 "Trash of “%@”": "Smeće diska „%@”",

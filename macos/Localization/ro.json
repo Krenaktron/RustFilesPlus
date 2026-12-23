@@ -1,4 +1,12 @@
 {
+"Copy to…": "Copiază în…",
+"Copying from “%@”": "Se copiază din „%@”",
+"Copying to “%@”": "Se copiază în „%@”",
+"Delete “%@” from the phone?": "Ștergeți „%@” din telefon?",
+"Delete %lld items from the phone?": "Ștergeți %lld articole din telefon?",
+"“%@” is no longer connected.": "„%@” nu mai este conectat.",
+"“%@” is being used by another app. Close it, or unplug the phone and plug it in again.": "„%@” este folosit de altă aplicație. Închideți-o sau deconectați telefonul și conectați-l din nou.",
+"Unlock “%@” and choose “File transfer” in its USB notification, then refresh.": "Deblocați „%@”, alegeți „Transfer de fișiere” în notificarea USB, apoi reîmprospătați.",
 "Recents": "Recente",
 "Utilities": "Utilitare",
 "Trash of “%@”": "Coșul de gunoi al „%@”",

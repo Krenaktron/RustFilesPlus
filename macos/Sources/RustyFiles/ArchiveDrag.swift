@@ -10,6 +10,7 @@ enum ArchiveDrag {
     struct Members: Sendable {
         let archive: Archive
         let inner: [String]
+        var name = ""
     }
 
     /// The drag under way from an archive, while it lasts.
@@ -35,6 +36,24 @@ enum ArchiveDrag {
     /// Writes the dragged members into a scratch folder, then copies them into `dest`.
     static func drop(into dest: URL, window: NSWindow?) {
         guard let m = current else { return }
+        if m.archive.isPhone() {
+            // Krenaktron fork: out of a phone: with a card, and the copy in between is not left behind
+            let name = m.name
+            return Phones.copying(m.archive, String(localized: "Copying from “\(name)”"), name) {
+                let scratch = ArchiveStore.scratchFolder()
+                do { _ = try m.archive.extract(innerPaths: m.inner, dest: scratch.path) } catch {
+                    try? FileManager.default.removeItem(at: scratch)
+                    throw error
+                }
+                return scratch
+            } failed: { t in
+                let alert = NSAlert()
+                alert.messageText = t
+                if let window { alert.beginSheetModal(for: window) } else { alert.runModal() }
+            } done: { scratch in
+                Transfer(.copy, m.inner.map { scratch.appendingPathComponent($0) }, into: dest).start(window: window) { _ in try? FileManager.default.removeItem(at: scratch) }
+            }
+        }
         Task.detached(priority: .userInitiated) {
             let scratch = ArchiveStore.scratchFolder()
             let result = Result { try m.archive.extract(innerPaths: m.inner, dest: scratch.path) }

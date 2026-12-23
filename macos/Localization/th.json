@@ -1,4 +1,12 @@
 {
+"Copy to…": "คัดลอกไปยัง…",
+"Copying from “%@”": "กำลังคัดลอกจาก “%@”",
+"Copying to “%@”": "กำลังคัดลอกไปยัง “%@”",
+"Delete “%@” from the phone?": "ลบ “%@” ออกจากโทรศัพท์หรือไม่",
+"Delete %lld items from the phone?": "ลบ %lld รายการออกจากโทรศัพท์หรือไม่",
+"“%@” is no longer connected.": "“%@” ไม่ได้เชื่อมต่อแล้ว",
+"“%@” is being used by another app. Close it, or unplug the phone and plug it in again.": "แอปอื่นกำลังใช้ “%@” อยู่ ปิดแอปนั้น หรือถอดโทรศัพท์แล้วเสียบใหม่",
+"Unlock “%@” and choose “File transfer” in its USB notification, then refresh.": "ปลดล็อก “%@” เลือก “โอนไฟล์” ในการแจ้งเตือน USB แล้วรีเฟรช",
 "Recents": "ล่าสุด",
 "Utilities": "ยูทิลิตี้",
 "Trash of “%@”": "ถังขยะของ “%@”",

@@ -170,3 +170,4 @@ separator-vertical
 chevrons-right
 unfold-horizontal
 radio
+smartphone

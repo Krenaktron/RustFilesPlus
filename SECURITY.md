@@ -54,6 +54,11 @@ what is installed and removed.
 stands) and `CHANGES /dev/rdiskNsM …` (the MFT records of the files changed since a position). Still only MFT records, read only,
 never a file's contents.
 
+**Android phones** (not in a release yet): spoken to over USB from the app itself, without privileges, only when you click the phone. To
+take it, the app ends macOS' camera service (`ptpcamerad`, a process of your own account that macOS starts again by itself). Files are
+copied out to a temporary folder first; one cut short is never left under the file's name. Nothing is changed in the phone but what
+you ask for, and deleting there is asked first.
+
 ## RustFilesPlus Server (Windows)
 
 Optional, on a Windows PC whose disks you want to search from the Mac. It runs as a Windows service (Local System, which reading a

@@ -171,6 +171,7 @@ final class BrowserTab {
         if let m = Mounts.network(holding: url.path) {
             return TabInfo(title: Mounts.title(url.path), icon: m.path == url.path ? "hard-drive" : "folder")
         }
+        if let p = Phones.place(of: url) { return TabInfo(title: url.lastPathComponent, icon: p.inner.isEmpty ? "smartphone" : "folder") }
         let isVolume = (try? url.resourceValues(forKeys: [.isVolumeKey]).isVolume) ?? false
         if isVolume || url.path == "/" {
             let name = (try? url.resourceValues(forKeys: [.volumeLocalizedNameKey]).volumeLocalizedName) ?? url.lastPathComponent
@@ -1220,7 +1221,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
             // a place inside an archive is listed from the archive (once; then from memory)
             if let place = ArchivePlace.locate(url) {
                 let (cached, pw) = await MainActor.run { (ArchiveStore.cached(place.archive), ArchiveStore.password(for: place.archive)) }
-                let opened: Result<Archive, Error> = cached.map { .success($0) } ?? Result { try Archive.open(path: place.archive.path, password: pw) }
+                let opened: Result<Archive, Error> = place.isPhone ? Result { try Phones.open(place, cached: cached) } : cached.map { .success($0) } ?? Result { try Archive.open(path: place.archive.path, password: pw) }
                 await MainActor.run { [weak self] in
                     guard let self, t.loadID == id else { return }
                     t.cancelLoadingDelay()
@@ -1551,6 +1552,11 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
             t.folder = nil
             t.archive = nil
             t.error = (String(localized: "“\(place.archive.lastPathComponent)” needs a password."), false)
+        case .failure(let e) where place.isPhone:
+            ArchiveStore.forget(place.archive)
+            t.folder = nil
+            t.archive = nil
+            t.error = (Phones.text(e, place.archive.lastPathComponent), false)
         case .failure(let e):
             t.folder = nil
             t.archive = nil
@@ -1871,6 +1877,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
         if let r = tab.instantRoot { return navigate(to: r) }
         if tab.instantQuery != nil { return goBack(sender) }
         if let r = tab.diskRoot { return navigate(to: r) }
+        if let p = Phones.place(of: tab.url), p.inner.isEmpty { return goHome(sender) }
         let parent = tab.url.deletingLastPathComponent()
         guard parent.path != tab.url.path else { return }
         navigate(to: parent, selecting: alwaysSelecting || AppSettings.upSelectsPrevious ? tab.url.lastPathComponent : nil)

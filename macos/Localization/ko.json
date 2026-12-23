@@ -1,4 +1,12 @@
 {
+"Copy to…": "다음으로 복사…",
+"Copying from “%@”": "‘%@’에서 복사 중",
+"Copying to “%@”": "‘%@’(으)로 복사 중",
+"Delete “%@” from the phone?": "휴대폰에서 ‘%@’을(를) 삭제할까요?",
+"Delete %lld items from the phone?": "휴대폰에서 %lld개 항목을 삭제할까요?",
+"“%@” is no longer connected.": "‘%@’이(가) 더 이상 연결되어 있지 않습니다.",
+"“%@” is being used by another app. Close it, or unplug the phone and plug it in again.": "다른 앱이 ‘%@’을(를) 사용 중입니다. 그 앱을 닫거나 휴대폰을 뽑았다가 다시 연결하세요.",
+"Unlock “%@” and choose “File transfer” in its USB notification, then refresh.": "‘%@’의 잠금을 풀고 USB 알림에서 ‘파일 전송’을 선택한 다음 새로 고치세요.",
 "Recents": "최근 항목",
 "Utilities": "유틸리티",
 "Trash of “%@”": "‘%@’의 휴지통",

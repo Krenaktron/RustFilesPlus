@@ -1,4 +1,12 @@
 {
+"Copy to…": "拷貝到…",
+"Copying from “%@”": "正在從「%@」拷貝",
+"Copying to “%@”": "正在拷貝到「%@」",
+"Delete “%@” from the phone?": "要從手機刪除「%@」嗎?",
+"Delete %lld items from the phone?": "要從手機刪除 %lld 個項目嗎?",
+"“%@” is no longer connected.": "「%@」已中斷連接。",
+"“%@” is being used by another app. Close it, or unplug the phone and plug it in again.": "另一個 App 正在使用「%@」。請關閉該 App,或拔下手機後重新連接。",
+"Unlock “%@” and choose “File transfer” in its USB notification, then refresh.": "解鎖「%@」,在其 USB 通知中選擇「檔案傳輸」,然後重新整理。",
 "Recents": "最近項目",
 "Utilities": "工具程式",
 "Trash of “%@”": "「%@」的垃圾桶",

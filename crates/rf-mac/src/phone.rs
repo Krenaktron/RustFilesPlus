@@ -580,6 +580,18 @@ pub(crate) fn plug_in(name: &str, dir: &Path) -> String {
     format!("{:x}", d.location_id)
 }
 
+/// Development: makes the folder `dir` a phone. False in the app people get, which has no such thing.
+#[uniffi::export]
+pub fn try_phone(name: String, dir: String) -> bool {
+    #[cfg(any(test, feature = "virtual-phone"))]
+    return !plug_in(&name, Path::new(&dir)).is_empty();
+    #[cfg(not(any(test, feature = "virtual-phone")))]
+    {
+        let _ = (name, dir);
+        false
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

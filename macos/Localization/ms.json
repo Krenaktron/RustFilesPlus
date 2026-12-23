@@ -1,4 +1,12 @@
 {
+"Copy to…": "Salin ke…",
+"Copying from “%@”": "Menyalin dari “%@”",
+"Copying to “%@”": "Menyalin ke “%@”",
+"Delete “%@” from the phone?": "Padam “%@” daripada telefon?",
+"Delete %lld items from the phone?": "Padam %lld item daripada telefon?",
+"“%@” is no longer connected.": "“%@” tidak lagi disambungkan.",
+"“%@” is being used by another app. Close it, or unplug the phone and plug it in again.": "“%@” sedang digunakan oleh app lain. Tutup app itu, atau cabut telefon dan pasang semula.",
+"Unlock “%@” and choose “File transfer” in its USB notification, then refresh.": "Buka kunci “%@”, pilih “Pemindahan fail” dalam pemberitahuan USB, kemudian segarkan.",
 "Recents": "Terbaharu",
 "Utilities": "Utiliti",
 "Trash of “%@”": "Sampah “%@”",

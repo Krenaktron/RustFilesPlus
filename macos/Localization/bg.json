@@ -1,4 +1,12 @@
 {
+"Copy to…": "Копиране в…",
+"Copying from “%@”": "Копиране от „%@“",
+"Copying to “%@”": "Копиране в „%@“",
+"Delete “%@” from the phone?": "Изтриване на „%@“ от телефона?",
+"Delete %lld items from the phone?": "Изтриване на %lld елемента от телефона?",
+"“%@” is no longer connected.": "„%@“ вече не е свързан.",
+"“%@” is being used by another app. Close it, or unplug the phone and plug it in again.": "„%@“ се използва от друга програма. Затворете я или изключете телефона и го включете отново.",
+"Unlock “%@” and choose “File transfer” in its USB notification, then refresh.": "Отключете „%@“ и изберете „Прехвърляне на файлове“ в USB известието, после обновете.",
 "Recents": "Скорошни",
 "Utilities": "Помощни програми",
 "Trash of “%@”": "Кошче на „%@“",

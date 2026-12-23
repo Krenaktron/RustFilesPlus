@@ -1,4 +1,12 @@
 {
+"Copy to…": "Պատճենել…",
+"Copying from “%@”": "Պատճենում «%@»-ից",
+"Copying to “%@”": "Պատճենում «%@»",
+"Delete “%@” from the phone?": "Ջնջե՞լ «%@»-ը հեռախոսից։",
+"Delete %lld items from the phone?": "Ջնջե՞լ %lld տարր հեռախոսից։",
+"“%@” is no longer connected.": "«%@»-ն այլևս միացված չէ։",
+"“%@” is being used by another app. Close it, or unplug the phone and plug it in again.": "«%@»-ն օգտագործում է մեկ այլ հավելված։ Փակեք այն կամ անջատեք հեռախոսը և նորից միացրեք։",
+"Unlock “%@” and choose “File transfer” in its USB notification, then refresh.": "Ապակողպեք «%@»-ը, USB ծանուցման մեջ ընտրեք «Ֆայլերի փոխանցում», ապա թարմացրեք։",
 "Recents": "Վերջինները",
 "Utilities": "Օժանդակ ծրագրեր",
 "Trash of “%@”": "«%@»-ի աղբարկղը",

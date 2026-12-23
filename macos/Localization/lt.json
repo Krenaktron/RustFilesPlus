@@ -1,4 +1,12 @@
 {
+"Copy to…": "Kopijuoti į…",
+"Copying from “%@”": "Kopijuojama iš „%@“",
+"Copying to “%@”": "Kopijuojama į „%@“",
+"Delete “%@” from the phone?": "Ištrinti „%@“ iš telefono?",
+"Delete %lld items from the phone?": "Ištrinti iš telefono elementus (%lld)?",
+"“%@” is no longer connected.": "„%@“ nebeprijungtas.",
+"“%@” is being used by another app. Close it, or unplug the phone and plug it in again.": "„%@“ naudoja kita programa. Uždarykite ją arba atjunkite telefoną ir vėl prijunkite.",
+"Unlock “%@” and choose “File transfer” in its USB notification, then refresh.": "Atrakinkite „%@“, USB pranešime pasirinkite „Failų perkėlimas“ ir atnaujinkite.",
 "Recents": "Naujausi",
 "Utilities": "Paslaugų programos",
 "Trash of “%@”": "„%@“ šiukšlinė",

@@ -1,0 +1,88 @@
+import AppKit
+
+/// Krenaktron fork, development aid (RF_PHONE_TEST=1, a core built with RF_CORE_FEATURES=virtual-phone; RF_PHONE_PICTURE=<file.png>: a picture of the window): a folder of this Mac as a
+/// phone, browsed and changed in a real window. No phone is needed, and none is touched.
+@MainActor
+enum PhoneTest {
+    static func run() {
+        setbuf(stdout, nil)
+        let fm = FileManager.default
+        let base = fm.temporaryDirectory.appendingPathComponent("rf-phone-test-\(ProcessInfo.processInfo.processIdentifier)")
+        let dev = base.appendingPathComponent("dev"), mac = base.appendingPathComponent("mac")
+        for d in ["dev/DCIM/Camera", "dev/Músicas", "mac"] { try? fm.createDirectory(at: base.appendingPathComponent(d), withIntermediateDirectories: true) }
+        for (n, t) in [("dev/DCIM/Camera/foto.txt", "foto"), ("dev/Músicas/canção.txt", "la"), ("mac/envio.txt", "oi")] { try? t.write(to: base.appendingPathComponent(n), atomically: true, encoding: .utf8) }
+        func spin(_ s: Double) { RunLoop.main.run(until: Date().addingTimeInterval(s)) }
+        func until(_ s: Double, _ ok: () -> Bool) { let end = Date().addingTimeInterval(s); while !ok(), Date() < end { spin(0.05) } }
+        var failed = 0
+        func check(_ ok: Bool, _ what: String) {
+            print((ok ? "PASS " : "FAIL ") + what)
+            if !ok { failed += 1 }
+        }
+        func find<T: NSView>(_ v: NSView?) -> [T] { v.map { v in ((v as? T).map { [$0] } ?? []) + v.subviews.flatMap { find($0) as [T] } } ?? [] }
+        guard tryPhone(name: "Pixel Test", dir: dev.path) else { print("FAIL this core has no pretend phone: RF_CORE_FEATURES=virtual-phone"); exit(1) }
+
+        let wc = BrowserWindowController(url: BrowserTab.homeURL)
+        wc.window?.setContentSize(NSSize(width: 1300, height: 800))
+        wc.window?.orderBack(nil)
+        Phones.shared.start()
+        until(5) { !Phones.shared.list.isEmpty }
+        spin(0.5)
+        check(Phones.shared.list.map(\.name) == ["Pixel Test"], "the phone is found: \(Phones.shared.list.map(\.name))")
+        let lists: [SidebarListView] = find(wc.window?.contentView)
+        let row = lists.flatMap(\.items).first { $0.kind == .phone }
+        check(row?.title == "Pixel Test" && row?.icon == "smartphone", "it is in the sidebar, among the drives")
+        func names() -> [String] {
+            guard let f = wc.list.folder else { return [] }
+            return (0..<f.count()).compactMap { f.item(row: $0)?.name.precomposedStringWithCanonicalMapping }
+        }
+        func select(_ n: String) {
+            if wc.list.viewMode != .details { wc.list.setViewMode(.details); spin(0.2) }
+            wc.list.table.selectRowIndexes(IndexSet(names().firstIndex(of: n).map { [$0] } ?? []), byExtendingSelection: false)
+        }
+        func go(_ path: String, _ want: [String], _ what: String) {
+            wc.navigate(to: URL(fileURLWithPath: Phones.root + "Pixel Test" + path, isDirectory: true))
+            until(5) { names() == want }
+            check(names() == want, "\(what): \(names())")
+        }
+        let top = "/Internal shared storage"
+        go("", ["Internal shared storage"], "its storages")
+        check(!wc.list.archiveEditable, "which cannot be touched")
+        go(top, ["DCIM", "Músicas"], "a storage")
+        select("Músicas")
+        wc.list.openSelected()
+        until(5) { names() == ["canção.txt"] }
+        check(names() == ["canção.txt"], "a folder with an accent, opened as with a double click")
+        go(top + "/DCIM/Camera", ["foto.txt"], "a folder")
+        if let to = ProcessInfo.processInfo.environment["RF_PHONE_PICTURE"], let v = wc.window?.contentView, let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) {
+            v.cacheDisplay(in: v.bounds, to: rep)
+            try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: to))
+        }
+        wc.list.addToArchive([mac.appendingPathComponent("envio.txt")])
+        until(5) { names() == ["envio.txt", "foto.txt"] }
+        check(names() == ["envio.txt", "foto.txt"] && (try? String(contentsOf: dev.appendingPathComponent("DCIM/Camera/envio.txt"), encoding: .utf8)) == "oi", "a file sent: \(names())")
+        wc.list.newFolder()
+        until(5) { names().count == 3 }
+        check(names().count == 3 && wc.list.folder?.item(row: 0)?.isDir == true, "a new folder: \(names())")
+        wc.window?.makeFirstResponder(nil)
+        spin(0.3)
+        select("foto.txt")
+        let out = mac.appendingPathComponent("saida")
+        try? fm.createDirectory(at: out, withIntermediateDirectories: true)
+        if let a = wc.list.archive { wc.list.extractArchive(a, to: out, onlySelected: true) }
+        until(5) { fm.fileExists(atPath: out.appendingPathComponent("foto.txt").path) }
+        check((try? String(contentsOf: out.appendingPathComponent("foto.txt"), encoding: .utf8)) == "foto", "a file copied to a folder of the Mac")
+        spin(0.5)
+        check(wc.current.lastPathComponent == "saida", "which is then shown")
+        wc.navigate(to: URL(fileURLWithPath: Phones.root + "Pixel Test", isDirectory: true))
+        spin(0.5)
+        wc.goUp(nil, alwaysSelecting: false)
+        until(3) { wc.current == BrowserTab.homeURL }
+        check(wc.current == BrowserTab.homeURL, "up from the phone goes Home")
+        wc.navigate(to: URL(fileURLWithPath: Phones.root + "Other phone", isDirectory: true))
+        spin(1)
+        check(wc.list.folder == nil && Phones.text(ArchiveError.PhoneGone, "Other phone").contains("Other phone"), "a phone that is not there says so")
+        try? fm.removeItem(at: base)
+        print(failed == 0 ? "ALL PASSED" : "\(failed) FAILED")
+        exit(failed == 0 ? 0 : 1)
+    }
+}

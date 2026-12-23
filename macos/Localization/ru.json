@@ -1,4 +1,12 @@
 {
+"Copy to…": "Скопировать в…",
+"Copying from “%@”": "Копирование с «%@»",
+"Copying to “%@”": "Копирование на «%@»",
+"Delete “%@” from the phone?": "Удалить «%@» с телефона?",
+"Delete %lld items from the phone?": "Удалить объекты с телефона (%lld)?",
+"“%@” is no longer connected.": "«%@» больше не подключён.",
+"“%@” is being used by another app. Close it, or unplug the phone and plug it in again.": "«%@» используется другим приложением. Закройте его или отключите телефон и подключите снова.",
+"Unlock “%@” and choose “File transfer” in its USB notification, then refresh.": "Разблокируйте «%@», выберите «Передача файлов» в уведомлении USB и обновите.",
 "Recents": "Недавние",
 "Utilities": "Утилиты",
 "Trash of “%@”": "Корзина диска «%@»",

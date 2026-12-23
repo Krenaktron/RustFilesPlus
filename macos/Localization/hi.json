@@ -1,4 +1,12 @@
 {
+"Copy to…": "यहाँ कॉपी करें…",
+"Copying from “%@”": "“%@” से कॉपी हो रहा है",
+"Copying to “%@”": "“%@” में कॉपी हो रहा है",
+"Delete “%@” from the phone?": "फ़ोन से “%@” हटाएँ?",
+"Delete %lld items from the phone?": "फ़ोन से %lld आइटम हटाएँ?",
+"“%@” is no longer connected.": "“%@” अब कनेक्ट नहीं है।",
+"“%@” is being used by another app. Close it, or unplug the phone and plug it in again.": "कोई दूसरा ऐप “%@” का उपयोग कर रहा है। उसे बंद करें, या फ़ोन निकालकर फिर से लगाएँ।",
+"Unlock “%@” and choose “File transfer” in its USB notification, then refresh.": "“%@” अनलॉक करें, इसकी USB सूचना में “फ़ाइल ट्रांसफ़र” चुनें, फिर रीफ़्रेश करें।",
 "Recents": "हालिया",
 "Utilities": "यूटिलिटी",
 "Trash of “%@”": "“%@” का ट्रैश",

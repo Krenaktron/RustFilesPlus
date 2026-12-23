@@ -1,4 +1,12 @@
 {
+"Copy to…": "ចម្លងទៅ…",
+"Copying from “%@”": "កំពុងចម្លងពី «%@»",
+"Copying to “%@”": "កំពុងចម្លងទៅ «%@»",
+"Delete “%@” from the phone?": "លុប «%@» ពីទូរសព្ទ?",
+"Delete %lld items from the phone?": "លុប %lld ធាតុពីទូរសព្ទ?",
+"“%@” is no longer connected.": "«%@» លែងភ្ជាប់ហើយ។",
+"“%@” is being used by another app. Close it, or unplug the phone and plug it in again.": "កម្មវិធីផ្សេងកំពុងប្រើ «%@»។ សូមបិទវា ឬដកទូរសព្ទ រួចដោតម្ដងទៀត។",
+"Unlock “%@” and choose “File transfer” in its USB notification, then refresh.": "ដោះសោ «%@» ជ្រើស «ផ្ទេរឯកសារ» ក្នុងការជូនដំណឹង USB រួចធ្វើឲ្យស្រស់។",
 "Recents": "ថ្មីៗ",
 "Utilities": "ឧបករណ៍ប្រើប្រាស់",
 "Trash of “%@”": "ធុងសំរាមរបស់ «%@»",

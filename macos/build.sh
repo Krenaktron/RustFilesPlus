@@ -20,7 +20,8 @@ export CXXFLAGS="${CXXFLAGS:-} -ffile-prefix-map=$HOME=~ -ffile-prefix-map=$PWD=
 RF_MAC=(--manifest-path crates/rf-mac/Cargo.toml --target-dir target/mac)
 
 echo "==> Rust core (rf-mac)"
-cargo build "${RF_MAC[@]}" --lib --release
+# (RF_CORE_FEATURES=virtual-phone: a development build with a pretend phone, see Phones.swift; never for a release)
+cargo build "${RF_MAC[@]}" --lib --release ${RF_CORE_FEATURES:+--features "$RF_CORE_FEATURES"}
 # Krenaktron fork: the NTFS reading service of the instant search (installed once from Settings)
 cargo build "${RF_MAC[@]}" --bin rf-mft-helper --release
 # RF_UNIVERSAL=1 (release.sh): Apple silicon and Intel in one app. The core is built for

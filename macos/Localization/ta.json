@@ -1,4 +1,12 @@
 {
+"Copy to…": "இங்கு நகலெடு…",
+"Copying from “%@”": "“%@” இலிருந்து நகலெடுக்கிறது",
+"Copying to “%@”": "“%@” க்கு நகலெடுக்கிறது",
+"Delete “%@” from the phone?": "தொலைபேசியிலிருந்து “%@” ஐ நீக்கவா?",
+"Delete %lld items from the phone?": "தொலைபேசியிலிருந்து %lld உருப்படிகளை நீக்கவா?",
+"“%@” is no longer connected.": "“%@” இப்போது இணைக்கப்படவில்லை.",
+"“%@” is being used by another app. Close it, or unplug the phone and plug it in again.": "வேறொரு ஆப் “%@” ஐப் பயன்படுத்துகிறது. அதை மூடவும், அல்லது தொலைபேசியைத் துண்டித்து மீண்டும் இணைக்கவும்.",
+"Unlock “%@” and choose “File transfer” in its USB notification, then refresh.": "“%@” ஐத் திறந்து, அதன் USB அறிவிப்பில் “கோப்புப் பரிமாற்றம்” என்பதைத் தேர்ந்தெடுத்து, புதுப்பிக்கவும்.",
 "Recents": "சமீபத்தியவை",
 "Utilities": "பயன்பாட்டுக் கருவிகள்",
 "Trash of “%@”": "“%@” இன் குப்பைத்தொட்டி",

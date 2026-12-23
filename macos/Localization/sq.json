@@ -1,4 +1,12 @@
 {
+"Copy to…": "Kopjo te…",
+"Copying from “%@”": "Po kopjohet nga “%@”",
+"Copying to “%@”": "Po kopjohet te “%@”",
+"Delete “%@” from the phone?": "Të fshihet “%@” nga telefoni?",
+"Delete %lld items from the phone?": "Të fshihen %lld artikuj nga telefoni?",
+"“%@” is no longer connected.": "“%@” nuk është më i lidhur.",
+"“%@” is being used by another app. Close it, or unplug the phone and plug it in again.": "“%@” po përdoret nga një aplikacion tjetër. Mbylleni atë, ose shkëputeni telefonin dhe lidheni sërish.",
+"Unlock “%@” and choose “File transfer” in its USB notification, then refresh.": "Shkyçni “%@”, zgjidhni “Transferim skedarësh” te njoftimi USB, pastaj rifreskoni.",
 "Recents": "Të fundit",
 "Utilities": "Utilitete",
 "Trash of “%@”": "Koshi i “%@”",

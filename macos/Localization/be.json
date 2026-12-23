@@ -1,4 +1,12 @@
 {
+"Copy to…": "Скапіяваць у…",
+"Copying from “%@”": "Капіяванне з «%@»",
+"Copying to “%@”": "Капіяванне ў «%@»",
+"Delete “%@” from the phone?": "Выдаліць «%@» з тэлефона?",
+"Delete %lld items from the phone?": "Выдаліць элементы з тэлефона (%lld)?",
+"“%@” is no longer connected.": "«%@» больш не падключаны.",
+"“%@” is being used by another app. Close it, or unplug the phone and plug it in again.": "«%@» выкарыстоўвае іншая праграма. Закрыйце яе або адключыце тэлефон і падключыце зноў.",
+"Unlock “%@” and choose “File transfer” in its USB notification, then refresh.": "Разблакіруйце «%@» і выберыце «Перадача файлаў» у апавяшчэнні USB, потым абнавіце.",
 "Recents": "Нядаўнія",
 "Utilities": "Утыліты",
 "Trash of “%@”": "Сметніца «%@»",

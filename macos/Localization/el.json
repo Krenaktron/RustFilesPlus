@@ -1,4 +1,12 @@
 {
+"Copy to…": "Αντιγραφή σε…",
+"Copying from “%@”": "Αντιγραφή από «%@»",
+"Copying to “%@”": "Αντιγραφή σε «%@»",
+"Delete “%@” from the phone?": "Διαγραφή του «%@» από το τηλέφωνο;",
+"Delete %lld items from the phone?": "Διαγραφή %lld στοιχείων από το τηλέφωνο;",
+"“%@” is no longer connected.": "Το «%@» δεν είναι πλέον συνδεδεμένο.",
+"“%@” is being used by another app. Close it, or unplug the phone and plug it in again.": "Μια άλλη εφαρμογή χρησιμοποιεί το «%@». Κλείστε την ή αποσυνδέστε το τηλέφωνο και συνδέστε το ξανά.",
+"Unlock “%@” and choose “File transfer” in its USB notification, then refresh.": "Ξεκλειδώστε το «%@», επιλέξτε «Μεταφορά αρχείων» στην ειδοποίηση USB και μετά κάντε ανανέωση.",
 "Recents": "Πρόσφατα",
 "Utilities": "Βοηθήματα",
 "Trash of “%@”": "Κάδος του «%@»",

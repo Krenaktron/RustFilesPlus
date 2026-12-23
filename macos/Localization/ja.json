@@ -1,4 +1,12 @@
 {
+"Copy to…": "コピー先…",
+"Copying from “%@”": "“%@”からコピー中",
+"Copying to “%@”": "“%@”へコピー中",
+"Delete “%@” from the phone?": "“%@”を電話から削除しますか?",
+"Delete %lld items from the phone?": "%lld項目を電話から削除しますか?",
+"“%@” is no longer connected.": "“%@”は接続されていません。",
+"“%@” is being used by another app. Close it, or unplug the phone and plug it in again.": "“%@”は別のアプリが使用中です。そのアプリを閉じるか、電話を抜いてつなぎ直してください。",
+"Unlock “%@” and choose “File transfer” in its USB notification, then refresh.": "“%@”のロックを解除し、USBの通知で「ファイル転送」を選んでから、更新してください。",
 "Recents": "最近の項目",
 "Utilities": "ユーティリティ",
 "Trash of “%@”": "“%@”のゴミ箱",

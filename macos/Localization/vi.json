@@ -1,4 +1,12 @@
 {
+"Copy to…": "Sao chép vào…",
+"Copying from “%@”": "Đang sao chép từ “%@”",
+"Copying to “%@”": "Đang sao chép vào “%@”",
+"Delete “%@” from the phone?": "Xóa “%@” khỏi điện thoại?",
+"Delete %lld items from the phone?": "Xóa %lld mục khỏi điện thoại?",
+"“%@” is no longer connected.": "“%@” không còn kết nối.",
+"“%@” is being used by another app. Close it, or unplug the phone and plug it in again.": "Ứng dụng khác đang dùng “%@”. Hãy đóng ứng dụng đó, hoặc rút điện thoại rồi cắm lại.",
+"Unlock “%@” and choose “File transfer” in its USB notification, then refresh.": "Mở khóa “%@”, chọn “Truyền tệp” trong thông báo USB, rồi làm mới.",
 "Recents": "Gần đây",
 "Utilities": "Tiện ích",
 "Trash of “%@”": "Thùng rác của “%@”",

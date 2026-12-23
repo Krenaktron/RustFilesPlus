@@ -31,6 +31,9 @@ estado em que se encontra, sem garantia de qualquer tipo.
   a **Lixeira** sempre à vista, acima dos Ajustes, com menu próprio (clique direito: esvaziar, Lixeira de cada disco conectado); e as
   **etiquetas** que os seus arquivos têm de verdade, na língua em que foram criadas. No menu Go: Recents (⇧⌘F), AirDrop (⇧⌘R), iCloud Drive
   (⇧⌘I), Utilities (⇧⌘U); em File: Empty Trash… (⇧⌘⌫).
+- **Celular Android no cabo USB** (o Finder não mostra): desbloqueie o celular, escolha **Transferência de arquivos** na notificação de USB e
+  ele aparece em Drives e no Home. Copiar, colar e arrastar nos dois sentidos, criar pasta, renomear e apagar (o celular não tem Lixeira:
+  o app pergunta antes). Nada é substituído. Motor: [mtp-rs](https://github.com/vdavid/mtp-rs) (MIT/Apache-2.0).
 - **Rede na barra lateral**: os computadores que compartilham arquivos e seus compartilhamentos; um clique conecta e abre. Ejetar leva uma
   fração de segundo, e se algum programa estiver usando um arquivo, o aviso diz qual.
 - **Tudo em sincronia com o que está conectado**: ejetou, sai da busca, da lista de discos e da contagem na mesma hora.

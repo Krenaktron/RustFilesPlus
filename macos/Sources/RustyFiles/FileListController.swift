@@ -1449,7 +1449,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         let inner = selectedInner(archive)
         guard !inner.isEmpty else { return }
         let a = archive.archive
-        run {
+        runArchive(copying: true) {
             let dest = ArchiveStore.scratchFolder()
             _ = try preview ? a.extractForPreview(innerPaths: inner, dest: dest.path) : a.extract(innerPaths: inner, dest: dest.path)
             return inner.map { dest.appendingPathComponent($0) }
@@ -1461,6 +1461,19 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
     func extractArchive(_ archive: ArchiveView, to dest: URL, onlySelected: Bool) {
         let inner = onlySelected ? selectedInner(archive) : []
         let a = archive.archive
+        if archive.place.isPhone {
+            // into the folder chosen itself, not with the phone's own folders around it; a name taken there is asked about
+            return runArchive(copying: true) {
+                let scratch = ArchiveStore.scratchFolder()
+                _ = try a.extract(innerPaths: inner, dest: scratch.path)
+                return scratch
+            } done: { [weak self] scratch in
+                Transfer(.copy, inner.map { scratch.appendingPathComponent($0) }, into: dest).start(window: self?.card.window) { _ in
+                    try? FileManager.default.removeItem(at: scratch)
+                    self?.onOpenFolder?(dest)
+                }
+            }
+        }
         run { _ = try a.extract(innerPaths: inner, dest: dest.path) } done: { [weak self] in self?.onOpenFolder?(dest) }
     }
 
@@ -1554,6 +1567,12 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
 
     func newFolder() {
         guard let url else { return }
+        if let archive, archive.place.isPhone {
+            guard archiveEditable else { return }
+            let (a, inner) = (archive.archive, archive.place.inner)
+            let name = String(localized: "New folder")
+            return runArchive { try a.makeFolder(innerDir: inner, name: name) } done: { [weak self] made in self?.reloadSelecting([made], rename: true) }
+        }
         run { try FileOps.newFolder(in: url) } done: { [weak self] made in
             FileUndo.shared.record(.discard([made]), title: String(localized: "New Folder"))
             self?.reloadSelecting([made.lastPathComponent], rename: true)
@@ -2320,7 +2339,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
             let fileNames = Set(files.map(\.lastPathComponent))
             let inner = rows.compactMap { folder.item(row: UInt32($0)) }.filter { fileNames.contains($0.name) && !$0.isDir }.map { archive.place.child($0.name) }
             let a = archive.archive
-            run {
+            runArchive(copying: true) {
                 let dest = ArchiveStore.scratchFolder()
                 _ = try a.extract(innerPaths: inner, dest: dest.path)
                 return inner.map { dest.appendingPathComponent($0) }
@@ -2344,7 +2363,8 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
     // MARK: editing inside an archive (rf_archive::edit: ZIP, 7z, the tar family)
 
     /// Files can be added, deleted and renamed in the archive shown.
-    var archiveEditable: Bool { archive?.archive.isEditable() ?? false }
+    /// (A phone's top holds its storages, which are not to be touched.)
+    var archiveEditable: Bool { archive.map { $0.archive.isEditable() && !($0.place.isPhone && $0.place.inner.isEmpty) } ?? false }
 
     /// A member's path inside the archive, for a name in the folder shown.
     private func memberPath(_ name: String) -> String {
@@ -2353,16 +2373,40 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
     }
 
     /// Rewrites the archive off the main thread, then lists it again.
-    private func editArchive(_ work: @escaping @Sendable (Archive) throws -> Void) {
+    private func editArchive(copying: Bool = false, _ work: @escaping @Sendable (Archive) throws -> Void) {
         guard let a = archive?.archive else { return }
-        run { try work(a) } done: { [weak self] _ in self?.onRefresh?() }
+        runArchive(copying: copying, sending: true) { try work(a) } done: { [weak self] _ in self?.onRefresh?() }
+    }
+
+    /// Krenaktron fork: `run`, for what is shown in place of an archive: a phone's errors are said in words, and a copy from or to it
+    /// has a card with how far it is.
+    private func runArchive<T: Sendable>(copying: Bool = false, sending: Bool = false, _ work: @escaping @Sendable () throws -> T, done: @escaping (T) -> Void) {
+        guard let archive, archive.place.isPhone else { return run(work, done: done) }
+        let name = archive.place.archive.lastPathComponent
+        let title = sending ? String(localized: "Copying to “\(name)”") : String(localized: "Copying from “\(name)”")
+        if copying {
+            Phones.copying(archive.archive, title, name, work, failed: { [weak self] t in
+                self?.onError?(t)
+                if sending { self?.onRefresh?() }
+            }, done: done)
+        } else {
+            Task.detached(priority: .userInitiated) {
+                let result = Result { try work() }
+                await MainActor.run { [weak self] in
+                    switch result {
+                    case .success(let v): done(v)
+                    case .failure(let e): self?.onError?(Phones.text(e, name))
+                    }
+                }
+            }
+        }
     }
 
     /// Files from the disk into the folder shown in the archive (paste, a drop, "Add files…").
     func addToArchive(_ urls: [URL]) {
         guard archiveEditable, !urls.isEmpty, let inner = archive?.place.inner else { return }
         let paths = urls.map(\.path)
-        editArchive { _ = try $0.add(sources: paths, innerDir: inner) }
+        editArchive(copying: true) { _ = try $0.add(sources: paths, innerDir: inner) }
     }
 
     /// The selected members taken out of the archive, asked first (it cannot be undone).
@@ -2371,9 +2415,13 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         let names = selectedRows.compactMap { folder.item(row: UInt32($0))?.name }
         guard !names.isEmpty else { return }
         let alert = NSAlert()
-        alert.messageText = names.count == 1
-            ? String(localized: "Delete “\(names[0])” from the archive?")
-            : String(localized: "Delete \(names.count) items from the archive?")
+        if archive?.place.isPhone == true {
+            alert.messageText = names.count == 1 ? String(localized: "Delete “\(names[0])” from the phone?") : String(localized: "Delete \(names.count) items from the phone?")
+        } else {
+            alert.messageText = names.count == 1
+                ? String(localized: "Delete “\(names[0])” from the archive?")
+                : String(localized: "Delete \(names.count) items from the archive?")
+        }
         alert.informativeText = String(localized: "This can't be undone.")
         alert.alertStyle = .warning
         alert.addButton(withTitle: String(localized: "Delete"))
@@ -2840,19 +2888,22 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
             b.add(String(localized: "Open"), "square-arrow-out-up-right", key: "\r", mods: []) { [weak self] in self?.openSelected() }
             b.add(String(localized: "Quick Look"), "eye", key: " ", mods: []) { [weak self] in self?.toggleQuickLook() }
             b.separator()
-            b.add(String(localized: "Extract to…"), "folder-search") { [weak self] in
+            b.add(archive.place.isPhone ? String(localized: "Copy to…") : String(localized: "Extract to…"), "folder-search") { [weak self] in
                 self?.chooseAndExtract { self?.extractArchive(archive, to: $0, onlySelected: true) }
             }
             if archiveEditable {
                 b.separator()
                 b.add(String(localized: "Rename"), "text-cursor-input", key: "\u{F705}", mods: []) { [weak self] in self?.beginRename() }
-                b.add(String(localized: "Delete from archive"), "trash") { [weak self] in self?.deleteFromArchive() }
+                b.add(archive.place.isPhone ? String(localized: "Delete") : String(localized: "Delete from archive"), "trash") { [weak self] in self?.deleteFromArchive() }
             }
         } else {
-            b.add(String(localized: "Extract all to…"), "folder-search") { [weak self] in
-                self?.chooseAndExtract { self?.extractArchive(archive, to: $0, onlySelected: false) }
+            if !archive.place.isPhone {
+                b.add(String(localized: "Extract all to…"), "folder-search") { [weak self] in
+                    self?.chooseAndExtract { self?.extractArchive(archive, to: $0, onlySelected: false) }
+                }
             }
             if archiveEditable {
+                if archive.place.isPhone { b.add(String(localized: "New folder"), "folder-plus", key: "n", mods: [.command, .shift]) { [weak self] in self?.newFolder() } }
                 b.add(String(localized: "Add files…"), "file-plus") { [weak self] in
                     let panel = NSOpenPanel()
                     panel.canChooseDirectories = true
@@ -3132,7 +3183,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
     fileprivate func dragBegan(rows: [Int]) {
         guard let archive, let folder else { return ArchiveDrag.current = nil }
         let inner = rows.compactMap { folder.item(row: UInt32($0)).map { archive.place.child($0.name) } }
-        ArchiveDrag.current = inner.isEmpty ? nil : ArchiveDrag.Members(archive: archive.archive, inner: inner)
+        ArchiveDrag.current = inner.isEmpty ? nil : ArchiveDrag.Members(archive: archive.archive, inner: inner, name: archive.place.archive.lastPathComponent)
     }
 
     // MARK: Quick Look
@@ -3469,9 +3520,10 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         } else {
             tile.picture.image = display.icon(entry, path: path)
             tile.isThumbnail = false
-            if !entry.isDir && AppSettings.showThumbnails && archive == nil {
+            let phone = archive.flatMap { $0.place.isPhone ? (archive: $0.archive, inner: $0.place.child(entry.name)) : nil }
+            if !entry.isDir && AppSettings.showThumbnails && (archive == nil || phone != nil) {
                 let scale = collectionView.window?.backingScaleFactor ?? 2
-                ThumbnailCache.shared.request(path, key: thumbKey, scale: scale) { [weak item] image in
+                ThumbnailCache.shared.request(path, key: thumbKey, scale: scale, phone: phone) { [weak item] image in
                     guard let item, item.thumbKey == thumbKey else { return }
                     item.tile.picture.image = image
                     item.tile.isThumbnail = true

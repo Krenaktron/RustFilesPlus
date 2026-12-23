@@ -1,4 +1,12 @@
 {
+"Copy to…": "Kopieer naar…",
+"Copying from “%@”": "Kopiëren van ‘%@’",
+"Copying to “%@”": "Kopiëren naar ‘%@’",
+"Delete “%@” from the phone?": "‘%@’ van de telefoon verwijderen?",
+"Delete %lld items from the phone?": "%lld onderdelen van de telefoon verwijderen?",
+"“%@” is no longer connected.": "‘%@’ is niet meer verbonden.",
+"“%@” is being used by another app. Close it, or unplug the phone and plug it in again.": "‘%@’ wordt gebruikt door een andere app. Sluit die, of koppel de telefoon los en sluit hem opnieuw aan.",
+"Unlock “%@” and choose “File transfer” in its USB notification, then refresh.": "Ontgrendel ‘%@’, kies ‘Bestandsoverdracht’ in de USB-melding en ververs.",
 "Recents": "Recent",
 "Utilities": "Hulpprogramma's",
 "Trash of “%@”": "Prullenmand van ‘%@’",

@@ -1,4 +1,12 @@
 {
+"Copy to…": "کپی در…",
+"Copying from “%@”": "در حال کپی از «%@»",
+"Copying to “%@”": "در حال کپی به «%@»",
+"Delete “%@” from the phone?": "«%@» از تلفن حذف شود؟",
+"Delete %lld items from the phone?": "%lld مورد از تلفن حذف شود؟",
+"“%@” is no longer connected.": "«%@» دیگر متصل نیست.",
+"“%@” is being used by another app. Close it, or unplug the phone and plug it in again.": "برنامهٔ دیگری از «%@» استفاده می‌کند. آن را ببندید، یا تلفن را جدا و دوباره وصل کنید.",
+"Unlock “%@” and choose “File transfer” in its USB notification, then refresh.": "قفل «%@» را باز کنید، در اعلان USB گزینهٔ «انتقال فایل» را برگزینید و سپس تازه‌سازی کنید.",
 "Recents": "موارد اخیر",
 "Utilities": "ابزارهای کاربردی",
 "Trash of “%@”": "سطل زبالهٔ «%@»",

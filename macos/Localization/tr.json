@@ -1,4 +1,12 @@
 {
+"Copy to…": "Şuraya kopyala…",
+"Copying from “%@”": "“%@” aygıtından kopyalanıyor",
+"Copying to “%@”": "“%@” aygıtına kopyalanıyor",
+"Delete “%@” from the phone?": "“%@” telefondan silinsin mi?",
+"Delete %lld items from the phone?": "%lld öğe telefondan silinsin mi?",
+"“%@” is no longer connected.": "“%@” artık bağlı değil.",
+"“%@” is being used by another app. Close it, or unplug the phone and plug it in again.": "“%@” başka bir uygulama tarafından kullanılıyor. O uygulamayı kapatın ya da telefonu çıkarıp yeniden takın.",
+"Unlock “%@” and choose “File transfer” in its USB notification, then refresh.": "“%@” kilidini açın, USB bildiriminde “Dosya aktarımı”nı seçin, sonra yenileyin.",
 "Recents": "Son Kullanılanlar",
 "Utilities": "İzlenceler",
 "Trash of “%@”": "“%@” çöp sepeti",

@@ -1,4 +1,12 @@
 {
+"Copy to…": "Kopēt uz…",
+"Copying from “%@”": "Kopē no “%@”",
+"Copying to “%@”": "Kopē uz “%@”",
+"Delete “%@” from the phone?": "Dzēst “%@” no tālruņa?",
+"Delete %lld items from the phone?": "Dzēst no tālruņa vienumus (%lld)?",
+"“%@” is no longer connected.": "“%@” vairs nav pievienots.",
+"“%@” is being used by another app. Close it, or unplug the phone and plug it in again.": "“%@” izmanto cita lietotne. Aizveriet to vai atvienojiet tālruni un pievienojiet vēlreiz.",
+"Unlock “%@” and choose “File transfer” in its USB notification, then refresh.": "Atbloķējiet “%@”, USB paziņojumā izvēlieties “Failu pārsūtīšana” un atsvaidziniet.",
 "Recents": "Nesenie",
 "Utilities": "Utilītas",
 "Trash of “%@”": "“%@” atkritne",

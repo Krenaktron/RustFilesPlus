@@ -7,7 +7,7 @@ import AppKit
 @MainActor
 final class SidebarView: FlippedView {
     // Krenaktron fork: pinSection and pinSpacer, the Pinned zone's sections and spacers (PinBoard.swift)
-    enum Kind { case home, place, pinned, cloud, drive, tag, tree, downloads, trash, settings, header, pinSection, pinSpacer, network, recents, airdrop }
+    enum Kind { case home, place, pinned, cloud, drive, tag, tree, downloads, trash, settings, header, pinSection, pinSpacer, network, recents, airdrop, phone }
 
     struct Item {
         let kind: Kind
@@ -272,6 +272,7 @@ final class SidebarView: FlippedView {
         NotificationCenter.default.addObserver(self, selector: #selector(refreshEjectIndicators), name: Self.ejectStateChanged, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(volumesChanged), name: .rfPinsChanged, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(volumesChanged), name: .rfNetworkPlacesChanged, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(volumesChanged), name: .rfPhonesChanged, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(settingsChanged(_:)), name: .rfSettingsChanged, object: nil)
         // Krenaktron fork: the folder tree follows moves, copies, renames and deletes made in the app
         NotificationCenter.default.addObserver(self, selector: #selector(foldersChanged(_:)), name: .rfFoldersChanged, object: nil)
@@ -387,7 +388,7 @@ final class SidebarView: FlippedView {
                             }
                             item.ejectable = Self.isEjectable(v)
                             return item
-                        }
+                        } + Phones.shared.list.map { Item(kind: .phone, title: $0.name, icon: "smartphone", url: Phones.url($0)) }
                     }
                 }
             case .network:
@@ -599,7 +600,7 @@ final class SidebarListView: HoverView {
     private func dropURL(_ i: Int) -> URL? {
         let item = items[i]
         if item.kind == .tag { return item.url }
-        guard let url = item.url, url.isFileURL, item.kind != .header else { return nil }
+        guard let url = item.url, url.isFileURL, item.kind != .header, item.kind != .phone else { return nil }
         return url
     }
 
@@ -980,13 +981,14 @@ final class SidebarListView: HoverView {
     }
 
     private func finderMenu(_ item: SidebarView.Item, _ owner: SidebarView) -> NSMenu? {
-        guard [.trash, .recents, .airdrop].contains(item.kind) else { return nil }
+        guard [.trash, .recents, .airdrop, .phone].contains(item.kind) else { return nil }
         let b = MenuBuilder()
         b.add(String(localized: "Open"), "square-arrow-out-up-right") { owner.clicked(item) }
         if let url = item.url {
             b.add(String(localized: "Open in new tab"), "square-plus") { owner.onOpenInNewTab?(url) }
             b.add(String(localized: "Open in new window"), "app-window") { owner.onOpenInNewWindow?(url) }
         }
+        if item.kind == .phone { return b.done() }
         b.separator()
         if item.kind == .trash {
             // the Trash of each connected disk that has something in it

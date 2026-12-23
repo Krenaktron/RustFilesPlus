@@ -1,4 +1,12 @@
 {
+"Copy to…": "Copia in…",
+"Copying from “%@”": "Copia da «%@»",
+"Copying to “%@”": "Copia su «%@»",
+"Delete “%@” from the phone?": "Eliminare «%@» dal telefono?",
+"Delete %lld items from the phone?": "Eliminare %lld elementi dal telefono?",
+"“%@” is no longer connected.": "«%@» non è più collegato.",
+"“%@” is being used by another app. Close it, or unplug the phone and plug it in again.": "«%@» è in uso da un’altra app. Chiudila, oppure scollega il telefono e ricollegalo.",
+"Unlock “%@” and choose “File transfer” in its USB notification, then refresh.": "Sblocca «%@», scegli «Trasferimento file» nella notifica USB, poi aggiorna.",
 "Recents": "Recenti",
 "Utilities": "Utility",
 "Trash of “%@”": "Cestino di «%@»",

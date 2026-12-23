@@ -1,4 +1,12 @@
 {
+"Copy to…": "Kopioi kohteeseen…",
+"Copying from “%@”": "Kopioidaan laitteesta ”%@”",
+"Copying to “%@”": "Kopioidaan laitteeseen ”%@”",
+"Delete “%@” from the phone?": "Poistetaanko ”%@” puhelimesta?",
+"Delete %lld items from the phone?": "Poistetaanko %lld kohdetta puhelimesta?",
+"“%@” is no longer connected.": "”%@” ei ole enää liitettynä.",
+"“%@” is being used by another app. Close it, or unplug the phone and plug it in again.": "Toinen ohjelma käyttää laitetta ”%@”. Sulje se tai irrota puhelin ja liitä se uudelleen.",
+"Unlock “%@” and choose “File transfer” in its USB notification, then refresh.": "Avaa ”%@” lukituksesta, valitse USB-ilmoituksesta ”Tiedostonsiirto” ja päivitä.",
 "Recents": "Viimeisimmät",
 "Utilities": "Lisäohjelmat",
 "Trash of “%@”": "Levyn ”%@” roskakori",

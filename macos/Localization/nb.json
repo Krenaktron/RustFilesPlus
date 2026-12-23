@@ -1,4 +1,12 @@
 {
+"Copy to…": "Kopier til…",
+"Copying from “%@”": "Kopierer fra «%@»",
+"Copying to “%@”": "Kopierer til «%@»",
+"Delete “%@” from the phone?": "Slette «%@» fra telefonen?",
+"Delete %lld items from the phone?": "Slette %lld objekter fra telefonen?",
+"“%@” is no longer connected.": "«%@» er ikke lenger tilkoblet.",
+"“%@” is being used by another app. Close it, or unplug the phone and plug it in again.": "«%@» brukes av en annen app. Lukk den, eller koble fra telefonen og koble den til igjen.",
+"Unlock “%@” and choose “File transfer” in its USB notification, then refresh.": "Lås opp «%@», velg «Filoverføring» i USB-varselet, og oppdater.",
 "Recents": "Nylige",
 "Utilities": "Verktøy",
 "Trash of “%@”": "Papirkurven til «%@»",

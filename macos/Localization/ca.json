@@ -1,4 +1,12 @@
 {
+"Copy to…": "Copia a…",
+"Copying from “%@”": "Copiant de «%@»",
+"Copying to “%@”": "Copiant a «%@»",
+"Delete “%@” from the phone?": "Voleu suprimir «%@» del telèfon?",
+"Delete %lld items from the phone?": "Voleu suprimir %lld elements del telèfon?",
+"“%@” is no longer connected.": "«%@» ja no està connectat.",
+"“%@” is being used by another app. Close it, or unplug the phone and plug it in again.": "Una altra app està utilitzant «%@». Tanqueu-la, o desconnecteu el telèfon i torneu-lo a connectar.",
+"Unlock “%@” and choose “File transfer” in its USB notification, then refresh.": "Desbloquegeu «%@», trieu «Transferència de fitxers» a la notificació USB i actualitzeu.",
 "Recents": "Recents",
 "Utilities": "Utilitats",
 "Trash of “%@”": "Paperera de «%@»",

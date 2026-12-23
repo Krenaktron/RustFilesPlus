@@ -1,4 +1,12 @@
 {
+"Copy to…": "Másolás ide…",
+"Copying from “%@”": "Másolás innen: „%@”",
+"Copying to “%@”": "Másolás ide: „%@”",
+"Delete “%@” from the phone?": "Törlöd a telefonról: „%@”?",
+"Delete %lld items from the phone?": "Törölsz %lld elemet a telefonról?",
+"“%@” is no longer connected.": "„%@” már nincs csatlakoztatva.",
+"“%@” is being used by another app. Close it, or unplug the phone and plug it in again.": "Egy másik alkalmazás használja: „%@”. Zárd be, vagy húzd ki a telefont, és csatlakoztasd újra.",
+"Unlock “%@” and choose “File transfer” in its USB notification, then refresh.": "Oldd fel: „%@”, az USB-értesítésben válaszd a „Fájlátvitel” lehetőséget, majd frissíts.",
 "Recents": "Legutóbbiak",
 "Utilities": "Segédprogramok",
 "Trash of “%@”": "A(z) „%@” kukája",

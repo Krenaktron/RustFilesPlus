@@ -1,4 +1,12 @@
 {
+"Copy to…": "העתקה אל…",
+"Copying from “%@”": "מעתיק מ״%@״",
+"Copying to “%@”": "מעתיק אל ״%@״",
+"Delete “%@” from the phone?": "למחוק את ״%@״ מהטלפון?",
+"Delete %lld items from the phone?": "למחוק %lld פריטים מהטלפון?",
+"“%@” is no longer connected.": "״%@״ כבר לא מחובר.",
+"“%@” is being used by another app. Close it, or unplug the phone and plug it in again.": "יישום אחר משתמש ב״%@״. סגרו אותו, או נתקו את הטלפון וחברו אותו שוב.",
+"Unlock “%@” and choose “File transfer” in its USB notification, then refresh.": "בטלו את הנעילה של ״%@״, בחרו ״העברת קבצים״ בהתראת ה־USB ורעננו.",
 "Recents": "אחרונים",
 "Utilities": "כלי עזר",
 "Trash of “%@”": "הפח של ״%@״",

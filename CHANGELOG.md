@@ -7,6 +7,13 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 ## Unreleased
 
 ### Added
+- **Android phones on the USB cable** (also tablets and other MTP devices), which the Finder does not show and of which macOS has only
+  the photos, in Image Capture. The phone appears in Drives and on Home when it is plugged in with *File transfer* chosen on it, and is
+  browsed as any folder: its storages, their folders, thumbnails of photos and videos. Copy, drag and *Copy to…* bring files to the
+  Mac; paste, a drop and *Add files…* send them, folders whole; New folder, Rename and Delete work. A copy that takes long has a card with how
+  far it is, and can be stopped. Nothing in the phone is replaced (a name taken becomes "name (2)"), its storages themselves cannot be
+  touched, and deleting asks first, since a phone has no Trash. The engine is [mtp-rs](https://github.com/vdavid/mtp-rs) by David Veszelovszki
+  (MIT/Apache-2.0), `crates/rf-mac/src/phone.rs`.
 - **Recents** and **AirDrop** in the sidebar, under Home, as in the Finder. Recents lists the documents opened in the last year (Spotlight,
   at most 1000), the last one first, in any view, with a column *Last opened*. AirDrop opens macOS' own window; files dropped on it are
   sent. Right-click › *Hide this place* takes either away (Settings › Appearance › Hidden places brings it back).
@@ -24,7 +31,12 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
   "Verde" and "Azul" while the sidebar, Home and the menus offered only "Green" and "Blue", with 0 items. The tags in use now take the
   place of the ones with the same colour, and any other tag found on the files is listed after them.
 
+### Not tried
+- Android: so far with a pretend phone only (mtp-rs' own, a folder that speaks MTP), through the whole app.
+
 ### Tests
+- `PhoneTest.swift` (`RF_PHONE_TEST=1`, with a core built with `RF_CORE_FEATURES=virtual-phone`) and the tests of `phone.rs`: a phone
+  browsed, files copied both ways, folders made, renamed and deleted, names with accents, names that are taken.
 - `PlacesTest.swift` (`RF_PLACES=1`): the places, the Trash in sight, the order of Recents, the tags in use. Nothing is emptied or sent.
 
 ## 1.3.0 (2026-12-23)

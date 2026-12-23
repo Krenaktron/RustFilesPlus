@@ -1,4 +1,12 @@
 {
+"Copy to…": "نسخ إلى…",
+"Copying from “%@”": "النسخ من «%@»",
+"Copying to “%@”": "النسخ إلى «%@»",
+"Delete “%@” from the phone?": "حذف «%@» من الهاتف؟",
+"Delete %lld items from the phone?": "حذف %lld من العناصر من الهاتف؟",
+"“%@” is no longer connected.": "لم يعد «%@» متصلاً.",
+"“%@” is being used by another app. Close it, or unplug the phone and plug it in again.": "يستخدم تطبيق آخر «%@». أغلقه، أو افصل الهاتف ثم أعد توصيله.",
+"Unlock “%@” and choose “File transfer” in its USB notification, then refresh.": "افتح قفل «%@» واختر «نقل الملفات» في إشعار USB، ثم حدّث.",
 "Recents": "الأحدث",
 "Utilities": "الأدوات المساعدة",
 "Trash of “%@”": "سلة مهملات «%@»",

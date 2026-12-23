@@ -1,4 +1,12 @@
 {
+"Copy to…": "Kopyahin sa…",
+"Copying from “%@”": "Kinokopya mula sa “%@”",
+"Copying to “%@”": "Kinokopya sa “%@”",
+"Delete “%@” from the phone?": "I-delete ang “%@” sa telepono?",
+"Delete %lld items from the phone?": "I-delete ang %lld item sa telepono?",
+"“%@” is no longer connected.": "Hindi na nakakonekta ang “%@”.",
+"“%@” is being used by another app. Close it, or unplug the phone and plug it in again.": "Ginagamit ng ibang app ang “%@”. Isara ito, o bunutin ang telepono at isaksak muli.",
+"Unlock “%@” and choose “File transfer” in its USB notification, then refresh.": "I-unlock ang “%@” at piliin ang “File transfer” sa USB notification nito, saka i-refresh.",
 "Recents": "Mga Kamakailan",
 "Utilities": "Mga Utility",
 "Trash of “%@”": "Basurahan ng “%@”",

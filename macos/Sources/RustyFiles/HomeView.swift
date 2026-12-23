@@ -34,6 +34,7 @@ final class HomeView: FlippedView {
             center.addObserver(self, selector: #selector(mountsChanged), name: name, object: nil)
         }
         NotificationCenter.default.addObserver(self, selector: #selector(volumesChanged), name: .rfPinsChanged, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(volumesChanged), name: .rfPhonesChanged, object: nil)
         NotificationCenter.default.addObserver(forName: .rfSettingsChanged, object: nil, queue: .main) { [weak self] note in
             MainActor.assumeIsolated { if ["homeHidden", "tagList"].contains(AppSettings.changedKey(note)) { self?.reload() } }
         }
@@ -87,6 +88,12 @@ final class HomeView: FlippedView {
         drawnVolumes = (Self.knownVolumes ?? []).map(\.shown)
         drives = !AppSettings.showsHome(.drives) ? [] : (Self.knownVolumes ?? []).map { v in
             HomeTile(kind: .drive(icon: v.icon, used: v.used, detail: v.detail), title: v.title, url: v.url) { [weak self] in self?.onOpenFolder?(v.url) }
+        }
+        // Krenaktron fork: the phones on the cable
+        if AppSettings.showsHome(.drives) {
+            drives += Phones.shared.list.map { p in
+                HomeTile(kind: .drive(icon: "smartphone", used: nil, detail: ""), title: p.name, url: Phones.url(p)) { [weak self] in self?.onOpenFolder?(Phones.url(p)) }
+            }
         }
         tagTiles = !AppSettings.showsHome(.tags) ? [] : TagStore.all.map { t in
             HomeTile(kind: .tag(color: TagStore.color(t.color)), title: t.name, url: TagStore.url(t.name)) { [weak self] in self?.onOpenFolder?(TagStore.url(t.name)) }

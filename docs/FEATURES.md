@@ -89,6 +89,20 @@ connect to the internet. Details: [SECURITY.md](../SECURITY.md#rustfilesplus-ser
 - **Tags**: the ones your files have, in the language they were made in.
 - Go also has iCloud Drive (⇧⌘I) and Utilities (⇧⌘U).
 
+## Android phones on the USB cable
+
+1. Plug the phone in and unlock it.
+2. In its USB notification choose **File transfer** (some say *Transferring files* or *MTP*).
+3. It appears in **Drives** and on Home. Click it.
+
+Files go both ways by copy and paste, by dragging, and with *Copy to…* and *Add files…* in the right-click menu; New folder, Rename and
+Delete work too. A phone has no Trash: Delete asks first and is for good. Nothing is replaced. If it says another app is using the phone,
+close that app (Android File Transfer, OpenMTP, Photos).
+
+macOS' camera service (`ptpcamerad`, for Photos and Image Capture) takes every phone that is plugged in and lets no other app use it. When
+you click the phone, RustFilesPlus ends that service, which is your account's own process, and takes the phone; macOS starts it again
+when Photos needs it. It is not turned off.
+
 ## Network computers in the sidebar
 
 The **Network** section, after Drives, lists the computers that share files on the local network (Windows, and the ones announced

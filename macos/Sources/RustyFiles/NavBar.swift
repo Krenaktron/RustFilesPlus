@@ -42,6 +42,13 @@ final class BreadcrumbView: HoverView {
                 return Segment(title: c.replacingOccurrences(of: ":", with: "/"), url: URL(fileURLWithPath: p, isDirectory: folder))
             }
         }
+        if let phone = Phones.place(of: url) {
+            var p = phone.archive.path
+            return [Segment(title: phone.archive.lastPathComponent, url: phone.archive)] + phone.inner.split(separator: "/").map { c in
+                p += "/" + c
+                return Segment(title: String(c), url: URL(fileURLWithPath: p, isDirectory: true))
+            }
+        }
         var result: [Segment] = []
         var u = url.standardizedFileURL
         // (at most 256 levels: never a walk that does not end, issue 429)

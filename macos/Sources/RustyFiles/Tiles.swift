@@ -62,7 +62,8 @@ final class ThumbnailCache {
 
     /// Calls `done` with the thumbnail of the file at `path` when there is one (not at all when
     /// there is none). `key` comes from `key(_:size:modifiedMs:)`.
-    func request(_ path: String, key: String, scale: CGFloat, done: @escaping (NSImage) -> Void) {
+    /// `phone`: the file is in one (Krenaktron fork): its own small picture is asked for.
+    func request(_ path: String, key: String, scale: CGFloat, phone: (archive: Archive, inner: String)? = nil, done: @escaping (NSImage) -> Void) {
         if let image = cached(key) { return done(image) }
         guard !failed.contains(key) else { return }
         if pending[key] != nil {
@@ -70,23 +71,29 @@ final class ThumbnailCache {
             return
         }
         pending[key] = [done]
+        if let phone {
+            Phones.picture(phone.archive, phone.inner) { cg in Task { @MainActor in ThumbnailCache.shared.arrived(cg, key, scale) } }
+            return
+        }
         let side = TileMetrics.visual
         let request = QLThumbnailGenerator.Request(
             fileAt: URL(fileURLWithPath: path, isDirectory: false), size: CGSize(width: side, height: side), scale: scale, representationTypes: .thumbnail)
         QLThumbnailGenerator.shared.generateBestRepresentation(for: request) { rep, _ in
             let cg = rep?.cgImage
-            Task { @MainActor in
-                let waiting = ThumbnailCache.shared.pending.removeValue(forKey: key) ?? []
-                guard let cg else {
-                    ThumbnailCache.shared.failed.insert(key)
-                    return
-                }
-                let image = NSImage(cgImage: cg, size: NSSize(width: CGFloat(cg.width) / scale, height: CGFloat(cg.height) / scale))
-                ThumbnailCache.shared.images.setObject(image, forKey: key as NSString, cost: cg.bytesPerRow * cg.height)
-                ThumbnailCache.shared.keys.insert(key)
-                waiting.forEach { $0(image) }
-            }
+            Task { @MainActor in ThumbnailCache.shared.arrived(cg, key, scale) }
         }
+    }
+
+    private func arrived(_ cg: CGImage?, _ key: String, _ scale: CGFloat) {
+        let waiting = pending.removeValue(forKey: key) ?? []
+        guard let cg else {
+            failed.insert(key)
+            return
+        }
+        let image = NSImage(cgImage: cg, size: NSSize(width: CGFloat(cg.width) / scale, height: CGFloat(cg.height) / scale))
+        images.setObject(image, forKey: key as NSString, cost: cg.bytesPerRow * cg.height)
+        keys.insert(key)
+        waiting.forEach { $0(image) }
     }
 
     /// Forgets every thumbnail (Advanced › Cache › Clear).

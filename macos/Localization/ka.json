@@ -1,4 +1,12 @@
 {
+"Copy to…": "კოპირება…",
+"Copying from “%@”": "კოპირება „%@“-დან",
+"Copying to “%@”": "კოპირება „%@“-ში",
+"Delete “%@” from the phone?": "წაიშალოს „%@“ ტელეფონიდან?",
+"Delete %lld items from the phone?": "წაიშალოს %lld ელემენტი ტელეფონიდან?",
+"“%@” is no longer connected.": "„%@“ აღარ არის მიერთებული.",
+"“%@” is being used by another app. Close it, or unplug the phone and plug it in again.": "„%@“-ს სხვა აპი იყენებს. დახურეთ ის, ან გამოაერთეთ ტელეფონი და ხელახლა მიაერთეთ.",
+"Unlock “%@” and choose “File transfer” in its USB notification, then refresh.": "განბლოკეთ „%@“, USB შეტყობინებაში აირჩიეთ „ფაილების გადაცემა“ და განაახლეთ.",
 "Recents": "ბოლო",
 "Utilities": "უტილიტები",
 "Trash of “%@”": "„%@“-ის ნაგვის ურნა",
