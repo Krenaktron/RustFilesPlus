@@ -157,13 +157,18 @@ fn kept_apart(base: &Path, parts: &str) -> Option<PathBuf> {
     apart.then_some(at)
 }
 
+/// The top of the disk `letter`. Elsewhere than on Windows (the tests) a folder stands for it.
+fn disk(letter: &str) -> PathBuf {
+    if cfg!(windows) { PathBuf::from(format!(r"\\?\{letter}\")) } else { std::env::temp_dir().join(format!("rfp-disk-{}-{letter}", std::process::id())) }
+}
+
 /// A file macOS cannot open through the share (`READ`), opened for reading, its size and when it was written. Only one a share shows,
 /// and only when its path is kept with an accent apart: every other file goes through Windows sharing, never through here.
 pub fn open_apart(shares: &[ShareInfo], ask: &ReadAsk) -> std::io::Result<(std::fs::File, u64, i64)> {
     let no = |why: &str| std::io::Error::other(why.to_string());
     // the same rules as for a folder: in a share, plain names
     real_path(shares, &Place { v: ask.v.clone(), d: ask.d.clone() }).ok_or_else(|| no("not in a share"))?;
-    let path = kept_apart(&PathBuf::from(format!(r"\\?\{}\", ask.v)), &ask.d).ok_or_else(|| no("opens through the share"))?;
+    let path = kept_apart(&disk(&ask.v), &ask.d).ok_or_else(|| no("opens through the share"))?;
     let mut o = std::fs::OpenOptions::new();
     o.read(true);
     #[cfg(windows)]

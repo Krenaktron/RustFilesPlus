@@ -503,3 +503,69 @@ pub fn data_dir() -> PathBuf {
         _ => PathBuf::from("rfp-server-data"),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A file whose name is kept with an accent apart goes to the Mac whole, over the real connection; the others are refused, one given
+    /// up half way harms nothing, and the line is good for the next question.
+    #[test]
+    fn a_file_macos_cannot_open_is_sent_whole() {
+        let data = std::env::temp_dir().join(format!("rfp-read-{}", std::process::id()));
+        let disk = std::env::temp_dir().join(format!("rfp-disk-{}-Q:", std::process::id()));
+        for d in [&data, &disk] {
+            let _ = std::fs::remove_dir_all(d);
+        }
+        std::fs::create_dir_all(disk.join("Shared")).unwrap();
+        std::fs::create_dir_all(disk.join("Private")).unwrap();
+        let big: Vec<u8> = (0..30_000_000u32).map(|i| (i.wrapping_mul(2_654_435_761) >> 24) as u8).collect();
+        std::fs::write(disk.join("Shared/Ac\u{327}a\u{303}o.psd"), &big).unwrap();
+        std::fs::write(disk.join("Shared/M\u{FA}sica.txt"), b"opens by itself").unwrap();
+        std::fs::write(disk.join("Shared/vazi\u{301}o.txt"), b"").unwrap();
+        std::fs::write(disk.join("Private/na\u{303}o.txt"), b"not shared").unwrap();
+        let id = Identity::load_or_make(&data).unwrap();
+        let state = Arc::new(State {
+            volumes: RwLock::new(vec![]),
+            shares: RwLock::new(vec![ShareInfo { name: "Shared".into(), letter: "Q:".into(), inside: "/Shared".into() }]),
+            data: data.clone(),
+            sync: Sync::new(0),
+        });
+        let port = TcpListener::bind(("127.0.0.1", 0)).unwrap().local_addr().unwrap().port();
+        let code = id.pairing_code();
+        std::thread::spawn(move || serve(&id, state, port));
+        let address = format!("127.0.0.1:{port}");
+        let connect = || (0..100).find_map(|_| Client::connect(&address, &code).ok().or_else(|| {
+            std::thread::sleep(std::time::Duration::from_millis(20));
+            None
+        })).unwrap();
+        let ask = |d: &str, max: u64| ReadAsk { v: "Q:".into(), d: d.into(), max };
+        let mut c = connect();
+        let mut got = Vec::new();
+        let written = c.read(&ask("/Shared/A\u{E7}\u{E3}o.psd", u64::MAX), &mut got, || true).unwrap().unwrap();
+        assert!(got == big && written > 1_700_000_000_000);
+        got.clear();
+        assert!(c.read(&ask("/Shared/vaz\u{ED}o.txt", 10), &mut got, || true).unwrap().is_ok() && got.is_empty());
+        for (d, max, why) in [
+            ("/Shared/M\u{FA}sica.txt", u64::MAX, "opens through the share"),
+            ("/Shared/A\u{E7}\u{E3}o.psd", 1000, "too large"),
+            ("/Private/n\u{E3}o.txt", u64::MAX, "not in a share"),
+            ("/Shared/../Private/n\u{E3}o.txt", u64::MAX, "not in a share"),
+            ("/Shared/falta\u{E7}.txt", u64::MAX, "opens through the share"),
+        ] {
+            let e = c.read(&ask(d, max), &mut got, || true).unwrap().unwrap_err();
+            assert!(e.contains(why) && got.is_empty(), "{d}: {e}");
+        }
+        assert_eq!(c.volumes().unwrap().shares.len(), 1);
+        // given up after some pieces
+        let pieces = std::cell::Cell::new(0);
+        let e = c.read(&ask("/Shared/A\u{E7}\u{E3}o.psd", u64::MAX), &mut got, || { pieces.set(pieces.get() + 1); pieces.get() < 5 }).unwrap_err();
+        assert!(e.kind() == std::io::ErrorKind::Interrupted && got.len() < big.len());
+        drop(c);
+        got.clear();
+        assert!(connect().read(&ask("/Shared/A\u{E7}\u{E3}o.psd", u64::MAX), &mut got, || true).unwrap().is_ok() && got == big);
+        for d in [&data, &disk] {
+            let _ = std::fs::remove_dir_all(d);
+        }
+    }
+}
