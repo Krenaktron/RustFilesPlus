@@ -18,6 +18,7 @@ mod folders;
 mod index;
 mod keepawake;
 mod kept;
+mod links;
 mod macs;
 mod net;
 mod service;

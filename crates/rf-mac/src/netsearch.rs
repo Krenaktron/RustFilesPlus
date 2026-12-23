@@ -11,7 +11,7 @@ use std::sync::{Arc, Mutex};
 use rf_core::entry::{Entry, EntryKind, attrs};
 
 use crate::netfolders::Line;
-use crate::netproto::{self, Client, KeepAwake, Listing, Place, SearchAsk, WireHit};
+use crate::netproto::{self, Client, KeepAwake, Listing, Place, SearchAsk, View, WireHit};
 use crate::ntfsindex::{Exclusions, NtfsError};
 
 /// A disk of a server, as the settings list it.
@@ -26,6 +26,8 @@ pub struct NetVolume {
     pub state: String,
     /// The shares that show this disk (or a folder of it): their names.
     pub shares: Vec<String>,
+    /// The other shares that lead to it through a folder of theirs (a junction).
+    pub through: Vec<String>,
 }
 
 /// What `refresh` learned of a server.
@@ -63,28 +65,24 @@ fn with_port(address: &str) -> String {
     if has_port { a.to_string() } else { format!("{a}:{}", netproto::PORT) }
 }
 
-/// Where a hit's folder `dir` of volume `letter` is on this Mac: under the share that shows it (the one showing the deepest
-/// folder when several do). `None` when no share shows it: the Mac could not open it. Shares in `off` are not searched.
-fn local_dir(listing: &Listing, mounts: &HashMap<String, String>, off: &[String], letter: &str, dir: &str) -> Option<String> {
-    let starts = |d: &str, inside: &str| {
-        // Windows names are compared without case
-        d.len() >= inside.len()
-            && d.as_bytes()[..inside.len()].eq_ignore_ascii_case(inside.as_bytes())
-            && (d.len() == inside.len() || inside.is_empty() || d.as_bytes()[inside.len()] == b'/')
-    };
-    let share = listing
-        .shares
-        .iter()
-        .filter(|s| s.letter.eq_ignore_ascii_case(letter) && starts(dir, &s.inside))
-        .filter(|s| !off.iter().any(|o| o.eq_ignore_ascii_case(&s.name)))
-        .max_by_key(|s| s.inside.len())?;
-    let base = mounts.get(&share.name).cloned().unwrap_or_else(|| format!("/Volumes/{}", share.name));
-    Some(format!("{}{}", base.trim_end_matches('/'), &dir[share.inside.len()..]))
+/// A folder of the computer seen from this Mac: `at` on its disk, opened here at `base`. `led`: reached through a folder that
+/// leads elsewhere (a junction), not straight in the share.
+#[derive(Debug, Clone, PartialEq)]
+struct Seen {
+    base: String,
+    at: Place,
+    led: bool,
 }
 
-/// What a search asks the server for: the folder of each share searched, or the part of it that is inside `under` (a folder
-/// of this Mac).
-fn places(listing: &Listing, mounts: &HashMap<String, String>, off: &[String], under: Option<&str>) -> Vec<Place> {
+/// Where a hit's folder `dir` of volume `letter` is on this Mac: in the place that shows it, straight in a share before one
+/// reached through a folder that leads elsewhere, then the deepest. `None` when none shows it: the Mac could not open it.
+fn local_dir(seen: &[Seen], letter: &str, dir: &str) -> Option<String> {
+    let s = seen.iter().filter(|s| s.at.holds(letter, dir)).max_by_key(|s| (!s.led, s.at.d.len()))?;
+    Some(format!("{}{}", s.base.trim_end_matches('/'), &dir[s.at.d.len()..]))
+}
+
+/// What a search looks in: the folder of each share searched, or the part of it that is inside `under` (a folder of this Mac).
+fn places(listing: &Listing, mounts: &HashMap<String, String>, off: &[String], under: Option<&str>) -> Vec<Seen> {
     let inside = |a: &str, b: &str| a == b || (a.starts_with(b) && a.as_bytes().get(b.len()) == Some(&b'/'));
     listing
         .shares
@@ -93,15 +91,21 @@ fn places(listing: &Listing, mounts: &HashMap<String, String>, off: &[String], u
         .filter_map(|s| {
             let base = mounts.get(&s.name).cloned().unwrap_or_else(|| format!("/Volumes/{}", s.name));
             let base = base.trim_end_matches('/');
-            let d = match under.map(|u| u.trim_end_matches('/')) {
-                Some(u) if inside(base, u) || u.is_empty() => s.inside.clone(),
-                Some(u) if inside(u, base) => format!("{}{}", s.inside, &u[base.len()..]),
+            let below = match under.map(|u| u.trim_end_matches('/')) {
+                Some(u) if inside(base, u) || u.is_empty() => "",
+                Some(u) if inside(u, base) => &u[base.len()..],
                 Some(_) => return None,
-                None => s.inside.clone(),
+                None => "",
             };
-            Some(Place { v: s.letter.clone(), d })
+            Some(Seen { base: format!("{base}{below}"), at: Place { v: s.letter.clone(), d: format!("{}{below}", s.inside) }, led: false })
         })
         .collect()
+}
+
+/// A place searched and, as the server says, where the folders in it that lead elsewhere go. The same rule for every share
+/// and every folder: a share made only of junctions is searched as any other (owner, 2026-12-23).
+fn seen_from(place: &Seen, views: Vec<View>) -> Vec<Seen> {
+    views.into_iter().map(|w| Seen { base: format!("{}{}", place.base, w.at), led: !w.at.is_empty(), at: w.place() }).collect()
 }
 
 impl NetServer {
@@ -165,16 +169,26 @@ impl NetServer {
     /// The hits of `q` on this server, each with its folder on this Mac. Hits outside every share are left out (the Mac
     /// could not open them), and so is what `x` excludes.
     pub(crate) fn hits(&self, q: &str, under: Option<&str>, show_hidden: bool, x: &Exclusions) -> Vec<(PathBuf, Entry)> {
-        let within = {
+        let searched = {
             let listing = self.listing.lock().unwrap_or_else(|e| e.into_inner());
             let mounts = self.mounts.lock().unwrap_or_else(|e| e.into_inner());
             let off = self.off.lock().unwrap_or_else(|e| e.into_inner());
             places(&listing, &mounts, &off, under)
         };
         // nothing of this computer is searched (an empty list would ask for everything)
-        if within.is_empty() {
+        if searched.is_empty() {
             return Vec::new();
         }
+        let Ok(seen) = self.with_client(|c| {
+            let mut all = Vec::new();
+            for p in &searched {
+                all.extend(seen_from(p, c.links(&p.at)?));
+            }
+            Ok(all)
+        }) else {
+            return Vec::new();
+        };
+        let within = seen.iter().map(|s| s.at.clone()).collect();
         let ask = SearchAsk { q: q.to_string(), hidden: show_hidden, offset: 0, limit: 0, within };
         // the server reads the journals of the disks searched first: a file renamed or deleted a moment ago shows as it is now
         let letters: Vec<String> = {
@@ -189,15 +203,12 @@ impl NetServer {
         }) else {
             return Vec::new();
         };
-        let listing = self.listing.lock().unwrap_or_else(|e| e.into_inner()).clone();
-        let mounts = self.mounts.lock().unwrap_or_else(|e| e.into_inner()).clone();
-        let off = self.off.lock().unwrap_or_else(|e| e.into_inner()).clone();
         let mut out = Vec::with_capacity(found.len());
         // each folder worked out once: where it is on this Mac, and whether an exclusion leaves it out
         let mut dirs: HashMap<(String, String), Option<(String, bool)>> = HashMap::new();
         for WireHit { v, d, n, f, s, m, h } in found {
             let known = dirs.entry((v.clone(), d.clone())).or_insert_with(|| {
-                let dir = local_dir(&listing, &mounts, &off, &v, &d)?;
+                let dir = local_dir(&seen, &v, &d)?;
                 let left_out = !x.is_empty() && (x.path_out(&dir) || d.split('/').any(|c| !c.is_empty() && x.name_out(c)));
                 Some((dir, left_out))
             });
@@ -268,7 +279,14 @@ impl NetServer {
 
     /// Asks the server for its disks, shares and keep-awake choice. Waits on the network: call it off the main thread.
     pub fn refresh(&self) -> Result<NetStatus, NtfsError> {
-        let (listing, keep) = self.with_client(|c| Ok((c.volumes()?, c.keep_awake(None)?)))?;
+        let (listing, keep, seen) = self.with_client(|c| {
+            let listing = c.volumes()?;
+            let mut seen = Vec::new();
+            for s in &listing.shares {
+                seen.push((s.name.clone(), c.links(&Place { v: s.letter.clone(), d: s.inside.clone() })?));
+            }
+            Ok((listing, c.keep_awake(None)?, seen))
+        })?;
         *self.listing.lock().unwrap_or_else(|e| e.into_inner()) = listing.clone();
         let volumes = listing
             .volumes
@@ -280,6 +298,13 @@ impl NetServer {
                 folders: v.folders,
                 state: v.state.clone(),
                 shares: listing.shares.iter().filter(|s| s.letter.eq_ignore_ascii_case(&v.letter)).map(|s| s.name.clone()).collect(),
+                through: listing
+                    .shares
+                    .iter()
+                    .filter(|s| !s.letter.eq_ignore_ascii_case(&v.letter))
+                    .filter(|s| seen.iter().any(|(n, to)| *n == s.name && to.iter().any(|w| w.v.eq_ignore_ascii_case(&v.letter))))
+                    .map(|s| s.name.clone())
+                    .collect(),
             })
             .collect();
         Ok(NetStatus { volumes, keep_awake: keep.letters, keep_awake_seconds: keep.seconds })
@@ -329,23 +354,45 @@ mod tests {
     #[test]
     fn hits_land_under_the_share_that_shows_them() {
         let l = listing();
-        let mut m = HashMap::new();
-        m.insert("Data".to_string(), "/Volumes/Data".to_string());
-        m.insert("Fotos".to_string(), "/Volumes/Fotos-1".to_string());
-        assert_eq!(local_dir(&l, &m, &[], "D:", "/Projetos/x").as_deref(), Some("/Volumes/Data/Projetos/x"));
-        assert_eq!(local_dir(&l, &m, &[], "D:", "").as_deref(), Some("/Volumes/Data"));
+        let m = HashMap::from([("Data".to_string(), "/Volumes/Data".to_string()), ("Fotos".to_string(), "/Volumes/Fotos-1".to_string())]);
+        let dir = |off: &[String], under: Option<&str>, v: &str, d: &str| local_dir(&places(&l, &m, off, under), v, d);
+        assert_eq!(dir(&[], None, "D:", "/Projetos/x").as_deref(), Some("/Volumes/Data/Projetos/x"));
+        assert_eq!(dir(&[], None, "D:", "").as_deref(), Some("/Volumes/Data"));
         // the deepest share wins, and Windows names are compared without case
-        assert_eq!(local_dir(&l, &m, &[], "D:", "/fotos/2024").as_deref(), Some("/Volumes/Fotos-1/2024"));
+        assert_eq!(dir(&[], None, "D:", "/fotos/2024").as_deref(), Some("/Volumes/Fotos-1/2024"));
         // a share not mounted: where the Finder would mount it
-        assert_eq!(local_dir(&l, &m, &[], "c:", "/Shared/a").as_deref(), Some("/Volumes/Shared/a"));
+        assert_eq!(dir(&[], None, "c:", "/Shared/a").as_deref(), Some("/Volumes/Shared/a"));
         // outside every share: the Mac could not open it
-        assert_eq!(local_dir(&l, &m, &[], "C:", "/Windows"), None);
-        assert_eq!(local_dir(&l, &m, &[], "C:", "/Shared2"), None);
+        assert_eq!(dir(&[], None, "C:", "/Windows"), None);
+        assert_eq!(dir(&[], None, "C:", "/Shared2"), None);
         // a share left out: its hits go to another share that shows them, or nowhere
-        let off = vec!["fotos".to_string()];
-        assert_eq!(local_dir(&l, &m, &off, "D:", "/Fotos/2024").as_deref(), Some("/Volumes/Data/Fotos/2024"));
-        let off = vec!["Data".to_string()];
-        assert_eq!(local_dir(&l, &m, &off, "D:", "/Projetos"), None);
+        assert_eq!(dir(&["fotos".into()], None, "D:", "/Fotos/2024").as_deref(), Some("/Volumes/Data/Fotos/2024"));
+        assert_eq!(dir(&["Data".into()], None, "D:", "/Projetos"), None);
+        // in one folder: its files stay under that folder, though another share shows them too
+        assert_eq!(dir(&[], Some("/Volumes/Data/Fotos"), "D:", "/Fotos/2024").as_deref(), Some("/Volumes/Data/Fotos/2024"));
+    }
+
+    #[test]
+    fn a_folder_that_leads_elsewhere_shows_its_files_in_the_share() {
+        let l = listing();
+        let m = HashMap::from([("Data".to_string(), "/Volumes/Data".to_string()), ("Shared".to_string(), "/Volumes/Shared".to_string())]);
+        let view = |at: &str, v: &str, d: &str| View { at: at.into(), v: v.into(), d: d.into() };
+        let views = || vec![view("", "C:", "/Shared"), view("/Home", "C:", "/Users/me"), view("/Disk D", "D:", ""), view("/Disk E", "E:", "")];
+        // only that share connected: everything it leads to is found in it
+        let only = ["data".to_string(), "fotos".to_string()];
+        let seen: Vec<_> = places(&l, &m, &only, None).iter().flat_map(|p| seen_from(p, views())).collect();
+        assert_eq!(local_dir(&seen, "E:", "/a/b").as_deref(), Some("/Volumes/Shared/Disk E/a/b"));
+        assert_eq!(local_dir(&seen, "C:", "/users/me").as_deref(), Some("/Volumes/Shared/Home"));
+        assert_eq!(local_dir(&seen, "D:", "/x").as_deref(), Some("/Volumes/Shared/Disk D/x"));
+        assert_eq!(local_dir(&seen, "C:", "/Users/other"), None);
+        // the disk's own share connected too: each file once, straight in that share
+        let mut both = seen.clone();
+        both.push(Seen { base: "/Volumes/Data".into(), at: Place { v: "D:".into(), d: "".into() }, led: false });
+        assert_eq!(local_dir(&both, "D:", "/x").as_deref(), Some("/Volumes/Data/x"));
+        // one of those folders searched: the server gives its real address
+        let p = &places(&l, &m, &only, Some("/Volumes/Shared/Disk E/a"))[0];
+        assert_eq!(p.at, Place { v: "C:".into(), d: "/Shared/Disk E/a".into() });
+        assert_eq!(local_dir(&seen_from(p, vec![view("", "E:", "/a")]), "E:", "/a/b").as_deref(), Some("/Volumes/Shared/Disk E/a/b"));
     }
 
     #[test]
@@ -354,6 +401,7 @@ mod tests {
         let m = HashMap::from([("Data".to_string(), "/Volumes/Data".to_string()), ("Shared".to_string(), "/Volumes/Shared-1".to_string())]);
         let p = |v: &str, d: &str| Place { v: v.into(), d: d.into() };
         let off = vec!["fotos".to_string()];
+        let places = |l: &Listing, m: &HashMap<String, String>, off: &[String], under: Option<&str>| -> Vec<Place> { places(l, m, off, under).into_iter().map(|s| s.at).collect() };
         assert_eq!(places(&l, &m, &off, None), [p("D:", ""), p("C:", "/Shared")]);
         assert_eq!(places(&l, &m, &off, Some("/Volumes")), [p("D:", ""), p("C:", "/Shared")]);
         assert_eq!(places(&l, &m, &off, Some("/Volumes/Shared-1/a/")), [p("C:", "/Shared/a")]);
@@ -378,10 +426,22 @@ mod tests {
             eprintln!("{} {} {} files {:?} {}", v.letter, v.label, v.files, v.shares, v.state);
         }
         eprintln!("keep awake {:?} every {} s", st.keep_awake, st.keep_awake_seconds);
-        for q in [".psd", "*.mp4"] {
+        // the shares searched: the ones named in RFP_MOUNTS ("Data=/Volumes/Data;…"), all when it is not given
+        if let Ok(m) = std::env::var("RFP_MOUNTS") {
+            let m: HashMap<String, String> = m.split(';').filter_map(|p| p.split_once('=')).map(|(a, b)| (a.into(), b.into())).collect();
+            s.set_off_shares(st.volumes.iter().flat_map(|v| v.shares.clone()).filter(|n| !m.contains_key(n)).collect());
+            s.set_mounts(m);
+        }
+        let under = std::env::var("RFP_UNDER").ok();
+        let words = std::env::var("RFP_WORDS").unwrap_or(".psd|*.mp4".into());
+        for q in words.split('|') {
             let t = std::time::Instant::now();
-            let f = crate::ntfsindex::ntfs_search(vec![], vec![s.clone()], q.into(), None, "x".into(), crate::SortColumn::Name, true, true, false, vec![]);
+            let f = crate::ntfsindex::ntfs_search(vec![], vec![s.clone()], q.into(), under.clone(), "x".into(), crate::SortColumn::Name, true, true, false, vec![]);
             eprintln!("{q}: {} in {:?}", f.count(), t.elapsed());
+            // what the Mac can open of what was found: some of the paths, spread over the list
+            let n = f.count();
+            let some: Vec<String> = (0..n.min(12)).filter_map(|i| f.child_path(i * n / n.min(12))).collect();
+            eprintln!("  open: {} of {}", some.iter().filter(|p| std::fs::symlink_metadata(p).is_ok()).count(), some.len());
         }
     }
 

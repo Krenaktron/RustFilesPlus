@@ -46,6 +46,8 @@ pub struct VolumeIndex {
     dir_paths: Vec<Option<Arc<str>>>,
     /// Whether a folder is hidden or inside a hidden one ($RECYCLE.BIN, System Volume Information…).
     dir_hidden: Vec<bool>,
+    /// The folders marked as leading elsewhere (links.rs), the nearest to the root first.
+    leading: Vec<u32>,
     pub files: u64,
     pub folders: u64,
 }
@@ -189,7 +191,33 @@ impl VolumeIndex {
                 }
             }
         }
-        VolumeIndex { table, dir_paths, dir_hidden, files, folders }
+        const REPARSE_POINT: u32 = 0x400;
+        let mut leading: Vec<u32> = (FIRST_USER_RECORD..n as u32)
+            .filter(|&i| {
+                let e = &table.entries[i as usize];
+                e.used() && e.dir() && e.attrs & REPARSE_POINT != 0 && dir_paths[i as usize].is_some()
+            })
+            .collect();
+        leading.sort_by_key(|&i| {
+            let p = dir_paths[i as usize].clone().unwrap_or_default();
+            (p.matches('/').count(), p)
+        });
+        VolumeIndex { table, dir_paths, dir_hidden, leading, files, folders }
+    }
+
+    /// The folders that may lead elsewhere, the nearest to the root first, each with when it last changed.
+    pub fn leading(&self) -> impl Iterator<Item = (&str, u64)> {
+        self.leading.iter().filter_map(|&i| Some((self.dir_paths[i as usize].as_deref()?, self.table.entries[i as usize].modified)))
+    }
+
+    /// An index with nothing but folders that lead elsewhere (the tests of links.rs).
+    #[cfg(test)]
+    pub fn with_leading(dirs: &[&str]) -> VolumeIndex {
+        let mut ix = VolumeIndex::build(Table::default());
+        ix.leading = (0..dirs.len() as u32).collect();
+        ix.dir_paths = dirs.iter().map(|d| Some((*d).into())).collect();
+        ix.table.entries = dirs.iter().map(|_| mft::Entry::default()).collect();
+        ix
     }
 
     /// Every name `text` matches (the instant search's words: parts of the name, `*` and `?`, `ext:`, `kind:`), hidden and

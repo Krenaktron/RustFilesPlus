@@ -126,6 +126,21 @@ impl Place {
     }
 }
 
+/// A place seen from a folder asked about (`LINKS`): at `at` below it ("" the folder itself, "/Archive") is the folder `d` of
+/// the disk `v`. More than one when folders inside it lead elsewhere on the computer (junctions).
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct View {
+    pub at: String,
+    pub v: String,
+    pub d: String,
+}
+
+impl View {
+    pub fn place(&self) -> Place {
+        Place { v: self.v.clone(), d: self.d.clone() }
+    }
+}
+
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub struct WireHit {
     pub v: String,
@@ -410,6 +425,16 @@ impl Client {
     pub fn sync(&mut self, letters: &[String]) -> std::io::Result<()> {
         let line = if letters.is_empty() { "SYNC".to_string() } else { format!("SYNC {}", letters.join(" ")) };
         self.ask(&line).map(|_| ())
+    }
+
+    /// Every place seen from a folder: itself, at its real address, and where the folders in it that lead elsewhere go. A
+    /// server from before `LINKS` answers `ERR`: then the folder is only itself.
+    pub fn links(&mut self, at: &Place) -> std::io::Result<Vec<View>> {
+        let l = self.ask(&format!("LINKS {}", serde_json::to_string(at).map_err(std::io::Error::other)?))?;
+        if l.starts_with("ERR") {
+            return Ok(vec![View { at: String::new(), v: at.v.clone(), d: at.d.clone() }]);
+        }
+        serde_json::from_str(&l).map_err(std::io::Error::other)
     }
 
     /// The head of a folder's answer: its items and when it was made; `Err`: why the server cannot say.

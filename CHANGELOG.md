@@ -26,6 +26,12 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
   - *⚡ in this folder* asks the file table for that folder only. When the folder is not on a disk ⚡ reads, the box says so.
 
 ### Fixed
+- **⚡ finds the files of every folder a share shows.** A folder of a share may lead to another folder or disk of the computer (a
+  junction, a disk mounted in a folder). The Mac opens it as any other, but the search left its files out, because the file table
+  has them at their real address. RustFilesPlus Server now says, when asked, where such folders lead (`links.rs`, request `LINKS`), for
+  any share and any folder, with nothing kept about them. A file reached two ways comes once. **Needs the new server** on the
+  computer; with an older one the search works as before.
+- A folder searched inside a share that another connected share also shows no longer comes out empty.
 - A search in the startup disk itself (/) now goes into Users and Applications, which macOS keeps on a second volume.
 - With many results, the list of a running search is refreshed one time after the other, not several at once.
 - **The app opens at once while macOS asks for the Keychain password** (it does after each new build, for the pairing code of a

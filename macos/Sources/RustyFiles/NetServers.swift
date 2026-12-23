@@ -114,10 +114,26 @@ final class NetServers {
         }
     }
 
+    /// The disks a search of this computer looks in: those its connected, checked shares show, directly or through a folder of
+    /// theirs that leads to another disk.
+    func searchedDisks(_ address: String) -> [NetVolume] {
+        guard let c = computers[address], c.error == nil else { return [] }
+        return (c.status?.volumes ?? []).filter { v in
+            (v.shares + v.through).contains { isConnected(address, $0) && isOn(address, $0) }
+        }
+    }
+
+    /// The disks a share shows, by name, its own first.
+    func diskNames(_ address: String, share: String) -> String {
+        let all = computers[address]?.status?.volumes ?? []
+        let mine = all.filter { $0.shares.contains(share) } + all.filter { $0.through.contains(share) }
+        return mine.map { $0.label.isEmpty ? $0.letter : $0.label }.joined(separator: ", ")
+    }
+
     /// Disks and items of the computers that answered, for the search box's hint ("" when none).
     var hintPart: String {
         // what is searched: the connected shares that are checked
-        let ok = AppSettings.netServers.map { a in connectedDisks(a).filter { $0.shares.contains { isOn(a, $0) } }.map(\.disk) }.filter { !$0.isEmpty }
+        let ok = AppSettings.netServers.map(searchedDisks).filter { !$0.isEmpty }
         // a computer that no longer lets this Mac in (its Macs were disconnected, or its server installed again) says so,
         // with the way back; one that is only off says nothing (owner, 2026-12-18)
         let refused = AppSettings.netServers.filter { computers[$0]?.error.map(Self.refuses) ?? false }
@@ -223,7 +239,7 @@ final class NetServers {
 
     /// What can be searched on a computer: its disks, their states and shares, without the counts.
     nonisolated static func shape(_ s: NetStatus?) -> [String] {
-        (s?.volumes ?? []).map { "\($0.letter)|\($0.state)|\($0.shares.joined(separator: ","))" }
+        (s?.volumes ?? []).map { "\($0.letter)|\($0.state)|\($0.shares.joined(separator: ","))|\($0.through.joined(separator: ","))" }
     }
 
     /// Where this Mac has each computer's shares mounted. A share mounted from the same address wins; otherwise one with

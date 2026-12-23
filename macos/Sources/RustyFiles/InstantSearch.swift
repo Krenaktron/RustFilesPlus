@@ -340,7 +340,7 @@ final class InstantDisksFlyout: NSViewController {
         if answering.isEmpty { add(note(String(localized: "No network computer connected"))) }
         for address in answering {
             let shares = net.connectedDisks(address).flatMap { d in
-                d.shares.map { (share: $0, label: d.disk.label.isEmpty ? d.disk.letter : d.disk.label) }
+                d.shares.map { (share: $0, label: net.diskNames(address, share: $0)) }
             }
             let who = note(NetworkPlaces.shared.name(ofHost: NetServers.host(of: address)) ?? address)
             add(who)

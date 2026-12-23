@@ -241,6 +241,8 @@ fn client(tcp: TcpStream, config: Arc<rustls::ServerConfig>, state: &State, toke
             }
         } else if let Some((counting, json)) = ask.strip_prefix("LIST ").map(|j| (false, j)).or_else(|| ask.strip_prefix("COUNT ").map(|j| (true, j))) {
             folder(state, counting, json, &mut out)?;
+        } else if let Some(json) = ask.strip_prefix("LINKS ") {
+            links(state, json, &mut out)?;
         } else if let Some(json) = ask.strip_prefix("TAGS ") {
             tags(state, json, &mut out)?;
         } else if ask == "SYNC" || ask.starts_with("SYNC ") {
@@ -366,12 +368,39 @@ pub fn listing(state: &State) -> Listing {
     }
 }
 
+/// Every place seen from `start` (links.rs).
+fn seen_from(volumes: &[Served], start: Place) -> Vec<View> {
+    let read: Vec<(&str, &VolumeIndex)> = volumes.iter().filter(|v| v.present).filter_map(|v| Some((v.letter.as_str(), v.index.as_ref()?))).collect();
+    crate::links::views(&read, start, crate::links::leads)
+}
+
+/// `LINKS`: the places seen from a folder of a share, starting with its own real address.
+fn links(state: &State, json: &str, out: &mut impl Write) -> std::io::Result<()> {
+    let at: Place = match serde_json::from_str(json) {
+        Ok(a) => a,
+        Err(e) => return writeln!(out, "ERR {e}"),
+    };
+    let path = crate::folders::real_path(&state.shares.read().unwrap_or_else(|e| e.into_inner()), &at);
+    let Some(path) = path else { return writeln!(out, "ERR not in a share") };
+    // the folder asked about may itself be reached through one that leads elsewhere
+    let start = path.to_str().and_then(crate::links::real).unwrap_or(at);
+    let views = seen_from(&state.volumes.read().unwrap_or_else(|e| e.into_inner()), start);
+    serde_json::to_writer(&mut *out, &views)?;
+    writeln!(out)
+}
+
 fn search(state: &State, a: &SearchAsk, out: &mut impl Write) -> std::io::Result<()> {
     let volumes = state.volumes.read().unwrap_or_else(|e| e.into_inner());
     let mut hits = Vec::new();
     // only the disks asked for are searched, and only what is in the folders asked for is sent
     // what no share shows is never sent, whoever asks: a name in a disk that is not shared is the PC owner's business
-    let shown: Vec<Place> = state.shares.read().unwrap_or_else(|e| e.into_inner()).iter().map(|s| Place { v: s.letter.clone(), d: s.inside.clone() }).collect();
+    // (what a share shows through a folder that leads elsewhere is shown: Windows opens it for the Mac as any other)
+    let shares = state.shares.read().unwrap_or_else(|e| e.into_inner()).clone();
+    let shown: Vec<Place> = shares
+        .iter()
+        .flat_map(|s| seen_from(&volumes, Place { v: s.letter.clone(), d: s.inside.clone() }))
+        .map(|v| v.place())
+        .collect();
     let asked = |letter: &str| a.within.is_empty() || a.within.iter().any(|p| p.v.eq_ignore_ascii_case(letter));
     for v in volumes.iter().filter(|v| v.present && asked(&v.letter)) {
         if let Some(ix) = &v.index {
