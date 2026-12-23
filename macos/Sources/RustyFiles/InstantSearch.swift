@@ -44,12 +44,6 @@ extension AppSettings {
         set { put(newValue, "instantDisabledDisks") }
     }
 
-    /// Every NTFS disk seen, volume UUID → name, so Settings lists the ones not connected now too.
-    static var instantKnownDisks: [String: String] {
-        get { d.dictionary(forKey: "instantKnownDisks") as? [String: String] ?? [:] }
-        set { put(newValue, "instantKnownDisks") }
-    }
-
     /// Krenaktron fork: the search box beside the address stays shown (owner's decision, 2026-12-18: on by default); the ⚡
     /// and the magnifier only choose what it searches. Off: it shows while a search is typed.
     static var searchBoxAlwaysOpen: Bool {
@@ -272,7 +266,7 @@ final class InstantDisksFlyout: NSViewController {
     /// What the list shows: the disks of this Mac and the shares, connected now.
     private var shown: [String] = []
     private static var now: [String] {
-        NtfsDisks.knownDisks.filter(\.connected).map(\.uuid) + AppSettings.netServers.flatMap { a in
+        NtfsDisks.connectedDisks.map(\.uuid) + AppSettings.netServers.flatMap { a in
             NetServers.shared.connectedDisks(a).flatMap { d in d.shares.map { "\(a)|\($0)" } }
         }
     }
@@ -328,7 +322,7 @@ final class InstantDisksFlyout: NSViewController {
         // only what is connected now: this Mac's NTFS disks, then the network computers that answer (owner's choice,
         // 2026-12-18); the ones away come back by themselves when connected again
         add(heading(String(localized: "This Mac")))
-        let here = NtfsDisks.knownDisks.filter(\.connected)
+        let here = NtfsDisks.connectedDisks
         if here.isEmpty { add(note(String(localized: "No NTFS disk connected"))) }
         for d in here { add(box(d.name, on: d.enabled, id: "disk:" + d.uuid)) }
         if let last = stack.arrangedSubviews.last { stack.setCustomSpacing(16, after: last) }
@@ -419,14 +413,14 @@ extension SettingsContent {
                 control: .buttons([(String(localized: "Clear"), { AppSettings.instantRecent = [] })])),
             .section(String(localized: "Disks")),
         ]
-        let disks = NtfsDisks.knownDisks
+        let disks = NtfsDisks.connectedDisks
         if disks.isEmpty {
-            rows.append(.card(title: String(localized: "No NTFS disk seen yet"), detail: String(localized: "Connect one: it is listed here."), icon: "hard-drive", control: .none))
+            rows.append(.card(title: String(localized: "No NTFS disk connected"), detail: String(localized: "Connect one: it is listed here."), icon: "hard-drive", control: .none))
         }
         for disk in disks {
             rows.append(.card(
                 title: disk.name,
-                detail: disk.connected ? String(localized: "NTFS · connected") : String(localized: "NTFS · not connected (its index kept on this Mac)"),
+                detail: String(localized: "NTFS · connected"),
                 icon: "hard-drive",
                 control: .toggle(get: { !AppSettings.instantDisabledDisks.contains(disk.uuid) }, set: { NtfsDisks.shared.setEnabled(disk.uuid, $0) })))
         }

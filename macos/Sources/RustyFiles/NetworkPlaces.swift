@@ -17,15 +17,15 @@ final class NetworkPlaces {
 
     struct Share: Equatable {
         let name: String
-        /// Where it is mounted on this Mac, when it is.
-        let mount: URL?
+        /// Where it is mounted on this Mac.
+        let mount: URL
     }
 
     struct Computer: Equatable {
         let name: String
         /// What its smb:// address says: an IP address, or a Bonjour name.
         let host: String
-        /// The shares known without asking for a password: the mounted ones, and all of them when it has RustFilesPlus Server.
+        /// The shares connected now.
         let shares: [Share]
         var url: URL? { NetworkPlaces.url(host, nil) }
     }
@@ -100,10 +100,8 @@ final class NetworkPlaces {
         func add(_ name: String, host: String, also: [String]) {
             let names = Set(([host] + also).map { $0.lowercased() })
             let mine = mounted.filter { names.contains($0.host) }
+            // only what is connected: a share ejected leaves the list at once (owner, 2026-12-23)
             var shares = mine.map { Share(name: $0.share, mount: $0.url) }
-            for s in NetServers.shared.shares(ofHosts: names) where !shares.contains(where: { $0.name.caseInsensitiveCompare(s) == .orderedSame }) {
-                shares.append(Share(name: s, mount: nil))
-            }
             shares.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
             out.append(Computer(name: name, host: mine.first?.host ?? host, shares: shares))
         }
@@ -117,7 +115,7 @@ final class NetworkPlaces {
             add(n, host: n + "._smb._tcp.local", also: [n, n + ".local"])
         }
         // a share mounted from a computer that does not announce itself: the computer is there all the same
-        let seen = Set(out.flatMap { c in c.shares.compactMap { $0.mount?.path } })
+        let seen = Set(out.flatMap { c in c.shares.map { $0.mount.path } })
         for host in Set(mounted.filter { !seen.contains($0.url.path) }.map(\.host)) { add(host, host: host, also: []) }
         out.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         guard out != computers else { return }
@@ -156,9 +154,7 @@ final class NetworkPlaces {
             var out = [SidebarView.Item(kind: .network, title: c.name, icon: "monitor", url: c.url, expandable: !c.shares.isEmpty, expanded: isOpen)]
             if isOpen {
                 out += c.shares.map { s in
-                    var i = SidebarView.Item(kind: .network, title: s.name, icon: "server", url: s.mount ?? url(c.host, s.name), depth: 1)
-                    i.away = s.mount == nil
-                    return i
+                    SidebarView.Item(kind: .network, title: s.name, icon: "server", url: s.mount, depth: 1)
                 }
             }
             return out

@@ -114,6 +114,15 @@ final class NetServers {
         }
     }
 
+    /// The computer is on the network now: it answers, one of its shares is mounted, or the Network section sees it. One that is
+    /// off is nowhere in the app until it comes back; its pairing waits in the Keychain (owner, 2026-12-23).
+    func isHere(_ address: String) -> Bool {
+        if unlocking.contains(address) { return true }
+        if let c = computers[address], c.error.map(Self.refuses) ?? true { return true }
+        let host = Self.host(of: address)
+        return NetworkPlaces.shared.name(ofHost: host) != nil || Mounts.all().contains { $0.smb?.host.lowercased() == host }
+    }
+
     /// The disks a search of this computer looks in: those its connected, checked shares show, directly or through a folder of
     /// theirs that leads to another disk.
     func searchedDisks(_ address: String) -> [NetVolume] {
@@ -315,11 +324,6 @@ final class NetServers {
         return (host, share, m.path)
     }
 
-    /// The shares a computer with RustFilesPlus Server says it has, by any of its addresses and names.
-    func shares(ofHosts names: Set<String>) -> [String] {
-        computers.filter { names.contains(Self.host(of: $0.key)) }.flatMap { $0.value.status?.volumes.flatMap(\.shares) ?? [] }
-    }
-
     /// What went wrong, in words (the core's errors carry their message).
     nonisolated static func text(_ e: Error) -> String {
         if let e = e as? NtfsError, case .Failed(let message) = e { return message }
@@ -408,7 +412,7 @@ final class NetServers {
 
     static func settingsRows() -> [SettingsRow] {
         var rows: [SettingsRow] = [.section(String(localized: "Network computers"))]
-        for address in AppSettings.netServers {
+        for address in AppSettings.netServers where shared.isHere(address) {
             let c = shared.computers[address]
             let detail: String
             if c == nil, shared.unlocking.contains(address) {
@@ -418,10 +422,11 @@ final class NetServers {
             } else if let e = c?.error {
                 detail = String(localized: "Not answering: \(e)")
             } else if let s = c?.status {
-                detail = s.volumes.map { v in
+                // only the disks and shares connected on this Mac
+                let here = s.volumes.filter { ($0.shares + $0.through).contains { shared.isConnected(address, $0) } }
+                detail = here.isEmpty ? String(localized: "Not connected") : here.map { v in
                     let name = v.label.isEmpty ? v.letter : "\(v.letter) \(v.label)"
-                    let share = v.shares.isEmpty ? String(localized: "not shared")
-                        : v.shares.map { shared.isOn(address, $0) ? $0 : String(localized: "\($0) (not searched)") }.joined(separator: ", ")
+                    let share = (v.shares + v.through).filter { shared.isConnected(address, $0) }.map { shared.isOn(address, $0) ? $0 : String(localized: "\($0) (not searched)") }.joined(separator: ", ")
                     return v.state == "ready"
                         ? "\(name) · \((v.files + v.folders).formatted()) · \(share)"
                         : "\(name) · \(v.state)"
@@ -437,11 +442,10 @@ final class NetServers {
                 ])))
             // each share: searched or not (the same choice as the disk button in the search box)
             for v in c?.status?.volumes ?? [] {
-                for share in v.shares {
+                for share in v.shares where shared.isConnected(address, share) {
                     rows.append(.card(
                         title: share,
-                        detail: String(localized: "\(v.letter) \(v.label) on \(address)")
-                            + (shared.isConnected(address, share) ? "" : " · " + String(localized: "Not connected")),
+                        detail: String(localized: "\(v.letter) \(v.label) on \(address)"),
                         icon: "hard-drive",
                         control: .toggle(get: { shared.isOn(address, share) }, set: { shared.setShare(address, share, on: $0) })))
                 }

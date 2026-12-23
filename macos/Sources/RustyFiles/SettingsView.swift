@@ -1047,7 +1047,13 @@ final class SettingsView: FlippedView, NSTextFieldDelegate {
         NotificationCenter.default.addObserver(self, selector: #selector(settingsChanged(_:)), name: .rfSettingsChanged, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(ferryChanged), name: .rfFerryChanged, object: nil)
         // Krenaktron fork: the network computers' cards (Instant search) follow their state
-        NotificationCenter.default.addObserver(self, selector: #selector(netServersChanged), name: .rfNetServersChanged, object: nil)
+        // and so do the disks (Instant search, Disks): one connected or ejected comes in or goes at once
+        for name in [Notification.Name.rfNetServersChanged, .rfNtfsIndexChanged, .rfNetworkPlacesChanged] {
+            NotificationCenter.default.addObserver(self, selector: #selector(netServersChanged), name: name, object: nil)
+        }
+        for name in [NSWorkspace.didMountNotification, NSWorkspace.didUnmountNotification] {
+            NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(netServersChanged), name: name, object: nil)
+        }
         rebuild()
     }
 
@@ -1080,7 +1086,7 @@ final class SettingsView: FlippedView, NSTextFieldDelegate {
     }
 
     @objc private func netServersChanged() {
-        guard !query.isEmpty || page == .instant else { return }
+        guard !query.isEmpty || page == .instant || page == .disks else { return }
         let y = scroll.contentView.bounds.origin.y
         rebuild()
         layoutSubtreeIfNeeded()

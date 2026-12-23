@@ -60,6 +60,8 @@ final class NtfsDisks {
     func start() {
         guard !started else { return }
         started = true
+        // the names of the disks seen were kept up to 1.2.1
+        UserDefaults.standard.removeObject(forKey: "instantKnownDisks")
         let nc = NSWorkspace.shared.notificationCenter
         nc.addObserver(forName: NSWorkspace.didMountNotification, object: nil, queue: .main) { note in
             // a network share is no disk to read here (NetServers follows those): five of them in a row made five searches again
@@ -76,15 +78,12 @@ final class NtfsDisks {
     /// Indexes every NTFS disk not indexed yet (and not left out in Settings). Without the service
     /// only the indexes kept on the Mac are there.
     func scan() {
-        var known = AppSettings.instantKnownDisks
         let disabled = Set(AppSettings.instantDisabledDisks)
         for (mount, device) in Self.ntfsVolumes() {
             let uuid = Self.uuid(of: mount)
-            if let uuid, known[uuid] != mount.lastPathComponent { known[uuid] = mount.lastPathComponent }
             guard disks[mount.path] == nil, !(uuid.map(disabled.contains) ?? false) else { continue }
             read(mount, device, fresh: serviceInstalled)
         }
-        if known != AppSettings.instantKnownDisks { AppSettings.instantKnownDisks = known }
         NotificationCenter.default.post(name: .rfNtfsIndexChanged, object: nil)
     }
 
@@ -106,20 +105,18 @@ final class NtfsDisks {
         }
     }
 
-    struct KnownDisk {
+    struct ConnectedDisk {
         let uuid: String
         let name: String
-        let connected: Bool
         let enabled: Bool
     }
 
-    /// Every NTFS disk seen, connected ones first, by name.
-    static var knownDisks: [KnownDisk] {
-        let connected = Set(shared.disks.values.compactMap(\.uuid)).union(ntfsVolumes().compactMap { uuid(of: $0.0) })
+    /// The NTFS disks connected now, by name. One that is away is nowhere in the app until it comes back (owner, 2026-12-23).
+    static var connectedDisks: [ConnectedDisk] {
         let off = Set(AppSettings.instantDisabledDisks)
-        return AppSettings.instantKnownDisks
-            .map { KnownDisk(uuid: $0.key, name: $0.value, connected: connected.contains($0.key), enabled: !off.contains($0.key)) }
-            .sorted { ($0.connected ? 0 : 1, $0.name.lowercased()) < ($1.connected ? 0 : 1, $1.name.lowercased()) }
+        return ntfsVolumes()
+            .compactMap { mount, _ in uuid(of: mount).map { ConnectedDisk(uuid: $0, name: mount.lastPathComponent, enabled: !off.contains($0)) } }
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
     /// Reads every disk again (Extras › Read NTFS Disks Again).

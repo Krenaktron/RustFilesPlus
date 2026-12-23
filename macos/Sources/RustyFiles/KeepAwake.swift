@@ -15,7 +15,7 @@ import AppKit
 final class DiskKeepAwake {
     static let shared = DiskKeepAwake()
 
-    /// A disk that can be kept awake: one mounted now, or one chosen earlier and not connected.
+    /// A disk that can be kept awake: one mounted now.
     struct Disk: Sendable {
         let id: String
         let name: String
@@ -107,8 +107,8 @@ final class DiskKeepAwake {
         }
     }
 
-    /// Every disk that can be kept awake: the mounted local volumes but the startup disk, then
-    /// the chosen ones that are not connected.
+    /// Every disk that can be kept awake: the mounted local volumes but the startup disk. One chosen earlier and away now is not
+    /// listed; the choice is kept, and holds again when it is back.
     nonisolated static func disks() -> [Disk] {
         let keys: [URLResourceKey] = [
             .volumeNameKey, .volumeUUIDStringKey, .volumeIsLocalKey, .volumeIsInternalKey,
@@ -127,10 +127,6 @@ final class DiskKeepAwake {
             out.append(Disk(id: v.volumeUUIDString ?? "name:" + name, name: name, url: url, detail: detail))
         }
         out.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-        for id in chosenIDs where !out.contains(where: { $0.id == id }) {
-            let name = id.hasPrefix("name:") ? String(id.dropFirst(5)) : id
-            out.append(Disk(id: id, name: name, url: nil, detail: String(localized: "Not connected")))
-        }
         return out
     }
 
