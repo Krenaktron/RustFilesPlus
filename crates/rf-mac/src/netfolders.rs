@@ -336,6 +336,38 @@ pub fn compare_folder(path: String) -> FolderComparison {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Names of many languages: typed in either form of the accents and in capitals, found in either form on the disk, and a
+    /// folder's path goes to Windows and back unchanged.
+    #[test]
+    fn names_of_any_language_are_found() {
+        let names = [
+            ("Portuguese", "Criação", "CRIAÇÃO"), ("French", "Élève garçon", "ÉLÈVE GARÇON"), ("German", "Größe Übung", "GRÖßE ÜBUNG"),
+            ("Spanish", "Año niño", "AÑO NIÑO"), ("Polish", "Łódź żółć", "ŁÓDŹ ŻÓŁĆ"), ("Czech", "Příliš žluťoučký", "PŘÍLIŠ ŽLUŤOUČKÝ"),
+            ("Vietnamese", "Tiếng Việt", "TIẾNG VIỆT"), ("Turkish", "Çalışma ğüş", "Çalışma ĞÜŞ"), ("Russian", "Мой ёлка", "МОЙ ЁЛКА"),
+            ("Greek", "Φωτογραφία", "ΦΩΤΟΓΡΑΦΊΑ"), ("Japanese", "写真データ が", "写真データ が"), ("Korean", "사진 폴더", "사진 폴더"),
+            ("Chinese", "照片文件夹", "照片文件夹"), ("Arabic", "صور العائلة أ", "صور العائلة أ"), ("Hebrew", "תמונות", "תמונות"),
+            ("Hindi", "तस्वीरें फ़ोटो", "तस्वीरें फ़ोटो"), ("Thai", "รูปภาพ", "รูปภาพ"), ("Tamil", "படங்கள் கொ", "படங்கள் கொ"),
+        ];
+        let mut missed = Vec::new();
+        for (language, name, capitals) in names {
+            let forms = |t: &str| [t.nfc().collect::<String>(), t.nfd().collect::<String>()];
+            for disk in forms(name) {
+                for typed in forms(name).into_iter().chain(forms(capitals)) {
+                    for q in [typed.clone(), format!("*{typed}*")] {
+                        if !crate::namequery::NameQuery::parse(&q).matches(&format!("a {disk} 1.txt")) {
+                            missed.push(format!("{language}: {q:?} in {disk:?}"));
+                        }
+                    }
+                }
+            }
+            let [windows, _] = forms(name);
+            if to_windows(&from_windows(&format!("/{windows}/x"))) != format!("/{windows}/x") {
+                missed.push(format!("{language}: folder {windows:?}"));
+            }
+        }
+        assert!(missed.is_empty(), "{}", missed.join("\n"));
+    }
     use crate::netproto::ShareInfo;
 
     #[test]
