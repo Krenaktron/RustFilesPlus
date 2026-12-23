@@ -9,12 +9,13 @@ enum SearchScope: String, CaseIterable {
     /// The folder shown only; it and every folder below it; everything the search reaches.
     case folder, tree, all
 
-    /// What the magnifier reaches is this Mac; ⚡ also reaches the disks of the network's computers.
+    /// The two searches have the same three places. They differ in what they can read: ⚡ the disks with a file table, here and on
+    /// the network's computers with RustFilesPlus Server; the magnifier any folder, here or on the network (owner, 2026-12-23).
     func title(instant: Bool) -> String {
         switch self {
         case .folder: String(localized: "This folder")
         case .tree: String(localized: "This folder + subfolders")
-        case .all: instant ? String(localized: "All disks + network") : String(localized: "This Mac (no network)")
+        case .all: instant ? String(localized: "NTFS disks + network") : String(localized: "This Mac + network")
         }
     }
 
@@ -403,18 +404,18 @@ extension SettingsContent {
         var rows: [SettingsRow] = [
             .card(
                 title: String(localized: "Search box always open"),
-                detail: String(localized: "Beside the address. ⚡ and the magnifier choose what it searches: every NTFS disk, or this folder and its subfolders. Off: it opens with them.").plainBolt,
+                detail: String(localized: "Beside the address. ⚡ and the magnifier choose how it searches; the button next to them, where. Off: it opens with them.").plainBolt,
                 icon: "search",
                 control: .toggle(get: { AppSettings.searchBoxAlwaysOpen }, set: { AppSettings.searchBoxAlwaysOpen = $0 })),
             .card(
                 title: String(localized: "The magnifier looks in"),
-                detail: String(localized: "Also chosen in the search box, with the button beside the magnifier."), icon: "search",
+                detail: String(localized: "Opens one folder after another, on this Mac and on the network: it finds everything, and takes longer in big places."), icon: "search",
                 control: .choice(
                     options: SearchScope.allCases.map { ($0.rawValue, $0.title(instant: false)) },
                     get: { AppSettings.searchScope.rawValue }, set: { AppSettings.searchScope = SearchScope(rawValue: $0) ?? .tree })),
             .card(
                 title: String(localized: "Instant search looks in"),
-                detail: String(localized: "Also chosen in the search box, with the button beside the magnifier."), icon: "zap",
+                detail: String(localized: "Reads the disks’ file table and answers at once: NTFS disks, and network computers with RustFilesPlus Server."), icon: "zap",
                 control: .choice(
                     options: SearchScope.allCases.map { ($0.rawValue, $0.title(instant: true)) },
                     get: { AppSettings.instantScope.rawValue }, set: { AppSettings.instantScope = SearchScope(rawValue: $0) ?? .all })),

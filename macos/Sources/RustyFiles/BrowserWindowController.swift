@@ -1460,11 +1460,14 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
             }
             return
         }
-        // Krenaktron fork: everywhere: the startup disk and the disks connected (a share is another computer's: ⚡ searches those)
+        // Krenaktron fork: everywhere: the startup disk, the disks connected and then the network's shares; what ⚡ has read, here
+        // or on a computer with RustFilesPlus Server, answers from there
+        let net = NetServers.shared.wholeReady
+        let mounted = Mounts.all().filter { $0.browsable && $0.path.hasPrefix("/Volumes/") }
         let job = spec.scope == .all
             ? SearchJob.everywhere(
-                roots: ["/"] + Mounts.all().filter { $0.isLocal && $0.browsable && $0.path.hasPrefix("/Volumes/") }.map(\.path),
-                indexes: NtfsDisks.shared.ready, query: spec.query, includeHidden: pl.showHidden)
+                roots: ["/"] + mounted.filter(\.isLocal).map(\.path) + mounted.filter { $0.isNetwork && !net.mounts.contains($0.path) }.map(\.path),
+                indexes: NtfsDisks.shared.ready, servers: net.servers, query: spec.query, includeHidden: pl.showHidden)
             : SearchJob.start(root: spec.root.path, query: spec.query, includeHidden: pl.showHidden, subfolders: spec.scope != .folder)
         t.search = job
         if t.folder == nil || t.searchHits.isEmpty {
@@ -1754,7 +1757,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
                 + [BreadcrumbView.Segment(title: String(localized: "Instant search: “\(q)”"), url: tab.url)]
         } else if let s = tab.searchSpec {
             // the folder searched, then the search
-            navBar.omnibar.breadcrumb.segments = (s.scope == .all ? [BreadcrumbView.Segment(title: String(localized: "Everywhere on this Mac"), url: tab.url)] : BreadcrumbView.segments(for: s.root)) + [BreadcrumbView.Segment(title: String(localized: "Search: “\(s.query)”"), url: tab.url)]
+            navBar.omnibar.breadcrumb.segments = (s.scope == .all ? [BreadcrumbView.Segment(title: SearchScope.all.title(instant: false), url: tab.url)] : BreadcrumbView.segments(for: s.root)) + [BreadcrumbView.Segment(title: String(localized: "Search: “\(s.query)”"), url: tab.url)]
         } else {
             navBar.omnibar.breadcrumb.segments = BreadcrumbView.segments(for: tab.url)
         }
@@ -1983,6 +1986,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
         (rightActive ? leftList : rightList).focus()
     }
     @objc func rename(_ sender: Any?) { list.beginRename() }
+    /// Krenaktron fork: Edit › Deselect All.
+    @objc func selectNone(_ sender: Any?) { list.selectNoItems() }
     @objc func moveToTrash(_ sender: Any?) { list.trashSelected() }
     @objc func toggleQuickLook(_ sender: Any?) { list.toggleQuickLook() }
     @objc func showDetails(_ sender: Any?) { list.setViewMode(.details) }
@@ -2014,7 +2019,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
         case #selector(goUp(_:)): return tab.url.path != "/"
         case #selector(showPackageContents(_:)): return list.selectedPackageURL != nil
         case #selector(openSelection(_:)), #selector(cut(_:)), #selector(BrowserWindowController.copy(_:) as (BrowserWindowController) -> (Any?) -> Void), #selector(moveToTrash(_:)),
-            #selector(toggleQuickLook(_:)):
+            #selector(toggleQuickLook(_:)), #selector(selectNone(_:)):
             return selected
         case #selector(rename(_:)): return !list.selectedNames.isEmpty && (list.archiveIsNil || list.archiveEditable)
         case #selector(addToShelf(_:)): return selected && list.archiveIsNil

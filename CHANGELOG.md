@@ -15,18 +15,24 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
   Quick Look. Kept from the Mac's own lists: the same letter again after the pause goes to the next name that starts with it.
   Settings › Files and folders › **Typing in a folder** (rustyfiles') still chooses between this, the default, and filtering.
 
-- **Where a search looks: three places.** A small button in the search box, beside the magnifier, shows it and changes it: **This
-  folder**, **This folder + subfolders**, or everything, which says whether the network is in it: **This Mac (no network)** for the
-  magnifier, **All disks + network** for ⚡. Each of the two searches remembers its own choice, also in Settings › Instant search
-  (**The magnifier looks in**, **Instant search looks in**). As before by default: the magnifier in this folder and its subfolders,
-  ⚡ everywhere. Results on screen are searched again at once in the new place; Up goes to the folder searched.
-  - *This Mac* (`SearchJob::everywhere`) walks the startup disk and the disks connected: 85,000 folders in 0.6 s on the
-    Mac it was made on. A disk ⚡ has read answers from its file table and is not walked. Left out: Time Machine backups, cloud folders
-    not downloaded, network shares (⚡ searches those) and, unless hidden items are shown, what macOS hides (~/Library, /usr…).
-  - *⚡ in this folder* asks the file table for that folder only. When the folder is not on a disk ⚡ reads, the box says so.
-    The list of disks stays at hand beside it.
+- **Where a search looks: the same three places for both searches.** A small button in the search box, beside the magnifier, shows
+  it and changes it: **This folder**, **This folder + subfolders**, or everything it can reach: **This Mac + network** for the
+  magnifier, **NTFS disks + network** for ⚡. Each search remembers its own choice, also in Settings › Instant search (**The
+  magnifier looks in**, **Instant search looks in**), where each now says how it works. By default the magnifier looks in this folder
+  and its subfolders, ⚡ everywhere. Results on screen are searched again at once in the new place; Up goes to the folder searched.
+  - *The magnifier* opens one folder after another, on the Mac and on the network, so it finds everything and takes longer. *This Mac
+    + network* (`SearchJob::everywhere`) goes through the startup disk (85,000 folders in 0.6 s on the Mac it was made on), the disks
+    connected and then the network shares connected. What ⚡ has read, a disk here or a computer with RustFilesPlus Server, answers from
+    its file table and is not walked. Left out: Time Machine backups, cloud folders not downloaded and, unless hidden items are
+    shown, what macOS hides (~/Library, /usr…).
+  - *⚡* asks the file tables. When the folder is not on a disk ⚡ reads, the box says so. The list of disks stays at hand beside it.
+- **Edit › Deselect All, ⇧⌘A** (as in Illustrator and InDesign). There was only a button for it.
+- **Settings › Files and folders › Renaming with F2** says what F2 does, and what to press on a keyboard whose F2 changes the
+  brightness. F2 already renamed (Edit › Rename, in both selection modes and the five views); it now has a test.
 
 ### Changed
+- **⇧⌘A no longer opens Applications**, now on ⌥⌘A: the keys were taken from Deselect All, which the Finder has on ⌥⌘A. A shortcut
+  changed by hand stays as it was.
 - **Accents do not count in a search or a filter.** "criacao" finds "Criação" and the other way round, for ⚡, the magnifier and the
   filter of a folder, in Latin and Greek letters (also ł, ø, đ, ß = ss, æ = ae) and the Russian ё. Where a mark makes another letter
   (Japanese, Hindi, Thai, й) it still counts. On a network computer it **needs the new server**.
@@ -40,6 +46,10 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
   you chose for it, its index and the pairing are kept, unseen, for its return.
 
 ### Fixed
+- **The magnifier finds what is in a share's folders that lead elsewhere** (another disk or folder of the same computer). macOS
+  connects each as a volume of its own, and the walk, which stays on one volume, left them out: a share made of such folders came
+  out empty. Volumes of the same computer are walked now, each place once (`search.rs`, `Shares`), with no server needed.
+- A search over the network asks for 8 folders at a time in threads of its own; it no longer holds back the other lists.
 - **A folder with an accent in its name is searched like any other.** macOS writes "ç" as two characters and Windows as one: ⚡ in such
   a folder found nothing, on a network computer and on a disk connected to the Mac, and an exclusion with an accent could be missed.
 - **⚡ finds the files of every folder a share shows.** A folder of a share may lead to another folder or disk of the computer (a
@@ -59,7 +69,8 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 
 ### Tests
 - `TypingTest.swift` (`RF_TYPING=details|columns|tiles|cards|list|groups-…`): real key events in each view, plain and in groups with
-  one folded.
+  one folded; F2 in both selection modes, Deselect All, and no keys on two commands.
+- `search.rs`: `a_real_share_is_walked` (`RF_SHARE=/Volumes/Data`), for a share at hand.
 - `ScopeTest.swift` (`RF_SCOPE=1`): the places of the magnifier and ⚡, in a real window.
 - `SearchBoxTest.swift` (`RF_BOX=1`): × and the text kept from one search to the other, box always open or not, live or on Enter.
 

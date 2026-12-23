@@ -152,6 +152,10 @@ enum SettingsContent {
                         options: SelectionMode.allCases.map { ($0.rawValue, $0.title) },
                         get: { AppSettings.selectionMode.rawValue },
                         set: { AppSettings.selectionMode = SelectionMode(rawValue: $0) ?? .mac })),
+                .card(
+                    title: String(localized: "Renaming with F2"),
+                    detail: String(localized: "F2 renames the selected item; with several, it opens Bulk rename. If that key changes the brightness, press Fn+F2, or lock the function keys on the keyboard (Fn+Esc on many)."),
+                    icon: "text-cursor-input", control: .buttons([])),
                 .section(String(localized: "View")),
                 // Krenaktron fork: how long names are cut, in every view (Extras.swift)
                 .card(

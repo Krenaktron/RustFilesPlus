@@ -18,8 +18,8 @@ enum TypingTest {
         window.contentView = list.card
         window.orderBack(nil)
         func spin(_ s: Double) { RunLoop.main.run(until: Date().addingTimeInterval(s)) }
-        func key(_ s: String) {
-            guard let e = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+        func key(_ s: String, _ flags: NSEvent.ModifierFlags = []) {
+            guard let e = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags, timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
                                            context: nil, characters: s, charactersIgnoringModifiers: s.lowercased(), isARepeat: false, keyCode: 0) else { return }
             (list.viewMode.isGrid ? list.tiles as NSView : list.table).keyDown(with: e)
         }
@@ -68,7 +68,25 @@ enum TypingTest {
             check(seen(), "\(at): the item selected is on screen")
             word("c", "Carta 1.txt", at)
             word("c", "Carta 2.txt", at)
+            // F2, as a keyboard sends it: the name in a field, without its extension selected
+            for m in [SelectionMode.windows, .mac] {
+                AppSettings.selectionMode = m
+                key(String(Character(UnicodeScalar(NSF2FunctionKey)!)), .function)
+                spin(0.2)
+                let editor = window.firstResponder as? NSTextView
+                check(editor?.string == "Carta 2.txt" && editor.map { ($0.string as NSString).substring(with: $0.selectedRange()) } == "Carta 2", "\(at), \(m): F2 edits the name")
+                window.makeFirstResponder(list.viewMode.isGrid ? list.tiles as NSView : list.table)
+                spin(0.3)
+            }
+            list.selectNoItems()
+            check(list.selectedRows.isEmpty, "\(at): Deselect All")
+            word("cas", "Casa", at)
         }
+        let bar = MainMenu.make(install: false)
+        func keys(_ action: Selector) -> String? { Shortcuts.commands().first { $0.selector == NSStringFromSelector(action) }?.combo?.label }
+        check(keys(#selector(BrowserWindowController.selectNone(_:))) == "⇧⌘A" && keys(#selector(BrowserWindowController.goApplications(_:))) == "⌥⌘A", "⇧⌘A is Deselect All, ⌥⌘A Applications")
+        check(keys(#selector(BrowserWindowController.rename(_:))) == "F2", "F2 is Edit › Rename")
+        check(!bar.items.isEmpty && Shortcuts.conflicts().isEmpty, "no keys on two commands: \(Shortcuts.conflicts().map(\.label))")
         try? fm.removeItem(at: root)
         if list.selectedURLs.isEmpty { failed += 1; print("FAIL no such part: \(part)") }
         print(failed == 0 ? "ALL PASSED" : "\(failed) FAILED")

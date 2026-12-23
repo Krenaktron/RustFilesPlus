@@ -71,14 +71,26 @@ estado em que se encontra, sem garantia de qualquer tipo.
   inteiras, com cabeçalho e fontes, e o texto pode ser selecionado e copiado. Markdown aparece
   formatado, sem as marcas. Vídeos e sons têm player embaixo da imagem com switch de Reprodução
   automática. Mão aberta onde dá para arrastar, mão fechada enquanto arrasta.
-- **Onde cada busca procura**, no botão ao lado da lupa, na caixa de busca: *Esta pasta*, *Esta pasta + subpastas* ou tudo:
-  *Este Mac (sem a rede)* na lupa, *Todos os discos + rede* no raio.
+- **Onde cada busca procura**, no botão ao lado da lupa, na caixa de busca. As duas têm os mesmos três lugares:
+
+  | | Raio (busca instantânea) | Lupa |
+  | --- | --- | --- |
+  | Como | lê a tabela de arquivos dos discos: na hora | abre uma pasta depois da outra: acha tudo, demora em lugares grandes |
+  | **Esta pasta** | sim | sim |
+  | **Esta pasta + subpastas** | sim | sim, no Mac ou numa pasta de rede |
+  | Tudo | **Discos NTFS + rede** (computadores com o RustFilesPlus Server) | **Este Mac + rede** (qualquer disco e pasta de rede conectada) |
+
 - **Maiúsculas e acentos não contam**: `criacao` acha "Criação", e vice-versa.
 - O **×** da caixa sai da busca e volta à pasta; trocar entre o raio e a lupa mantém o texto digitado.
 - **Digitar seleciona o item, como no Finder, nas cinco vistas** (antes só em Detalhes e Colunas): "a" vai ao
   primeiro nome que começa com a, as letras seguintes vão afinando, e cerca de 1,1 s depois da última a próxima
   letra começa de novo. Maiúsculas e acentos não contam. Ajustes › Arquivos e pastas › **Typing in a folder**
   escolhe entre isso (padrão) e filtrar a pasta.
+- **F2 renomeia** o item selecionado, nos modos Windows e Mac e nas cinco vistas; com vários, abre o renomear em lote. É o comando
+  Edit › Rename e dá para trocar em Settings › Keyboard shortcuts. Se o F2 do seu teclado muda o brilho, aperte Fn+F2 ou trave as
+  teclas de função (Fn+Esc em muitos teclados): sem isso o Mac não recebe o F2.
+- **⇧⌘A desmarca tudo** (Edit › Deselect All), como no Illustrator e no InDesign. O Go › Applications, que usava essas teclas, foi
+  para ⌥⌘A.
 - **Renomear como no Windows e no Finder**: dois cliques lentos no nome renomeiam em todas as vistas
   (antes só em Detalhes); com vários itens selecionados, abrem o **renomear em lote** com todos. Durante a
   edição, **Tab** guarda o nome e passa para o item seguinte, **Shift+Tab** para o anterior; com o ajuste
@@ -115,10 +127,10 @@ estado em que se encontra, sem garantia de qualquer tipo.
 
 | Página | O que o RustFilesPlus acrescenta |
 | --- | --- |
-| **Busca instantânea** (página nova) | Caixa de busca sempre aberta, A lupa procura em (esta pasta, com subpastas ou este Mac), A busca instantânea procura em (esta pasta, com subpastas ou todos os discos + rede), computadores da rede (um switch por compartilhamento), buscar enquanto digita (desligado: Enter ou botão Buscar), espera depois de digitar, buscas recentes, discos pesquisados, arquivos de sistema e ocultos, exclusões, serviço de leitura |
+| **Busca instantânea** (página nova) | Caixa de busca sempre aberta, A lupa procura em (esta pasta, com subpastas ou este Mac + rede), A busca instantânea procura em (esta pasta, com subpastas ou discos NTFS + rede), computadores da rede (um switch por compartilhamento), buscar enquanto digita (desligado: Enter ou botão Buscar), espera depois de digitar, buscas recentes, discos pesquisados, arquivos de sistema e ocultos, exclusões, serviço de leitura |
 | **Teste de velocidade** | A busca instantânea contra a busca padrão, em cada disco NTFS conectado |
 | **Discos** (página nova) | Manter discos acordados (desligado por padrão), ler a cada 15 s … 10 min (padrão 1 min) e a lista dos discos conectados, cada um com seu switch e a hora da última leitura |
-| **Arquivos e pastas** | Seleção com o mouse (Windows ou Mac), Truncamento de nomes e Manter pelo menos N caracteres, Mostrar o número de itens das pastas (desligado por padrão), Tocar em Option para ir ao item seguinte (desligado por padrão) |
+| **Arquivos e pastas** | Seleção com o mouse (Windows ou Mac), Renomear com F2 (o que apertar quando o F2 muda o brilho), Truncamento de nomes e Manter pelo menos N caracteres, Mostrar o número de itens das pastas (desligado por padrão), Tocar em Option para ir ao item seguinte (desligado por padrão) |
 | **Layout** | Sensibilidade do ⌘+roda |
 | **Aparência** | Reproduzir vídeos e sons no painel de prévia na hora (reprodução automática). Personalizar a barra de comandos… (Personalizar…, Padrão). Quando a janela fica estreita demais para a barra: rolar de lado ou o resto num menu. Botões da barra de comandos: copiar caminho, etiquetas, nova pasta com a seleção, renomear em lote, compactar, extrair, desagrupar pasta, scripts (a rolagem automática é um botão da barra superior) |
 | **Atalhos de teclado** | Cartão "Atalhos repetidos" no topo |

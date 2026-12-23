@@ -215,9 +215,9 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
     /// Krenaktron fork: Go to a path, typed in the address box.
     let pathField = NSTextField()
     let commandButton = IconButton(icon: "square-chevron-right", size: NSSize(width: 28, height: 28), iconSize: 15, tooltip: String(localized: "Go to a path"))
-    let searchButton = IconButton(icon: "search", size: NSSize(width: 28, height: 28), iconSize: 15, tooltip: String(localized: "Filter this folder"))
+    let searchButton = IconButton(icon: "search", size: NSSize(width: 28, height: 28), iconSize: 15, tooltip: String(localized: "Search folder by folder: this Mac and the network"))
     /// Krenaktron fork: the instant search of every NTFS disk, from their MFT.
-    let instantButton = IconButton(icon: "zap", size: NSSize(width: 28, height: 28), iconSize: 15, tooltip: String(localized: "Instant search of NTFS disks"))
+    let instantButton = IconButton(icon: "zap", size: NSSize(width: 28, height: 28), iconSize: 15, tooltip: String(localized: "Instant search: NTFS disks and network"))
     /// Krenaktron fork: inside the box while searching: clears it; the recent searches; the disks searched.
     let clearButton = IconButton(icon: "x", size: NSSize(width: 24, height: 24), iconSize: 13, tooltip: String(localized: "Clear"))
     let recentButton = IconButton(icon: "clock", size: NSSize(width: 24, height: 24), iconSize: 13, tooltip: String(localized: "Recent searches"))
@@ -483,7 +483,7 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
 
     private var filterPlaceholder: String {
         switch AppSettings.searchScope {
-        case .all: String(localized: "Name · Enter or Search looks everywhere on this Mac")
+        case .all: String(localized: "Name · Enter or Search looks on this Mac and the network")
         case .folder: String(localized: "Name · Enter or Search looks in this folder")
         case .tree: AppSettings.instantLive
             ? String(localized: "Filter by name · Enter searches subfolders")

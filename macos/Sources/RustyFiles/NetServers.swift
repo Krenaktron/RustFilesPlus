@@ -105,6 +105,16 @@ final class NetServers {
         }
     }
 
+    /// For the magnifier looking everywhere: the computers that can answer for all their disks now, and where their shares
+    /// connected are mounted (the other shares are walked).
+    var wholeReady: (servers: [NetServer], mounts: Set<String>) {
+        let ok = AppSettings.netServers.filter { a in
+            guard let c = computers[a], c.error == nil, let s = c.status, connected[a]?.isEmpty == false else { return false }
+            return s.volumes.allSatisfy { $0.state == "ready" }
+        }
+        return (ok.compactMap { computers[$0]?.server }, Set(ok.flatMap { paths[$0].map { Array($0.values) } ?? [] }))
+    }
+
     /// The disks of a computer that answers, each with its shares connected on this Mac; a disk with none is left out.
     func connectedDisks(_ address: String) -> [(disk: NetVolume, shares: [String])] {
         guard let c = computers[address], c.error == nil else { return [] }

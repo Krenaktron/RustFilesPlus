@@ -96,6 +96,9 @@ enum MainMenu {
         m.addItem(item(String(localized: "Copy"), #selector(W.copy(_:) as (W) -> (Any?) -> Void), "c"))
         m.addItem(item(String(localized: "Paste"), #selector(W.paste(_:)), "v"))
         m.addItem(item(String(localized: "Select All"), #selector(NSResponder.selectAll(_:)), "a"))
+        // Krenaktron fork: ⌘⇧A, as in Illustrator and InDesign; it opened Applications, which has the Finder's ⌥⌘A in exchange
+        // (owner, 2026-12-23)
+        m.addItem(item(String(localized: "Deselect All"), #selector(W.selectNone(_:)), "a", [.command, .shift]))
         m.addItem(item(String(localized: "Duplicate"), #selector(W.duplicate(_:)), "d"))
         m.addItem(.separator())
         m.addItem(item(String(localized: "Rename"), #selector(W.rename(_:)), key(NSF2FunctionKey), []))
@@ -154,7 +157,7 @@ enum MainMenu {
         m.addItem(item(String(localized: "Desktop"), #selector(W.goDesktop(_:)), "d", [.command, .shift]))
         m.addItem(item(String(localized: "Documents"), #selector(W.goDocuments(_:)), "o", [.command, .shift]))
         m.addItem(item(String(localized: "Downloads"), #selector(W.goDownloads(_:)), "l", [.command, .option]))
-        m.addItem(item(String(localized: "Applications"), #selector(W.goApplications(_:)), "a", [.command, .shift]))
+        m.addItem(item(String(localized: "Applications"), #selector(W.goApplications(_:)), "a", [.command, .option]))
         m.addItem(.separator())
         m.addItem(item(String(localized: "Recent Folders…"), #selector(W.showFolderHistory(_:)), "p"))
         m.addItem(item(String(localized: "Connect to Server…"), #selector(W.connectToServer(_:)), "k", [.command, .control]))

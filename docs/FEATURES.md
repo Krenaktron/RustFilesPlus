@@ -19,9 +19,15 @@ Code written for the fork is marked with the comment `Krenaktron fork`.
   change journal (USN); without a journal to go by, the MFT is read again in the background ("updating…" in the box).
 - **Capitals and accents do not count**: "criacao" finds "Criação", and the other way round. Names in any language are found.
 - **No result limit**: everything that matches is listed, sorted (2 million items in 0.3 s).
-- **Where each search looks**, with the button beside the magnifier in the search box: *This folder*, *This folder + subfolders*, or
-  everything: *This Mac (no network)* for the magnifier, *All disks + network* for ⚡. Network shares are searched by ⚡, or by the
-  magnifier from inside them.
+- **Where each search looks**, with the button beside the magnifier in the search box. Both have the same three places:
+
+  | | ⚡ Instant search | Magnifier |
+  | --- | --- | --- |
+  | How | reads the disks' file table: at once | opens one folder after another: finds everything, longer in big places |
+  | **This folder** | yes | yes |
+  | **This folder + subfolders** | yes | yes, on the Mac or in a network folder |
+  | Everything | **NTFS disks + network** (computers with RustFilesPlus Server) | **This Mac + network** (any disk, any connected share) |
+
 - **×** in the box leaves the search and goes back to the folder; changing between ⚡ and the magnifier keeps the text typed.
 - **Settings › Instant search**: search as you type or on Enter, the wait after typing, the disks
   searched, system and hidden files, exclusions (a folder, a file, or a name with `*` and `?`), and the
@@ -259,6 +265,10 @@ section moves with its items), and menus on the "Pinned" title, each section, sp
 
 - **Selection mode Windows/Mac** (Settings › Files and folders): in Windows mode Shift-click selects
   from the anchor, ⌘⇧ adds a range, ⌘-click toggles and moves the anchor.
+- **F2 renames** the selected item, in both selection modes and the five views; with several selected it opens Bulk rename. It is
+  Edit › Rename, and can be changed in Settings › Keyboard shortcuts. On a keyboard whose F2 changes the brightness, press Fn+F2 or
+  lock its function keys (Fn+Esc on many): the Mac gets no F2 otherwise.
+- **⇧⌘A deselects all** (Edit › Deselect All), as in Illustrator and InDesign. Go › Applications, which had these keys, is on ⌥⌘A.
 - **Duplicate shortcuts** card at the top of the Shortcuts page.
 - **Bulk rename with letter counters**: `{a}` (a, b … z, aa, ab) and `{A}`; Start accepts a number or a
   letter ("c" = 3, "aa" = 27).
@@ -325,7 +335,7 @@ Where each addition lives, for anyone looking for it.
 | **Instant search** (new page) | Search box always open, The magnifier looks in, Instant search looks in, network computers (Ask again, Remove, a switch per share), search as you type (off: Enter or the Search button), wait after typing, recent searches, the disks searched, system and hidden files, exclusions, the reading service |
 | **Speed test** | Instant search against the standard search, on each NTFS disk connected now |
 | **Disks** (new page) | Keep disks awake (off by default), read every 15 s … 10 min (1 min by default), and the list of connected disks, each with its own switch and the time of its last read |
-| **Files and folders** | Selecting with the mouse (Windows or Mac), Name Truncation and Keep at least N characters, Show the number of items in folders (off by default), Tap Option to go to the next item (off by default) |
+| **Files and folders** | Selecting with the mouse (Windows or Mac), Renaming with F2 (what to press when F2 changes the brightness), Name Truncation and Keep at least N characters, Show the number of items in folders (off by default), Tap Option to go to the next item (off by default) |
 | **Layout** | ⌘+wheel sensitivity; Same layout and sort in every folder is off by default |
 | **Appearance** | Play videos and sounds in the preview pane at once (Autoplay). Customize the command bar… (Customize…, Default). When the window is too narrow for the command bar: scroll sideways or the rest in a menu. Command bar buttons: copy path, tags, new folder with the selection, bulk rename, compress, extract, ungroup folder, scripts (auto scroll is a button of the top bar) |
 | **Keyboard shortcuts** | "Duplicate shortcuts" card at the top |

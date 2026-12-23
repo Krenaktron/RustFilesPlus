@@ -174,15 +174,33 @@ impl NetServer {
     /// The hits of `q` on this server, each with its folder on this Mac. Hits outside every share are left out (the Mac
     /// could not open them), and so is what `x` excludes.
     pub(crate) fn hits(&self, q: &str, under: Option<&str>, subfolders: bool, show_hidden: bool, x: &Exclusions) -> Vec<(PathBuf, Entry)> {
+        self.found(q, under, subfolders, show_hidden, x, false).unwrap_or_default()
+    }
+
+    /// Its hits for the magnifier looking everywhere (search.rs): in every share connected, the ones left out of ⚡ too. `None`
+    /// when the server does not answer.
+    pub(crate) fn paths(&self, q: &str, show_hidden: bool) -> Option<Vec<String>> {
+        let found = self.found(q, None, true, show_hidden, &Exclusions::parse(&[]), true)?;
+        Some(found.into_iter().map(|(d, e)| d.join(&*e.name).display().to_string()).collect())
+    }
+
+    /// Where its shares connected are mounted.
+    pub(crate) fn mounted(&self) -> Vec<String> {
+        self.mounts.lock().unwrap_or_else(|e| e.into_inner()).values().cloned().collect()
+    }
+
+    fn found(&self, q: &str, under: Option<&str>, subfolders: bool, show_hidden: bool, x: &Exclusions, every_share: bool) -> Option<Vec<(PathBuf, Entry)>> {
         let searched = {
             let listing = self.listing.lock().unwrap_or_else(|e| e.into_inner());
             let mounts = self.mounts.lock().unwrap_or_else(|e| e.into_inner());
             let off = self.off.lock().unwrap_or_else(|e| e.into_inner());
-            places(&listing, &mounts, &off, under)
+            // every share: the connected ones, whatever is unchecked for ⚡
+            let away: Vec<String> = listing.shares.iter().map(|s| s.name.clone()).filter(|n| !mounts.contains_key(n)).collect();
+            places(&listing, &mounts, if every_share { &away } else { &off }, under)
         };
         // nothing of this computer is searched (an empty list would ask for everything)
         if searched.is_empty() {
-            return Vec::new();
+            return Some(Vec::new());
         }
         let Ok(seen) = self.with_client(|c| {
             let mut all = Vec::new();
@@ -191,7 +209,7 @@ impl NetServer {
             }
             Ok(all)
         }) else {
-            return Vec::new();
+            return None;
         };
         let direct = under.is_some() && !subfolders;
         let within = seen.iter().filter(|s| !direct || !s.led).map(|s| s.at.clone()).collect();
@@ -207,7 +225,7 @@ impl NetServer {
             c.sync(&letters)?;
             c.search(&ask)
         }) else {
-            return Vec::new();
+            return None;
         };
         let mut out = Vec::with_capacity(found.len());
         // each folder worked out once: where it is on this Mac, and whether an exclusion leaves it out
@@ -242,7 +260,7 @@ impl NetServer {
             let kind = if f { EntryKind::Dir } else { EntryKind::File };
             out.push((PathBuf::from(dir), Entry::new(&n, kind, if f { 0 } else { s }, m, 0, a)));
         }
-        out
+        Some(out)
     }
 }
 
@@ -456,6 +474,12 @@ mod tests {
             let t = std::time::Instant::now();
             let f = crate::ntfsindex::ntfs_search(vec![], vec![s.clone()], q.into(), under.clone(), std::env::var("RFP_DIRECT").is_err(), "x".into(), crate::SortColumn::Name, true, true, false, vec![]);
             eprintln!("{q}: {} in {:?}", f.count(), t.elapsed());
+            if under.is_none() {
+                let t = std::time::Instant::now();
+                let all = s.paths(q, false).expect("the server answers");
+                eprintln!("  the magnifier everywhere, every share connected: {} in {:?}", all.len(), t.elapsed());
+                assert_eq!(all.iter().collect::<std::collections::HashSet<_>>().len(), all.len());
+            }
             // what the Mac can open of what was found: some of the paths, spread over the list
             let n = f.count();
             let some: Vec<String> = (0..n.min(12)).filter_map(|i| f.child_path(i * n / n.min(12))).collect();
