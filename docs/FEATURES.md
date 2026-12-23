@@ -18,6 +18,9 @@ Code written for the fork is marked with the comment `Krenaktron fork`.
   disk is searchable about 0.1 s after it is connected. Then only what changed since is asked from the disk's
   change journal (USN); without a journal to go by, the MFT is read again in the background ("updating…" in the box).
 - **No result limit**: everything that matches is listed, sorted (2 million items in 0.3 s).
+- **This folder or everything**: the button beside the magnifier in the search box chooses where each search looks. The magnifier:
+  this folder and its subfolders (default) or everywhere on this Mac. ⚡: every disk (default) or only this folder and its
+  subfolders. Network shares are searched by ⚡, or by the magnifier from inside them.
 - **Settings › Instant search**: search as you type or on Enter, the wait after typing, the disks
   searched, system and hidden files, exclusions (a folder, a file, or a name with `*` and `?`), and the
   reading service.
@@ -317,7 +320,7 @@ Where each addition lives, for anyone looking for it.
 
 | Page | What RustFilesPlus adds |
 | --- | --- |
-| **Instant search** (new page) | Search box always open, network computers (Ask again, Remove, a switch per share), search as you type (off: Enter or the Search button), wait after typing, recent searches, the disks searched, system and hidden files, exclusions, the reading service |
+| **Instant search** (new page) | Search box always open, The magnifier looks in, Instant search looks in, network computers (Ask again, Remove, a switch per share), search as you type (off: Enter or the Search button), wait after typing, recent searches, the disks searched, system and hidden files, exclusions, the reading service |
 | **Speed test** | Instant search against the standard search, on each NTFS disk connected now |
 | **Disks** (new page) | Keep disks awake (off by default), read every 15 s … 10 min (1 min by default), and the list of connected disks, each with its own switch and the time of its last read |
 | **Files and folders** | Selecting with the mouse (Windows or Mac), Name Truncation and Keep at least N characters, Show the number of items in folders (off by default), Tap Option to go to the next item (off by default) |

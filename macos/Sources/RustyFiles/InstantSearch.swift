@@ -63,11 +63,29 @@ extension AppSettings {
         set { d.set(newValue == .filter ? "filter" : "instant", forKey: "searchBoxKind") }
     }
 
+    /// Krenaktron fork: where each search looks, chosen in the search box (the button beside the magnifier) or in Settings.
+    /// ⚡: every disk chosen (off, as it always did) or only the folder shown and its subfolders.
+    static var instantInFolder: Bool {
+        get { d.bool(forKey: "instantInFolder") }
+        set { put(newValue, "instantInFolder") }
+    }
+
+    /// The magnifier: the folder shown and its subfolders (off, as it always did) or everywhere on this Mac.
+    static var searchEverywhere: Bool {
+        get { d.bool(forKey: "searchEverywhere") }
+        set { put(newValue, "searchEverywhere") }
+    }
+
     /// The last searches, newest first.
     static var instantRecent: [String] {
         get { d.stringArray(forKey: "instantRecent") ?? [] }
         set { put(newValue, "instantRecent") }
     }
+}
+
+extension String {
+    /// Krenaktron fork: the ⚡ of a text as a sign in the text's colour, never as an emoji (owner's rule).
+    var plainBolt: String { replacingOccurrences(of: "⚡", with: "⚡\u{FE0E}") }
 }
 
 @MainActor
@@ -369,9 +387,21 @@ extension SettingsContent {
         var rows: [SettingsRow] = [
             .card(
                 title: String(localized: "Search box always open"),
-                detail: String(localized: "Beside the address. ⚡ and the magnifier choose what it searches: every NTFS disk, or this folder and its subfolders. Off: it opens with them."),
+                detail: String(localized: "Beside the address. ⚡ and the magnifier choose what it searches: every NTFS disk, or this folder and its subfolders. Off: it opens with them.").plainBolt,
                 icon: "search",
                 control: .toggle(get: { AppSettings.searchBoxAlwaysOpen }, set: { AppSettings.searchBoxAlwaysOpen = $0 })),
+            .card(
+                title: String(localized: "The magnifier looks in"),
+                detail: String(localized: "Also chosen in the search box, with the button beside the magnifier."), icon: "search",
+                control: .choice(
+                    options: [("folder", String(localized: "This folder and its subfolders")), ("all", String(localized: "Everywhere on this Mac"))],
+                    get: { AppSettings.searchEverywhere ? "all" : "folder" }, set: { AppSettings.searchEverywhere = $0 == "all" })),
+            .card(
+                title: String(localized: "Instant search looks in"),
+                detail: String(localized: "Also chosen in the search box, with the button beside the magnifier."), icon: "zap",
+                control: .choice(
+                    options: [("all", String(localized: "Every disk")), ("folder", String(localized: "This folder and its subfolders"))],
+                    get: { AppSettings.instantInFolder ? "folder" : "all" }, set: { AppSettings.instantInFolder = $0 == "folder" })),
             .card(
                 title: String(localized: "Search as you type"),
                 detail: String(localized: "Off: the results come with Enter or the Search button. Also for the folder filter."), icon: "zap",

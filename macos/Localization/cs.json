@@ -1,4 +1,13 @@
 {
+"This folder and its subfolders": "Tato složka a její podsložky",
+"Everywhere on this Mac": "Všude na tomto Macu",
+"Every disk": "Všechny disky",
+"Instant search looks in": "Okamžité hledání hledá v",
+"The magnifier looks in": "Lupa hledá v",
+"Also chosen in the search box, with the button beside the magnifier.": "Volí se také ve vyhledávacím poli tlačítkem vedle lupy.",
+"Instant search in “%@”": "Okamžité hledání v „%@“",
+"Name · Enter or Search looks everywhere on this Mac": "Název · Return nebo Hledat hledá všude na tomto Macu",
+"“%@” is not on a disk ⚡ reads: the magnifier searches it": "„%@“ není na disku, který ⚡ čte: prohledá to lupa",
 "“%@” is in use and was not ejected. Used by: %@": "„%@“ se používá a nebyl vysunut. Používá: %@",
 "Instant search speed": "Rychlost okamžitého hledání",
 "Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "Hledá %@ na každém připojeném disku NTFS, v tomto Macu nebo v počítači v síti, okamžitým hledáním (tabulka souborů disku) a standardním hledáním, které prochází složky nejvýše 20 sekund. Až půl minuty na disk.",

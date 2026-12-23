@@ -1,4 +1,13 @@
 {
+"This folder and its subfolders": "Hierdie vouer en sy subvouers",
+"Everywhere on this Mac": "Oral op hierdie Mac",
+"Every disk": "Alle skywe",
+"Instant search looks in": "Kitssoektog soek in",
+"The magnifier looks in": "Die vergrootglas soek in",
+"Also chosen in the search box, with the button beside the magnifier.": "Word ook in die soekkassie gekies, met die knoppie langs die vergrootglas.",
+"Instant search in “%@”": "Kitssoektog in “%@”",
+"Name · Enter or Search looks everywhere on this Mac": "Naam · Return of Soek soek oral op hierdie Mac",
+"“%@” is not on a disk ⚡ reads: the magnifier searches it": "“%@” is nie op ’n skyf wat ⚡ lees nie: die vergrootglas deursoek dit",
 "“%@” is in use and was not ejected. Used by: %@": "“%@” is in gebruik en is nie uitgeskiet nie. Gebruik deur: %@",
 "Instant search speed": "Spoed van kitssoektog",
 "Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "Soek %@ op elke gekoppelde NTFS-skyf, op hierdie Mac of op 'n netwerkrekenaar, met die kitssoektog (die skyf se lêertabel) en met die standaardsoektog, wat hoogstens 20 sekondes deur die vouers loop. Tot 'n halwe minuut per skyf.",

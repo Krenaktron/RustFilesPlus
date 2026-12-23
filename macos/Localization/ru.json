@@ -1,4 +1,13 @@
 {
+"This folder and its subfolders": "Эта папка и её подпапки",
+"Everywhere on this Mac": "Везде на этом Mac",
+"Every disk": "Все диски",
+"Instant search looks in": "Где ищет мгновенный поиск",
+"The magnifier looks in": "Где ищет лупа",
+"Also chosen in the search box, with the button beside the magnifier.": "Выбирается и в поле поиска кнопкой рядом с лупой.",
+"Instant search in “%@”": "Мгновенный поиск в «%@»",
+"Name · Enter or Search looks everywhere on this Mac": "Имя · Return или «Найти» ищет везде на этом Mac",
+"“%@” is not on a disk ⚡ reads: the magnifier searches it": "«%@» не на диске, который читает ⚡: там ищет лупа",
 "“%@” is in use and was not ejected. Used by: %@": "«%@» используется и не был извлечён. Используется: %@",
 "Instant search speed": "Скорость мгновенного поиска",
 "Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "Ищет %@ на каждом подключённом диске NTFS, на этом Mac или на компьютере в сети, мгновенным поиском (таблица файлов диска) и обычным поиском, который обходит папки не дольше 20 секунд. До полуминуты на диск.",

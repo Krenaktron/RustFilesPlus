@@ -1,4 +1,13 @@
 {
+"This folder and its subfolders": "Αυτός ο φάκελος και οι υποφάκελοί του",
+"Everywhere on this Mac": "Παντού σε αυτό το Mac",
+"Every disk": "Όλοι οι δίσκοι",
+"Instant search looks in": "Η άμεση αναζήτηση ψάχνει σε",
+"The magnifier looks in": "Ο μεγεθυντικός φακός ψάχνει σε",
+"Also chosen in the search box, with the button beside the magnifier.": "Επιλέγεται και στο πλαίσιο αναζήτησης, με το κουμπί δίπλα στον μεγεθυντικό φακό.",
+"Instant search in “%@”": "Άμεση αναζήτηση σε «%@»",
+"Name · Enter or Search looks everywhere on this Mac": "Όνομα · Το Return ή η Αναζήτηση ψάχνει παντού σε αυτό το Mac",
+"“%@” is not on a disk ⚡ reads: the magnifier searches it": "Το «%@» δεν είναι σε δίσκο που διαβάζει το ⚡: ψάχνει εκεί ο μεγεθυντικός φακός",
 "“%@” is in use and was not ejected. Used by: %@": "Το «%@» χρησιμοποιείται και δεν εξήχθη. Χρησιμοποιείται από: %@",
 "Instant search speed": "Ταχύτητα άμεσης αναζήτησης",
 "Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "Αναζητά %@ σε κάθε συνδεδεμένο δίσκο NTFS, σε αυτό το Mac ή σε υπολογιστή του δικτύου, με την άμεση αναζήτηση (τον πίνακα αρχείων του δίσκου) και με την τυπική αναζήτηση, που διατρέχει τους φακέλους για 20 δευτερόλεπτα το πολύ. Έως μισό λεπτό ανά δίσκο.",

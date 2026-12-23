@@ -1,4 +1,13 @@
 {
+"This folder and its subfolders": "This folder and its subfolders",
+"Everywhere on this Mac": "Everywhere on this Mac",
+"Every disk": "Every disk",
+"Instant search looks in": "Instant search looks in",
+"The magnifier looks in": "The magnifier looks in",
+"Also chosen in the search box, with the button beside the magnifier.": "Also chosen in the search box, with the button beside the magnifier.",
+"Instant search in “%@”": "Instant search in “%@”",
+"Name · Enter or Search looks everywhere on this Mac": "Name · Enter or Search looks everywhere on this Mac",
+"“%@” is not on a disk ⚡ reads: the magnifier searches it": "“%@” is not on a disk ⚡ reads: the magnifier searches it",
 "“%@” is in use and was not ejected. Used by: %@": "“%@” is in use and was not ejected. Used by: %@",
 "Instant search speed": "Instant search speed",
 "Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.",

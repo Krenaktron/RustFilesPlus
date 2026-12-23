@@ -1,4 +1,13 @@
 {
+"This folder and its subfolders": "Ова фасцикла и њене подфасцикле",
+"Everywhere on this Mac": "Свуда на овом Mac-у",
+"Every disk": "Сви дискови",
+"Instant search looks in": "Тренутна претрага тражи у",
+"The magnifier looks in": "Лупа тражи у",
+"Also chosen in the search box, with the button beside the magnifier.": "Бира се и у пољу за претрагу, дугметом поред лупе.",
+"Instant search in “%@”": "Тренутна претрага у „%@”",
+"Name · Enter or Search looks everywhere on this Mac": "Назив · Return или Претражи тражи свуда на овом Mac-у",
+"“%@” is not on a disk ⚡ reads: the magnifier searches it": "„%@” није на диску који ⚡ чита: тамо тражи лупа",
 "“%@” is in use and was not ejected. Used by: %@": "„%@“ се користи и није избачен. Користи га: %@",
 "Instant search speed": "Брзина тренутне претраге",
 "Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "Тражи %@ на сваком повезаном NTFS диску, на овом Mac-у или на рачунару у мрежи, тренутном претрагом (табела датотека диска) и стандардном претрагом, која обилази фасцикле највише 20 секунди. До пола минута по диску.",

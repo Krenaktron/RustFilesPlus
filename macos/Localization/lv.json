@@ -1,4 +1,13 @@
 {
+"This folder and its subfolders": "Šī mape un tās apakšmapes",
+"Everywhere on this Mac": "Visur šajā Mac",
+"Every disk": "Visi diski",
+"Instant search looks in": "Tūlītējā meklēšana meklē",
+"The magnifier looks in": "Lupa meklē",
+"Also chosen in the search box, with the button beside the magnifier.": "Izvēlas arī meklēšanas laukā ar pogu blakus lupai.",
+"Instant search in “%@”": "Tūlītēja meklēšana mapē “%@”",
+"Name · Enter or Search looks everywhere on this Mac": "Nosaukums · Return vai Meklēt meklē visur šajā Mac",
+"“%@” is not on a disk ⚡ reads: the magnifier searches it": "“%@” nav diskā, ko lasa ⚡: tur meklē lupa",
 "“%@” is in use and was not ejected. Used by: %@": "“%@” tiek izmantots un netika izstumts. Izmanto: %@",
 "Instant search speed": "Tūlītējās meklēšanas ātrums",
 "Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "Meklē %@ katrā pievienotajā NTFS diskā, šajā Mac vai tīkla datorā, ar tūlītējo meklēšanu (diska failu tabula) un ar parasto meklēšanu, kas mapes pārlūko ne ilgāk par 20 sekundēm. Līdz pusminūtei katram diskam.",

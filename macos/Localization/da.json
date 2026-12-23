@@ -1,4 +1,13 @@
 {
+"This folder and its subfolders": "Denne mappe og dens undermapper",
+"Everywhere on this Mac": "Overalt på denne Mac",
+"Every disk": "Alle diske",
+"Instant search looks in": "Lynsøgning leder i",
+"The magnifier looks in": "Forstørrelsesglasset leder i",
+"Also chosen in the search box, with the button beside the magnifier.": "Vælges også i søgefeltet med knappen ved siden af forstørrelsesglasset.",
+"Instant search in “%@”": "Lynsøgning i “%@”",
+"Name · Enter or Search looks everywhere on this Mac": "Navn · Retur eller Søg leder overalt på denne Mac",
+"“%@” is not on a disk ⚡ reads: the magnifier searches it": "“%@” er ikke på en disk, som ⚡ læser: forstørrelsesglasset søger der",
 "“%@” is in use and was not ejected. Used by: %@": "“%@” er i brug og blev ikke skubbet ud. Bruges af: %@",
 "Instant search speed": "Hastighed for øjeblikkelig søgning",
 "Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "Søger efter %@ på hver tilsluttet NTFS-disk, på denne Mac eller på en netværkscomputer, med øjeblikkelig søgning (diskens filtabel) og med standardsøgningen, som gennemgår mapperne i højst 20 sekunder. Op til et halvt minut pr. disk.",

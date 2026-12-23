@@ -1,4 +1,13 @@
 {
+"This folder and its subfolders": "התיקייה הזו ותיקיות המשנה שלה",
+"Everywhere on this Mac": "בכל מקום ב־Mac הזה",
+"Every disk": "כל הדיסקים",
+"Instant search looks in": "החיפוש המיידי מחפש ב",
+"The magnifier looks in": "הזכוכית המגדלת מחפשת ב",
+"Also chosen in the search box, with the button beside the magnifier.": "נבחר גם בתיבת החיפוש, בכפתור שליד הזכוכית המגדלת.",
+"Instant search in “%@”": "חיפוש מיידי ב״%@״",
+"Name · Enter or Search looks everywhere on this Mac": "שם · Return או ״חפש״ מחפשים בכל מקום ב־Mac הזה",
+"“%@” is not on a disk ⚡ reads: the magnifier searches it": "״%@״ לא נמצא בדיסק ש־⚡ קורא: הזכוכית המגדלת מחפשת בו",
 "“%@” is in use and was not ejected. Used by: %@": "“%@” נמצא בשימוש ולא הוצא. בשימוש על ידי: %@",
 "Instant search speed": "מהירות החיפוש המיידי",
 "Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "מחפש %@ בכל כונן NTFS מחובר, ב-Mac הזה או במחשב ברשת, בחיפוש המיידי (טבלת הקבצים של הכונן) ובחיפוש הרגיל, שעובר על התיקיות במשך 20 שניות לכל היותר. עד חצי דקה לכל כונן.",

@@ -1,4 +1,13 @@
 {
+"This folder and its subfolders": "Bu klasör ve alt klasörleri",
+"Everywhere on this Mac": "Bu Mac’in her yerinde",
+"Every disk": "Tüm diskler",
+"Instant search looks in": "Anında aramanın baktığı yer",
+"The magnifier looks in": "Büyütecin baktığı yer",
+"Also chosen in the search box, with the button beside the magnifier.": "Arama kutusunda da büyütecin yanındaki düğmeyle seçilir.",
+"Instant search in “%@”": "“%@” içinde anında arama",
+"Name · Enter or Search looks everywhere on this Mac": "Ad · Return veya Ara bu Mac’in her yerinde arar",
+"“%@” is not on a disk ⚡ reads: the magnifier searches it": "“%@”, ⚡’nin okuduğu bir diskte değil: orada büyüteç arar",
 "“%@” is in use and was not ejected. Used by: %@": "“%@” kullanımda olduğu için çıkarılmadı. Kullanan: %@",
 "Instant search speed": "Anında aramanın hızı",
 "Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "Bu Mac’te veya ağdaki bir bilgisayarda bağlı her NTFS diskinde %@ arar: anında aramayla (diskin dosya tablosu) ve klasörleri en fazla 20 saniye dolaşan standart aramayla. Disk başına en fazla yarım dakika.",

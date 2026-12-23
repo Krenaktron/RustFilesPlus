@@ -14,6 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Krenaktron fork, development aid: tiles left behind in the grid (GhostTest.swift), before anything else starts
         if ProcessInfo.processInfo.environment["RF_GHOSTS"] != nil { return GhostTest.run() }
         if ProcessInfo.processInfo.environment["RF_TYPING"] != nil { return TypingTest.run() }
+        if ProcessInfo.processInfo.environment["RF_SCOPE"] != nil { return ScopeTest.run() }
         setShowSystemFiles(show: AppSettings.showSystemFiles)
         Updater.start()
         Support.countStart()

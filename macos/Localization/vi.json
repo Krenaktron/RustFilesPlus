@@ -1,4 +1,13 @@
 {
+"This folder and its subfolders": "Thư mục này và các thư mục con",
+"Everywhere on this Mac": "Mọi nơi trên máy Mac này",
+"Every disk": "Mọi ổ đĩa",
+"Instant search looks in": "Tìm kiếm tức thì tìm trong",
+"The magnifier looks in": "Kính lúp tìm trong",
+"Also chosen in the search box, with the button beside the magnifier.": "Cũng chọn được trong ô tìm kiếm, bằng nút bên cạnh kính lúp.",
+"Instant search in “%@”": "Tìm kiếm tức thì trong “%@”",
+"Name · Enter or Search looks everywhere on this Mac": "Tên · Return hoặc Tìm sẽ tìm mọi nơi trên máy Mac này",
+"“%@” is not on a disk ⚡ reads: the magnifier searches it": "“%@” không nằm trên ổ mà ⚡ đọc: kính lúp sẽ tìm ở đó",
 "“%@” is in use and was not ejected. Used by: %@": "“%@” đang được sử dụng và chưa được tháo. Được dùng bởi: %@",
 "Instant search speed": "Tốc độ tìm kiếm tức thì",
 "Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "Tìm %@ trên mỗi ổ đĩa NTFS đang kết nối, trên máy Mac này hoặc trên máy tính trong mạng, bằng tìm kiếm tức thì (bảng tệp của ổ đĩa) và bằng tìm kiếm tiêu chuẩn, duyệt các thư mục trong tối đa 20 giây. Tối đa nửa phút cho mỗi ổ đĩa.",

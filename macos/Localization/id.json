@@ -1,4 +1,13 @@
 {
+"This folder and its subfolders": "Folder ini dan subfoldernya",
+"Everywhere on this Mac": "Di mana saja di Mac ini",
+"Every disk": "Semua disk",
+"Instant search looks in": "Pencarian instan mencari di",
+"The magnifier looks in": "Kaca pembesar mencari di",
+"Also chosen in the search box, with the button beside the magnifier.": "Juga dipilih di kotak pencarian, dengan tombol di samping kaca pembesar.",
+"Instant search in “%@”": "Pencarian instan di “%@”",
+"Name · Enter or Search looks everywhere on this Mac": "Nama · Return atau Cari mencari di mana saja di Mac ini",
+"“%@” is not on a disk ⚡ reads: the magnifier searches it": "“%@” tidak ada di disk yang dibaca ⚡: kaca pembesar mencarinya",
 "“%@” is in use and was not ejected. Used by: %@": "“%@” sedang digunakan dan tidak dikeluarkan. Digunakan oleh: %@",
 "Instant search speed": "Kecepatan pencarian instan",
 "Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "Mencari %@ di setiap disk NTFS yang terhubung, di Mac ini atau di komputer jaringan, dengan pencarian instan (tabel file disk) dan dengan pencarian standar, yang menelusuri folder paling lama 20 detik. Hingga setengah menit per disk.",

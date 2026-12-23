@@ -2,6 +2,7 @@
 //! when no index covers the folder: the disk is walked). The walk runs on rayon's threads, one
 //! task per folder; the Swift side polls the hits and shows them as a gathered listing.
 
+use std::os::macos::fs::MetadataExt as _;
 use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -43,9 +44,44 @@ impl SearchJob {
             .name("rf-search".into())
             .spawn(move || {
                 let root = Path::new(&root);
-                let dev = std::fs::metadata(root).map(|m| m.dev()).unwrap_or(0);
-                let w = Walk { q, include_hidden, dev, hits, cancelled, folders };
+                let w = Walk { q, include_hidden, devs: devices(root), whole: false, hits, cancelled, folders };
                 w.walk(root);
+                done.store(true, Ordering::Release);
+            })
+            .ok();
+        job
+    }
+
+    /// Krenaktron fork: looks everywhere on this Mac: each of `roots` ("/", "/Volumes/X"), one after the other. A disk whose MFT
+    /// is in `indexes` answers from it at once and is not walked. Backups of Time Machine are left out (every file would come
+    /// again), and, without `include_hidden`, what macOS hides (`chflags hidden`: ~/Library, /usr, /private…).
+    #[uniffi::constructor]
+    pub fn everywhere(roots: Vec<String>, indexes: Vec<Arc<crate::ntfsindex::NtfsIndex>>, query: String, include_hidden: bool) -> Arc<Self> {
+        let job = Arc::new(SearchJob {
+            hits: Arc::new(Mutex::new(Vec::new())),
+            done: Arc::new(AtomicBool::new(false)),
+            cancelled: Arc::new(AtomicBool::new(false)),
+            folders: Arc::new(AtomicU64::new(0)),
+        });
+        let (hits, done, cancelled, folders) = (job.hits.clone(), job.done.clone(), job.cancelled.clone(), job.folders.clone());
+        std::thread::Builder::new()
+            .name("rf-search".into())
+            .spawn(move || {
+                let q = Query::parse(&query);
+                if !q.is_empty() {
+                    for ix in &indexes {
+                        hits.lock().unwrap().extend(ix.paths(&q, include_hidden));
+                    }
+                }
+                let mut w = Walk { q, include_hidden, devs: Vec::new(), whole: true, hits, cancelled, folders };
+                for root in roots.iter().map(Path::new) {
+                    let indexed = indexes.iter().any(|ix| Path::new(&ix.mount()) == root);
+                    if indexed || root.join("backup_manifest.plist").exists() || root.join("Backups.backupdb").exists() {
+                        continue;
+                    }
+                    w.devs = devices(root);
+                    w.walk(root);
+                }
                 done.store(true, Ordering::Release);
             })
             .ok();
@@ -78,10 +114,29 @@ impl Drop for SearchJob {
     }
 }
 
+/// Krenaktron fork: the disk `root` is on. The startup disk is two volumes shown as one: / (the system) and the user's data,
+/// whose folders (/Users, /Applications…) are on another device; "/" is walked through both.
+fn devices(root: &Path) -> Vec<u64> {
+    let mut paths = vec![root];
+    if root == Path::new("/") {
+        paths.push(Path::new(DATA));
+    }
+    paths.into_iter().filter_map(|p| std::fs::metadata(p).ok()).map(|m| m.dev()).collect()
+}
+
+const DATA: &str = "/System/Volumes/Data";
+/// Under "/": the volumes behind the startup disk, whose folders are shown in their places too, and macOS' own ways to files.
+const TWICE: &[&str] = &["/System/Volumes", "/.vol", "/.nofollow", "/.resolve"];
+/// `UF_HIDDEN` and `SF_DATALESS` from `<sys/stat.h>`: hidden in the Finder; a cloud folder not downloaded (reading it would).
+const UF_HIDDEN: u32 = 0x8000;
+const SF_DATALESS: u32 = 0x4000_0000;
+
 struct Walk {
     q: Query,
     include_hidden: bool,
-    dev: u64,
+    devs: Vec<u64>,
+    /// Looking everywhere, not in one folder the user is in.
+    whole: bool,
     hits: Arc<Mutex<Vec<String>>>,
     cancelled: Arc<AtomicBool>,
     folders: Arc<AtomicU64>,
@@ -113,7 +168,12 @@ impl Walk {
                 if PACKAGES.contains(&ext.as_str()) {
                     continue;
                 }
-                if std::fs::symlink_metadata(&path).is_ok_and(|m| m.dev() == self.dev) {
+                if path.to_str().is_some_and(|p| TWICE.contains(&p)) {
+                    continue;
+                }
+                let Ok(m) = std::fs::symlink_metadata(&path) else { continue };
+                let left_out = self.whole && (m.st_flags() & SF_DATALESS != 0 || (!self.include_hidden && m.st_flags() & UF_HIDDEN != 0));
+                if self.devs.contains(&m.dev()) && !left_out {
                     below.push(path);
                 }
             }
@@ -153,5 +213,50 @@ mod tests {
         assert_eq!(run("*.pdf", false), ["Rapor 2024.pdf"]);
         assert_eq!(run("*.pdf", true), ["Rapor 2024.pdf", "rapor.pdf"]);
         let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn everywhere_looks_in_each_root_but_not_in_backups_or_hidden_folders() {
+        let d = std::env::temp_dir().join(format!("rf-mac-everywhere-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        for p in ["one/a", "one/Library", "two", "backup"] {
+            std::fs::create_dir_all(d.join(p)).unwrap();
+        }
+        for p in ["one/a/report.txt", "one/Library/report.log", "two/report.pdf", "backup/report.txt", "backup/backup_manifest.plist"] {
+            std::fs::write(d.join(p), b"x").unwrap();
+        }
+        assert!(std::process::Command::new("chflags").arg("hidden").arg(d.join("one/Library")).status().unwrap().success());
+        let roots: Vec<String> = ["one", "two", "backup"].iter().map(|r| d.join(r).display().to_string()).collect();
+        let run = |hidden: bool| {
+            let job = SearchJob::everywhere(roots.clone(), vec![], "report".into(), hidden);
+            while !job.is_done() {
+                std::thread::sleep(std::time::Duration::from_millis(5));
+            }
+            let mut found: Vec<String> = job.take().iter().map(|p| p[d.display().to_string().len() + 1..].to_string()).collect();
+            found.sort();
+            found
+        };
+        assert_eq!(run(false), ["one/a/report.txt", "two/report.pdf"]);
+        assert_eq!(run(true), ["one/Library/report.log", "one/a/report.txt", "two/report.pdf"]);
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// The whole startup disk (cargo test --release -- --ignored --nocapture startup_disk): a file in the home folder is found
+    /// once, and how long it takes.
+    #[test]
+    #[ignore]
+    fn the_startup_disk_is_walked_once() {
+        let home = std::env::var("HOME").unwrap();
+        let name = format!("rf-everywhere-{}.txt", std::process::id());
+        std::fs::write(format!("{home}/{name}"), b"x").unwrap();
+        let t = std::time::Instant::now();
+        let job = SearchJob::everywhere(vec!["/".into()], vec![], name.clone(), false);
+        while !job.is_done() {
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        eprintln!("{} folders in {:?}", job.folders_seen(), t.elapsed());
+        let found = job.take();
+        std::fs::remove_file(format!("{home}/{name}")).unwrap();
+        assert_eq!(found, [format!("{home}/{name}")]);
     }
 }

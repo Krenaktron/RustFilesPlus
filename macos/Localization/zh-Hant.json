@@ -1,4 +1,13 @@
 {
+"This folder and its subfolders": "此資料夾及其子資料夾",
+"Everywhere on this Mac": "這台 Mac 的所有位置",
+"Every disk": "所有磁碟",
+"Instant search looks in": "即時搜尋的範圍",
+"The magnifier looks in": "放大鏡的搜尋範圍",
+"Also chosen in the search box, with the button beside the magnifier.": "也可在搜尋框中用放大鏡旁的按鈕選擇。",
+"Instant search in “%@”": "在「%@」中即時搜尋",
+"Name · Enter or Search looks everywhere on this Mac": "名稱 · Return或「搜尋」會在這台 Mac 的所有位置查找",
+"“%@” is not on a disk ⚡ reads: the magnifier searches it": "「%@」不在⚡讀取的磁碟上：請用放大鏡搜尋",
 "“%@” is in use and was not ejected. Used by: %@": "「%@」正在使用中，未能退出。使用者：%@",
 "Instant search speed": "即時搜尋速度",
 "Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "在每個已連接的 NTFS 磁碟上（此 Mac 或網路上的電腦）尋找 %@：先用即時搜尋（磁碟的檔案表），再用逐一走訪檔案夾、最多 20 秒的標準搜尋。每個磁碟最多半分鐘。",

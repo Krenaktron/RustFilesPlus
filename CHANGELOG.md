@@ -15,13 +15,27 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
   Quick Look. Kept from the Mac's own lists: the same letter again after the pause goes to the next name that starts with it.
   Settings › Files and folders › **Typing in a folder** (rustyfiles') still chooses between this, the default, and filtering.
 
+- **Where a search looks: this folder or everything.** A small button in the search box, beside the magnifier, shows it and changes
+  it: a folder for "This folder and its subfolders", a screen for "Everywhere on this Mac" (magnifier), a disk for "Every disk" (⚡).
+  Each of the two searches remembers its own choice, also in Settings › Instant search (**The magnifier looks in**, **Instant search
+  looks in**). As before by default: the magnifier in this folder, ⚡ on every disk. Results on screen are searched again at once in
+  the new place; Up goes to the folder searched.
+  - *Everywhere on this Mac* (`SearchJob::everywhere`) walks the startup disk and the disks connected: 85,000 folders in 0.6 s on the
+    Mac it was made on. A disk ⚡ has read answers from its file table and is not walked. Left out: Time Machine backups, cloud folders
+    not downloaded, network shares (⚡ searches those) and, unless hidden items are shown, what macOS hides (~/Library, /usr…).
+  - *⚡ in this folder* asks the file table for that folder only. When the folder is not on a disk ⚡ reads, the box says so.
+
 ### Fixed
+- A search in the startup disk itself (/) now goes into Users and Applications, which macOS keeps on a second volume.
+- With many results, the list of a running search is refreshed one time after the other, not several at once.
+- The ⚡ in a text of Settings was drawn as a colour emoji.
 - List fills column by column and scrolls sideways: an item selected by the app out of sight is now scrolled to.
 - A development copy run outside its app no longer ends by asking about notifications.
 
 ### Tests
 - `TypingTest.swift` (`RF_TYPING=details|columns|tiles|cards|list|groups-…`): real key events in each view, plain and in groups with
   one folded.
+- `ScopeTest.swift` (`RF_SCOPE=1`): both places of the magnifier and ⚡ in a folder, in a real window.
 
 ## 1.2.1 (2026-12-22)
 

@@ -1,4 +1,13 @@
 {
+"This folder and its subfolders": "Ez a mappa és almappái",
+"Everywhere on this Mac": "Mindenhol ezen a Macen",
+"Every disk": "Minden lemez",
+"Instant search looks in": "Az azonnali keresés helye",
+"The magnifier looks in": "A nagyító keresési helye",
+"Also chosen in the search box, with the button beside the magnifier.": "A keresőmezőben is választható, a nagyító melletti gombbal.",
+"Instant search in “%@”": "Azonnali keresés itt: „%@”",
+"Name · Enter or Search looks everywhere on this Mac": "Név · A Return vagy a Keresés mindenhol keres ezen a Macen",
+"“%@” is not on a disk ⚡ reads: the magnifier searches it": "A(z) „%@” nem olyan lemezen van, amelyet a ⚡ olvas: ott a nagyító keres",
 "“%@” is in use and was not ejected. Used by: %@": "A(z) „%@” használatban van, ezért nem lett kiadva. Használja: %@",
 "Instant search speed": "Az azonnali keresés sebessége",
 "Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "Ezt keresi: %@, minden csatlakoztatott NTFS-lemezen, ezen a Macen vagy egy hálózati számítógépen, az azonnali kereséssel (a lemez fájltáblája) és a normál kereséssel, amely legfeljebb 20 másodpercig járja be a mappákat. Lemezenként legfeljebb fél perc.",

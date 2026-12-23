@@ -1,4 +1,13 @@
 {
+"This folder and its subfolders": "Folder ini dan subfoldernya",
+"Everywhere on this Mac": "Di mana-mana pada Mac ini",
+"Every disk": "Semua cakera",
+"Instant search looks in": "Carian segera mencari dalam",
+"The magnifier looks in": "Kanta pembesar mencari dalam",
+"Also chosen in the search box, with the button beside the magnifier.": "Juga dipilih dalam kotak carian, dengan butang di sebelah kanta pembesar.",
+"Instant search in “%@”": "Carian segera dalam “%@”",
+"Name · Enter or Search looks everywhere on this Mac": "Nama · Return atau Cari mencari di mana-mana pada Mac ini",
+"“%@” is not on a disk ⚡ reads: the magnifier searches it": "“%@” tiada pada cakera yang dibaca ⚡: kanta pembesar mencarinya",
 "“%@” is in use and was not ejected. Used by: %@": "“%@” sedang digunakan dan tidak dikeluarkan. Digunakan oleh: %@",
 "Instant search speed": "Kelajuan carian segera",
 "Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "Mencari %@ pada setiap cakera NTFS yang disambungkan, pada Mac ini atau pada komputer rangkaian, dengan carian segera (jadual fail cakera) dan dengan carian standard, yang menyusuri folder selama 20 saat paling lama. Sehingga setengah minit bagi setiap cakera.",

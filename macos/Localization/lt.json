@@ -1,4 +1,13 @@
 {
+"This folder and its subfolders": "Šis aplankas ir jo poaplankiai",
+"Everywhere on this Mac": "Visur šiame „Mac“",
+"Every disk": "Visi diskai",
+"Instant search looks in": "Momentinė paieška ieško",
+"The magnifier looks in": "Didinamasis stiklas ieško",
+"Also chosen in the search box, with the button beside the magnifier.": "Parenkama ir paieškos lauke, mygtuku šalia didinamojo stiklo.",
+"Instant search in “%@”": "Momentinė paieška aplanke „%@“",
+"Name · Enter or Search looks everywhere on this Mac": "Pavadinimas · Return arba Ieškoti ieško visur šiame „Mac“",
+"“%@” is not on a disk ⚡ reads: the magnifier searches it": "„%@“ nėra diske, kurį skaito ⚡: ten ieško didinamasis stiklas",
 "“%@” is in use and was not ejected. Used by: %@": "„%@“ naudojamas ir nebuvo išstumtas. Naudoja: %@",
 "Instant search speed": "Momentinės paieškos greitis",
 "Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "Ieško %@ kiekviename prijungtame NTFS diske, šiame „Mac“ arba tinklo kompiuteryje, momentine paieška (disko failų lentelė) ir įprasta paieška, kuri aplankus peržiūri ne ilgiau kaip 20 sekundžių. Iki pusės minutės vienam diskui.",

@@ -1,4 +1,13 @@
 {
+"This folder and its subfolders": "Deze map en de submappen",
+"Everywhere on this Mac": "Overal op deze Mac",
+"Every disk": "Alle schijven",
+"Instant search looks in": "Direct zoeken zoekt in",
+"The magnifier looks in": "Het vergrootglas zoekt in",
+"Also chosen in the search box, with the button beside the magnifier.": "Ook te kiezen in het zoekveld, met de knop naast het vergrootglas.",
+"Instant search in “%@”": "Direct zoeken in ‘%@’",
+"Name · Enter or Search looks everywhere on this Mac": "Naam · Return of Zoek zoekt overal op deze Mac",
+"“%@” is not on a disk ⚡ reads: the magnifier searches it": "‘%@’ staat niet op een schijf die ⚡ leest: het vergrootglas zoekt daar",
 "“%@” is in use and was not ejected. Used by: %@": "‘%@’ is in gebruik en is niet verwijderd. Gebruikt door: %@",
 "Instant search speed": "Snelheid van direct zoeken",
 "Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "Zoekt %@ op elke verbonden NTFS-schijf, op deze Mac of op een netwerkcomputer, met direct zoeken (de bestandstabel van de schijf) en met standaard zoeken, dat hoogstens 20 seconden de mappen doorloopt. Tot een halve minuut per schijf.",

@@ -1,4 +1,13 @@
 {
+"This folder and its subfolders": "ថតនេះ និងថតរងរបស់វា",
+"Everywhere on this Mac": "គ្រប់ទីកន្លែងលើ Mac នេះ",
+"Every disk": "ឌីសទាំងអស់",
+"Instant search looks in": "ការស្វែងរកភ្លាមៗ រកក្នុង",
+"The magnifier looks in": "កែវពង្រីក រកក្នុង",
+"Also chosen in the search box, with the button beside the magnifier.": "ជ្រើសរើសក្នុងប្រអប់ស្វែងរកក៏បាន ដោយប៊ូតុងនៅជាប់កែវពង្រីក។",
+"Instant search in “%@”": "ស្វែងរកភ្លាមៗក្នុង «%@»",
+"Name · Enter or Search looks everywhere on this Mac": "ឈ្មោះ · Return ឬស្វែងរក រកគ្រប់ទីកន្លែងលើ Mac នេះ",
+"“%@” is not on a disk ⚡ reads: the magnifier searches it": "«%@» មិននៅលើឌីសដែល ⚡ អានទេ៖ កែវពង្រីកស្វែងរកនៅទីនោះ",
 "“%@” is in use and was not ejected. Used by: %@": "“%@” កំពុងប្រើ ហើយមិនបានដកចេញទេ។ ប្រើដោយ៖ %@",
 "Instant search speed": "ល្បឿនស្វែងរកភ្លាមៗ",
 "Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "ស្វែងរក %@ នៅលើថាស NTFS ដែលបានភ្ជាប់នីមួយៗ នៅលើ Mac នេះ ឬកុំព្យូទ័រក្នុងបណ្តាញ ដោយការស្វែងរកភ្លាមៗ (តារាងឯកសាររបស់ថាស) និងការស្វែងរកស្តង់ដារ ដែលដើរតាមថតយ៉ាងច្រើន 20 វិនាទី។ រហូតដល់កន្លះនាទីក្នុងមួយថាស។",

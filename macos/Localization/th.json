@@ -1,4 +1,13 @@
 {
+"This folder and its subfolders": "โฟลเดอร์นี้และโฟลเดอร์ย่อย",
+"Everywhere on this Mac": "ทุกที่บน Mac เครื่องนี้",
+"Every disk": "ดิสก์ทั้งหมด",
+"Instant search looks in": "ค้นหาทันทีจะค้นใน",
+"The magnifier looks in": "แว่นขยายจะค้นใน",
+"Also chosen in the search box, with the button beside the magnifier.": "เลือกได้ในช่องค้นหาเช่นกัน ด้วยปุ่มข้างแว่นขยาย",
+"Instant search in “%@”": "ค้นหาทันทีใน “%@”",
+"Name · Enter or Search looks everywhere on this Mac": "ชื่อ · Return หรือค้นหา จะค้นทุกที่บน Mac เครื่องนี้",
+"“%@” is not on a disk ⚡ reads: the magnifier searches it": "“%@” ไม่ได้อยู่บนดิสก์ที่ ⚡ อ่าน: แว่นขยายจะค้นหาที่นั่น",
 "“%@” is in use and was not ejected. Used by: %@": "“%@” กำลังถูกใช้งานและไม่ได้ถูกนำออก ใช้โดย: %@",
 "Instant search speed": "ความเร็วของการค้นหาทันที",
 "Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "ค้นหา %@ ในดิสก์ NTFS ที่เชื่อมต่ออยู่ทุกตัว บน Mac เครื่องนี้หรือบนคอมพิวเตอร์ในเครือข่าย ด้วยการค้นหาทันที (ตารางไฟล์ของดิสก์) และด้วยการค้นหามาตรฐาน ซึ่งไล่ดูโฟลเดอร์ไม่เกิน 20 วินาที ใช้เวลาไม่เกินครึ่งนาทีต่อดิสก์",

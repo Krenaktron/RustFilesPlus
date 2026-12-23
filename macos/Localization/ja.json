@@ -1,4 +1,13 @@
 {
+"This folder and its subfolders": "このフォルダとサブフォルダ",
+"Everywhere on this Mac": "このMac全体",
+"Every disk": "すべてのディスク",
+"Instant search looks in": "インスタント検索の検索場所",
+"The magnifier looks in": "虫めがねの検索場所",
+"Also chosen in the search box, with the button beside the magnifier.": "検索ボックスでも、虫めがねの横のボタンで選べます。",
+"Instant search in “%@”": "「%@」内をインスタント検索",
+"Name · Enter or Search looks everywhere on this Mac": "名前 · Return か検索で、このMac全体を検索",
+"“%@” is not on a disk ⚡ reads: the magnifier searches it": "「%@」は⚡が読み取るディスクにありません：虫めがねで検索できます",
 "“%@” is in use and was not ejected. Used by: %@": "“%@”は使用中のため取り出されませんでした。使用中のアプリ: %@",
 "Instant search speed": "インスタント検索の速度",
 "Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "接続中の各NTFSディスク（このMacまたはネットワーク上のコンピュータ）で %@ を、インスタント検索（ディスクのファイルテーブル）と、フォルダを最大20秒たどる標準検索で探します。1ディスクにつき最大30秒ほどです。",

@@ -1,4 +1,13 @@
 {
+"This folder and its subfolders": "Kjo dosje dhe nëndosjet e saj",
+"Everywhere on this Mac": "Kudo në këtë Mac",
+"Every disk": "Të gjithë disqet",
+"Instant search looks in": "Kërkimi i menjëhershëm kërkon në",
+"The magnifier looks in": "Zmadhuesi kërkon në",
+"Also chosen in the search box, with the button beside the magnifier.": "Zgjidhet edhe në kutinë e kërkimit, me butonin pranë zmadhuesit.",
+"Instant search in “%@”": "Kërkim i menjëhershëm në “%@”",
+"Name · Enter or Search looks everywhere on this Mac": "Emri · Return ose Kërko kërkon kudo në këtë Mac",
+"“%@” is not on a disk ⚡ reads: the magnifier searches it": "“%@” nuk është në një disk që ⚡ lexon: aty kërkon zmadhuesi",
 "“%@” is in use and was not ejected. Used by: %@": "“%@” është në përdorim dhe nuk u nxor. Përdoret nga: %@",
 "Instant search speed": "Shpejtësia e kërkimit të çastit",
 "Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "Kërkon %@ në çdo disk NTFS të lidhur, në këtë Mac ose në një kompjuter të rrjetit, me kërkimin e çastit (tabela e skedarëve të diskut) dhe me kërkimin standard, që i përshkon dosjet për 20 sekonda më së shumti. Deri në gjysmë minute për disk.",

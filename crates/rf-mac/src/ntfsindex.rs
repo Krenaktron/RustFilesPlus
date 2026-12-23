@@ -232,6 +232,11 @@ impl NtfsIndex {
         v
     }
 
+    /// Krenaktron fork: its hits for the magnifier looking everywhere (search.rs).
+    pub(crate) fn paths(&self, q: &NameQuery, include_hidden: bool) -> Vec<String> {
+        self.hits(q, None, include_hidden).into_iter().map(|(d, e)| d.join(&*e.name).display().to_string()).collect()
+    }
+
     /// The hits for `q` (each with the folder it is in), under `under` when given.
     fn hits(&self, q: &NameQuery, under: Option<&str>, include_hidden: bool) -> Vec<(PathBuf, Entry)> {
         self.hits_excluding(q, under, include_hidden, &[])

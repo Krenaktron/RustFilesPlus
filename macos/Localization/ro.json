@@ -1,4 +1,13 @@
 {
+"This folder and its subfolders": "Acest dosar și subdosarele sale",
+"Everywhere on this Mac": "Peste tot pe acest Mac",
+"Every disk": "Toate discurile",
+"Instant search looks in": "Căutarea instantanee caută în",
+"The magnifier looks in": "Lupa caută în",
+"Also chosen in the search box, with the button beside the magnifier.": "Se alege și în caseta de căutare, cu butonul de lângă lupă.",
+"Instant search in “%@”": "Căutare instantanee în „%@”",
+"Name · Enter or Search looks everywhere on this Mac": "Nume · Return sau Caută caută peste tot pe acest Mac",
+"“%@” is not on a disk ⚡ reads: the magnifier searches it": "„%@” nu este pe un disc pe care ⚡ îl citește: acolo caută lupa",
 "“%@” is in use and was not ejected. Used by: %@": "„%@” este în uz și nu a fost scos. Folosit de: %@",
 "Instant search speed": "Viteza căutării instantanee",
 "Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "Caută %@ pe fiecare disc NTFS conectat, pe acest Mac sau pe un computer din rețea, cu căutarea instantanee (tabela de fișiere a discului) și cu căutarea standard, care parcurge dosarele cel mult 20 de secunde. Până la jumătate de minut pe disc.",

@@ -222,6 +222,10 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
     let clearButton = IconButton(icon: "x", size: NSSize(width: 24, height: 24), iconSize: 13, tooltip: String(localized: "Clear"))
     let recentButton = IconButton(icon: "clock", size: NSSize(width: 24, height: 24), iconSize: 13, tooltip: String(localized: "Recent searches"))
     let disksButton = IconButton(icon: "hard-drive", size: NSSize(width: 24, height: 24), iconSize: 13, tooltip: String(localized: "Disks searched"))
+    /// Krenaktron fork: where the search looks, this folder or everything: its icon says which, a click chooses (2026-12-23).
+    let scopeButton = IconButton(icon: "folder", size: NSSize(width: 24, height: 24), iconSize: 13)
+    /// Another place was chosen (for ⚡: true): results on screen are searched again there.
+    var onScope: ((Bool) -> Void)?
     /// Krenaktron fork: the classic Search button at the end of the box (what Enter does).
     let goButton = SearchGoButton(String(localized: "Search"))
     private var filterTimer: DispatchWorkItem?
@@ -286,15 +290,16 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
             self.mode == .filter ? self.end() : self.begin(.filter)
         }
         breadcrumb.onEmptyClick = { [weak self] in self?.begin(.path) }
-        for b in [clearButton, recentButton, disksButton] {
+        for b in [clearButton, recentButton, disksButton, scopeButton] {
             b.tint = { $0.textSecondary }
             b.isHidden = true
         }
         // round, as the boxes are pills
-        for b in [commandButton, searchButton, instantButton, clearButton, recentButton, disksButton] { b.round = true }
+        for b in [commandButton, searchButton, instantButton, clearButton, recentButton, disksButton, scopeButton] { b.round = true }
         clearButton.action = { [weak self] _ in self?.clearText() }
         recentButton.action = { [weak self] b in self?.showRecentMenu(from: b) }
         disksButton.action = { b in InstantDisksFlyout.show(from: b) }
+        scopeButton.action = { [weak self] b in self?.showScopeMenu(from: b) }
         goButton.isHidden = true
         goButton.action = { [weak self] in self?.submitSearch(fromButton: true) }
         suggestions.onPick = { [weak self] q in self?.pickRecent(q) }
@@ -305,13 +310,14 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
         hintLabel.lineBreakMode = .byTruncatingTail
         hintLabel.isSelectable = false
         hintLabel.drawsBackground = false
-        [searchArea, breadcrumb, pathField, field, hintLabel, commandButton, searchButton, instantButton, clearButton, recentButton, disksButton, goButton]
+        [searchArea, breadcrumb, pathField, field, hintLabel, commandButton, searchButton, instantButton, clearButton, recentButton, disksButton, scopeButton, goButton]
             .forEach(addSubview)
         NotificationCenter.default.addObserver(forName: .rfSettingsChanged, object: nil, queue: .main) { [weak self] note in
             let key = AppSettings.changedKey(note)
             MainActor.assumeIsolated {
-                guard let self, ["searchBoxAlwaysOpen", "instantLive", "import"].contains(key) else { return }
+                guard let self, ["searchBoxAlwaysOpen", "instantLive", "instantInFolder", "searchEverywhere", "import"].contains(key) else { return }
                 self.showIdleBox()
+                self.refreshHint()
                 self.updateFieldButtons()
                 self.needsDisplay = true
             }
@@ -335,7 +341,7 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
     private var searchBoxWidth: CGFloat {
         let b = bounds.height - 2 * inset
         return Draw.textWidth(String(repeating: "n", count: 35), font: Metrics.textSm) + 24
-            + 2 * b + 2 * inset + goButton.intrinsicContentSize.width + 3 * b + 3 * inset
+            + 3 * b + 2 * inset + goButton.intrinsicContentSize.width + 3 * b + 3 * inset
     }
 
     override func layout() {
@@ -352,10 +358,11 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
             let w = min(searchBoxWidth, bounds.width * 0.45)
             searchRect = NSRect(x: right - w, y: 0, width: w, height: h)
             right -= w + 8
-            // left: ⚡ and the magnifier, inside the box
+            // left: ⚡, the magnifier and where they look, inside the box
             instantButton.frame = at(searchRect.minX + inset)
             searchButton.frame = at(searchRect.minX + inset + b)
-            let textLeft = searchButton.frame.maxX + inset
+            scopeButton.frame = at(searchButton.frame.maxX)
+            let textLeft = scopeButton.frame.maxX + inset
             // right: Search (a pill), the disks, the recent searches, ×
             var x = searchRect.maxX - inset
             if !goButton.isHidden {
@@ -432,7 +439,11 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
         searchArea.isHidden = !open
         clearButton.isHidden = !open || field.stringValue.isEmpty
         recentButton.isHidden = !open || !instant
-        disksButton.isHidden = !open || !instant
+        // (which disks: only when every disk is searched)
+        disksButton.isHidden = !open || !instant || AppSettings.instantInFolder
+        scopeButton.isHidden = !open
+        scopeButton.icon = inFolder ? "folder" : instant ? "hard-drive" : "monitor"
+        scopeButton.toolTip = scopeTitle(folder: inFolder)
         goButton.isHidden = !open
         // the kind of the box shown is lit; with the box closed, none
         instantButton.isOn = open && instant
@@ -455,8 +466,33 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
         }
     }
 
+    /// Krenaktron fork: the search of the box looks in the folder shown (and its subfolders), not everywhere.
+    private var inFolder: Bool { boxKind == .instant ? AppSettings.instantInFolder : !AppSettings.searchEverywhere }
+
+    private func scopeTitle(folder: Bool) -> String {
+        folder ? String(localized: "This folder and its subfolders")
+            : boxKind == .instant ? String(localized: "Every disk") : String(localized: "Everywhere on this Mac")
+    }
+
+    private func showScopeMenu(from b: IconButton) {
+        let instant = boxKind == .instant
+        let menu = NSMenu()
+        for folder in [true, false] {
+            let item = ClosureMenuItem(title: scopeTitle(folder: folder)) { [weak self] in
+                guard let self, folder != self.inFolder else { return }
+                if instant { AppSettings.instantInFolder = folder } else { AppSettings.searchEverywhere = !folder }
+                self.onScope?(instant)
+            }
+            item.image = Icons.menu(folder ? "folder" : instant ? "hard-drive" : "monitor")
+            item.state = folder == inFolder ? .on : .off
+            menu.addItem(item)
+        }
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: b.bounds.height + 4), in: b)
+    }
+
     private var filterPlaceholder: String {
-        AppSettings.instantLive
+        AppSettings.searchEverywhere ? String(localized: "Name · Enter or Search looks everywhere on this Mac")
+            : AppSettings.instantLive
             ? String(localized: "Filter by name · Enter searches subfolders")
             : String(localized: "Name · Enter or Search looks in this folder and its subfolders")
     }
@@ -646,6 +682,9 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
     func refreshInstantHint() {
         if boxKind == .instant { setHint(instantHint?()) }
     }
+
+    /// Krenaktron fork: the hint of the search the box makes now, whichever it is (where it looks was changed).
+    private func refreshHint() { setHint(boxKind == .instant ? instantHint?() : filterPlaceholder) }
 
     /// Krenaktron fork: a click in the search box shown (always open) starts typing in it, as the ⚡ or the magnifier would.
     func controlTextDidBeginEditing(_ note: Notification) {

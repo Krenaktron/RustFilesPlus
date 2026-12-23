@@ -1,4 +1,13 @@
 {
+"This folder and its subfolders": "هذا المجلد ومجلداته الفرعية",
+"Everywhere on this Mac": "في كل مكان على هذا الـ Mac",
+"Every disk": "كل الأقراص",
+"Instant search looks in": "يبحث البحث الفوري في",
+"The magnifier looks in": "تبحث العدسة المكبرة في",
+"Also chosen in the search box, with the button beside the magnifier.": "يُختار أيضًا في مربع البحث، بالزر المجاور للعدسة المكبرة.",
+"Instant search in “%@”": "بحث فوري في «%@»",
+"Name · Enter or Search looks everywhere on this Mac": "الاسم · الإدخال أو بحث يبحث في كل مكان على هذا الـ Mac",
+"“%@” is not on a disk ⚡ reads: the magnifier searches it": "«%@» ليس على قرص يقرؤه ⚡: العدسة المكبرة تبحث فيه",
 "“%@” is in use and was not ejected. Used by: %@": "“%@” قيد الاستخدام ولم يتم إخراجه. يستخدمه: %@",
 "Instant search speed": "سرعة البحث الفوري",
 "Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "يبحث عن %@ في كل قرص NTFS متصل، على هذا الـ Mac أو على حاسوب في الشبكة، بالبحث الفوري (جدول ملفات القرص) وبالبحث العادي الذي يمر على المجلدات لمدة 20 ثانية كحد أقصى. حتى نصف دقيقة لكل قرص.",

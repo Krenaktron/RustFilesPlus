@@ -1,4 +1,13 @@
 {
+"This folder and its subfolders": "Ten folder i jego podfoldery",
+"Everywhere on this Mac": "Wszędzie na tym Macu",
+"Every disk": "Wszystkie dyski",
+"Instant search looks in": "Wyszukiwanie błyskawiczne szuka w",
+"The magnifier looks in": "Lupa szuka w",
+"Also chosen in the search box, with the button beside the magnifier.": "Wybierane też w polu wyszukiwania, przyciskiem obok lupy.",
+"Instant search in “%@”": "Wyszukiwanie błyskawiczne w „%@”",
+"Name · Enter or Search looks everywhere on this Mac": "Nazwa · Return lub Szukaj szuka wszędzie na tym Macu",
+"“%@” is not on a disk ⚡ reads: the magnifier searches it": "„%@” nie jest na dysku, który czyta ⚡: przeszuka to lupa",
 "“%@” is in use and was not ejected. Used by: %@": "„%@” jest w użyciu i nie został wysunięty. Używany przez: %@",
 "Instant search speed": "Szybkość wyszukiwania błyskawicznego",
 "Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "Szuka %@ na każdym podłączonym dysku NTFS, na tym Macu lub na komputerze w sieci, wyszukiwaniem błyskawicznym (tabela plików dysku) i wyszukiwaniem standardowym, które przechodzi przez foldery najwyżej 20 sekund. Do pół minuty na dysk.",

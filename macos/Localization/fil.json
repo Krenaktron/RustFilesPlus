@@ -1,4 +1,13 @@
 {
+"This folder and its subfolders": "Ang folder na ito at ang mga subfolder nito",
+"Everywhere on this Mac": "Saanman sa Mac na ito",
+"Every disk": "Lahat ng disk",
+"Instant search looks in": "Naghahanap ang instant na paghahanap sa",
+"The magnifier looks in": "Naghahanap ang magnifier sa",
+"Also chosen in the search box, with the button beside the magnifier.": "Pinipili rin sa kahon ng paghahanap, gamit ang button sa tabi ng magnifier.",
+"Instant search in “%@”": "Instant na paghahanap sa “%@”",
+"Name · Enter or Search looks everywhere on this Mac": "Pangalan · Naghahanap ang Return o Hanapin saanman sa Mac na ito",
+"“%@” is not on a disk ⚡ reads: the magnifier searches it": "Wala ang “%@” sa disk na binabasa ng ⚡: ang magnifier ang naghahanap dito",
 "“%@” is in use and was not ejected. Used by: %@": "Ginagamit ang “%@” at hindi na-eject. Ginagamit ng: %@",
 "Instant search speed": "Bilis ng instant na paghahanap",
 "Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "Hinahanap ang %@ sa bawat nakakonektang NTFS disk, sa Mac na ito o sa computer sa network, gamit ang instant na paghahanap (ang talaan ng file ng disk) at ang karaniwang paghahanap, na dumaraan sa mga folder nang hanggang 20 segundo. Hanggang kalahating minuto bawat disk.",

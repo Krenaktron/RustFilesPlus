@@ -1,4 +1,13 @@
 {
+"This folder and its subfolders": "இந்தக் கோப்புறையும் அதன் துணைக்கோப்புறைகளும்",
+"Everywhere on this Mac": "இந்த Mac முழுவதும்",
+"Every disk": "எல்லா வட்டுகள்",
+"Instant search looks in": "உடனடித் தேடல் தேடும் இடம்",
+"The magnifier looks in": "உருப்பெருக்கி தேடும் இடம்",
+"Also chosen in the search box, with the button beside the magnifier.": "தேடல் பெட்டியிலும், உருப்பெருக்கியின் அருகிலுள்ள பொத்தானால் தேர்வு செய்யலாம்.",
+"Instant search in “%@”": "“%@” இல் உடனடித் தேடல்",
+"Name · Enter or Search looks everywhere on this Mac": "பெயர் · Return அல்லது தேடு இந்த Mac முழுவதும் தேடும்",
+"“%@” is not on a disk ⚡ reads: the magnifier searches it": "“%@” ⚡ படிக்கும் வட்டில் இல்லை: உருப்பெருக்கி அங்கே தேடும்",
 "“%@” is in use and was not ejected. Used by: %@": "“%@” பயன்பாட்டில் உள்ளது, வெளியேற்றப்படவில்லை. பயன்படுத்துவது: %@",
 "Instant search speed": "உடனடித் தேடலின் வேகம்",
 "Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "இந்த Mac அல்லது பிணையக் கணினியில் இணைக்கப்பட்ட ஒவ்வொரு NTFS வட்டிலும் %@ ஐ, உடனடித் தேடலாலும் (வட்டின் கோப்பு அட்டவணை), கோப்புறைகளை அதிகபட்சம் 20 வினாடிகள் கடந்து செல்லும் வழக்கமான தேடலாலும் தேடுகிறது. ஒரு வட்டுக்கு அரை நிமிடம் வரை.",

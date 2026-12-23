@@ -1,4 +1,13 @@
 {
+"This folder and its subfolders": "Ova mapa i njezine podmape",
+"Everywhere on this Mac": "Svugdje na ovom Macu",
+"Every disk": "Svi diskovi",
+"Instant search looks in": "Trenutačno pretraživanje traži u",
+"The magnifier looks in": "Povećalo traži u",
+"Also chosen in the search box, with the button beside the magnifier.": "Bira se i u polju za pretraživanje, tipkom pokraj povećala.",
+"Instant search in “%@”": "Trenutačno pretraživanje u „%@”",
+"Name · Enter or Search looks everywhere on this Mac": "Naziv · Return ili Traži pretražuje cijeli ovaj Mac",
+"“%@” is not on a disk ⚡ reads: the magnifier searches it": "„%@” nije na disku koji ⚡ čita: ondje traži povećalo",
 "“%@” is in use and was not ejected. Used by: %@": "„%@” se koristi i nije izbačen. Koristi ga: %@",
 "Instant search speed": "Brzina trenutačnog pretraživanja",
 "Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "Traži %@ na svakom povezanom NTFS disku, na ovom Macu ili na računalu u mreži, trenutačnim pretraživanjem (tablica datoteka diska) i standardnim pretraživanjem, koje obilazi mape najviše 20 sekundi. Do pola minute po disku.",

@@ -1,4 +1,13 @@
 {
+"This folder and its subfolders": "ეს საქაღალდე და მისი ქვესაქაღალდეები",
+"Everywhere on this Mac": "ყველგან ამ Mac-ზე",
+"Every disk": "ყველა დისკი",
+"Instant search looks in": "სად ეძებს მყისიერი ძიება",
+"The magnifier looks in": "სად ეძებს გამადიდებელი",
+"Also chosen in the search box, with the button beside the magnifier.": "ირჩევა საძიებო ველშიც, გამადიდებლის გვერდით ღილაკით.",
+"Instant search in “%@”": "მყისიერი ძიება: „%@“-ში",
+"Name · Enter or Search looks everywhere on this Mac": "სახელი · Return ან ძიება ეძებს ყველგან ამ Mac-ზე",
+"“%@” is not on a disk ⚡ reads: the magnifier searches it": "„%@“ არ არის დისკზე, რომელსაც ⚡ კითხულობს: იქ გამადიდებელი ეძებს",
 "“%@” is in use and was not ejected. Used by: %@": "„%@“ გამოიყენება და არ ამოღებულა. იყენებს: %@",
 "Instant search speed": "მყისიერი ძიების სიჩქარე",
 "Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "ეძებს %@-ს ყველა დაკავშირებულ NTFS დისკზე, ამ Mac-ზე ან ქსელის კომპიუტერზე, მყისიერი ძიებით (დისკის ფაილების ცხრილი) და სტანდარტული ძიებით, რომელიც საქაღალდეებს მაქსიმუმ 20 წამს გადის. დისკზე ნახევარ წუთამდე.",

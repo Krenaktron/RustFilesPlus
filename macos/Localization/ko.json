@@ -1,4 +1,13 @@
 {
+"This folder and its subfolders": "이 폴더와 하위 폴더",
+"Everywhere on this Mac": "이 Mac 전체",
+"Every disk": "모든 디스크",
+"Instant search looks in": "즉시 검색이 찾는 위치",
+"The magnifier looks in": "돋보기가 찾는 위치",
+"Also chosen in the search box, with the button beside the magnifier.": "검색 상자에서도 돋보기 옆 버튼으로 고를 수 있습니다.",
+"Instant search in “%@”": "'%@'에서 즉시 검색",
+"Name · Enter or Search looks everywhere on this Mac": "이름 · Return 또는 검색으로 이 Mac 전체에서 찾기",
+"“%@” is not on a disk ⚡ reads: the magnifier searches it": "'%@'은(는) ⚡가 읽는 디스크에 없습니다: 돋보기로 검색하세요",
 "“%@” is in use and was not ejected. Used by: %@": "“%@”이(가) 사용 중이어서 추출되지 않았습니다. 사용 중인 앱: %@",
 "Instant search speed": "즉시 검색 속도",
 "Looks for %@ on each connected NTFS disk, on this Mac or on a network computer, with the instant search (the disk’s file table) and with the standard search, which walks the folders for 20 seconds at most. Up to half a minute per disk.": "이 Mac 또는 네트워크 컴퓨터에 연결된 각 NTFS 디스크에서 %@ 파일을 즉시 검색(디스크의 파일 테이블)과 폴더를 최대 20초 동안 훑는 일반 검색으로 찾습니다. 디스크당 최대 30초 정도 걸립니다.",
