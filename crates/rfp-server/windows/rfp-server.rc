@@ -4,8 +4,8 @@
 1 ICON "rustfilesplus-server.ico"
 
 1 VERSIONINFO
-FILEVERSION 1,2,0,0
-PRODUCTVERSION 1,2,0,0
+FILEVERSION 1,3,0,0
+PRODUCTVERSION 1,3,0,0
 FILEOS 0x40004
 FILETYPE 0x1
 BEGIN
@@ -15,12 +15,12 @@ BEGIN
     BEGIN
       VALUE "CompanyName", "Krenaktron"
       VALUE "FileDescription", "RustFilesPlus Server"
-      VALUE "FileVersion", "1.2.0"
+      VALUE "FileVersion", "1.3.0"
       VALUE "InternalName", "rfp-server"
       VALUE "LegalCopyright", "MIT License"
       VALUE "OriginalFilename", "rfp-server.exe"
       VALUE "ProductName", "RustFilesPlus Server"
-      VALUE "ProductVersion", "1.2.0"
+      VALUE "ProductVersion", "1.3.0"
     END
   END
   BLOCK "VarFileInfo"

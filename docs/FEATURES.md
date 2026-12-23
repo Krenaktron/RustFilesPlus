@@ -1,6 +1,6 @@
 # What RustFilesPlus adds to rustyfiles
 
-RustFilesPlus 1.2.1 is based on **rustyfiles 1.2.1** (commit `0b490c3`, 2026-12-13) by Özer Güzel
+RustFilesPlus 1.3.0 is based on **rustyfiles 1.2.1** (commit `0b490c3`, 2026-12-13) by Özer Güzel
 (gelenmedya), MIT. Everything below is new in RustFilesPlus; everything else is rustyfiles.
 Code written for the fork is marked with the comment `Krenaktron fork`.
 

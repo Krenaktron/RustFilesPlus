@@ -7,7 +7,7 @@ e dois NVMe são indexados em cerca de um minuto. O motor é em **Rust**, por un
 código compila para macOS, Windows e Linux) e desempenho (velocidade de código nativo, com segurança
 de memória).
 
-O RustFilesPlus 1.2.1 é um **fork do [rustyfiles](https://github.com/gelenmedya/rustyfiles) 1.2.1**
+O RustFilesPlus 1.3.0 é um **fork do [rustyfiles](https://github.com/gelenmedya/rustyfiles) 1.2.1**
 (commit `0b490c3`, 13/12/2026), de Özer Güzel (gelenmedya), licença MIT. Tudo do rustyfiles continua;
 a lista completa do que foi acrescentado está em [FEATURES.md](FEATURES.md) (em inglês).
 
@@ -149,7 +149,7 @@ lá depois de reiniciar o Mac).
 
 ## Instalar
 
-1. Baixe o `RustFilesPlus-1.2.1.dmg` na [página de versões](https://github.com/Krenaktron/RustFilesPlus/releases/latest)
+1. Baixe o `RustFilesPlus-1.3.0.dmg` na [página de versões](https://github.com/Krenaktron/RustFilesPlus/releases/latest)
    (o SHA-256 de cada versão fica na pasta [releases/](../releases/), com o relatório do VirusTotal quando houver).
 2. Abra o DMG e arraste o RustFilesPlus para Aplicativos.
 3. O app **não é notarizado pela Apple**. Na primeira vez, clique com o botão direito nele em
@@ -160,7 +160,7 @@ Requisitos: macOS 26 ou mais novo, Apple Silicon.
 
 ## Busca em um PC com Windows
 
-1. **No PC:** baixe o `RustFilesPlus-Server-1.2.0-windows-x64.exe` na
+1. **No PC:** baixe o `RustFilesPlus-Server-1.3.0-windows-x64.exe` na
    [página de versões](https://github.com/Krenaktron/RustFilesPlus/releases/latest), abra e escolha **Instalar**. Ele vira um serviço que
    inicia com o Windows. O programa não tem assinatura paga: se o SmartScreen aparecer, Mais informações › Executar assim mesmo.
 2. **No PC:** compartilhe os discos que quer abrir no Mac (clique direito no disco › Propriedades › Compartilhamento ›

@@ -6,6 +6,14 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 
 ## Unreleased
 
+Nothing yet.
+
+## 1.3.0 (2026-12-23)
+
+Based on rustyfiles 1.2.1 (`0b490c3`) by Özer Güzel. A version about searching: where it looks, what it finds and how it is left.
+**RustFilesPlus Server changed and is 1.3.0 too.** A PC with 1.2.0 goes on working; what needs the new one is marked. To update it, open the
+new `.exe` on the PC and choose Update: the Macs already included stay included.
+
 ### Added
 - **Typing selects the item, in the five views.** rustyfiles had this in Details and Columns only; Tiles, Cards and List ignored the
   letters. One way for all of them now (`crates/rf-mac/src/typeselect.rs`), as the Finder does it, measured on macOS 27 with keys
@@ -41,9 +49,9 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 - **The text typed goes along from one search to the other** (⚡ and the magnifier), and the box shows the text of the results on
   screen for both.
 - **Nothing of what is disconnected is shown.** A disk, a share or a computer appears when it is there, with everything the app does
-  for it, and leaves no row behind when it goes: Settings › Instant search and Disks, the Network section, the list of disks. A computer that is on still
-  shows in Network every share it offers, connected or not. What
-  you chose for it, its index and the pairing are kept, unseen, for its return.
+  for it, and leaves no row behind when it goes: Settings › Instant search and Disks, the Network section, the list of disks. A
+  computer that is on shows in Network every share it offers, connected or not. What you chose for it, its index and the pairing are
+  kept, unseen, for its return.
 
 ### Fixed
 - **The magnifier finds what is in a share's folders that lead elsewhere** (another disk or folder of the same computer). macOS
@@ -73,6 +81,18 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 - `search.rs`: `a_real_share_is_walked` (`RF_SHARE=/Volumes/Data`), for a share at hand.
 - `ScopeTest.swift` (`RF_SCOPE=1`): the places of the magnifier and ⚡, in a real window.
 - `SearchBoxTest.swift` (`RF_BOX=1`): × and the text kept from one search to the other, box always open or not, live or on Enter.
+- The core: names of 18 languages found with either form of their accents and in capitals; the server: folders that lead elsewhere.
+
+### Docs
+- FEATURES and LEIA-ME: the two searches side by side, F2, Deselect All, accents. SECURITY: a share's folders that lead elsewhere.
+
+### Not tried
+- The magnifier on a network without RustFilesPlus Server: a NAS, another Mac, NFS or WebDAV. It was tried on a Windows PC, through the
+  shares alone, without asking the server.
+- Turning a computer off to see it leave the app: only a share was ejected and connected again.
+- ⚡ inside a folder with an accent on an NTFS disk connected to the Mac: tried on a network computer; on the Mac, by the core's tests.
+- The server: a first install on a clean PC, two PCs at once, Windows on ARM.
+- Refusing the Keychain password when macOS asks for it.
 
 ## 1.2.1 (2026-12-22)
 

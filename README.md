@@ -12,7 +12,7 @@
 ![license](https://img.shields.io/badge/license-MIT-2b2b2b)
 ![platform](https://img.shields.io/badge/platform-macOS%2026%2B-2b2b2b)
 ![arch](https://img.shields.io/badge/Apple%20silicon-arm64-2b2b2b)
-![version](https://img.shields.io/badge/version-1.2.1-2b2b2b)
+![version](https://img.shields.io/badge/version-1.3.0-2b2b2b)
 ![based on](https://img.shields.io/badge/based%20on-rustyfiles%201.2.1-2b2b2b)
 ![ntfs](https://img.shields.io/badge/NTFS-read--only-2b2b2b)
 [![support](https://img.shields.io/badge/support-Patreon-2b2b2b)](https://www.patreon.com/krenaktron)
@@ -26,7 +26,7 @@ RustFilesPlus is a **fork of [rustyfiles](https://github.com/gelenmedya/rustyfil
 fast Rust + Swift/AppKit file manager and adds what a designer who lives on big external drives
 missed every single day.
 
-> **Download:** [RustFilesPlus 1.2.1 for macOS](https://github.com/Krenaktron/RustFilesPlus/releases/latest) ·
+> **Download:** [RustFilesPlus 1.3.0 for macOS](https://github.com/Krenaktron/RustFilesPlus/releases/latest) ·
 > **For a Windows PC on your network:** RustFilesPlus Server, on the same page ([how](#search-the-disks-of-a-windows-pc-too)) ·
 > **Português:** [docs/LEIA-ME.pt-BR.md](docs/LEIA-ME.pt-BR.md) ·
 > **Read first:** [DISCLAIMER.md](DISCLAIMER.md) (provided as is, without warranty)
@@ -133,6 +133,8 @@ Every feature with the reason behind it: **[docs/FEATURES.md](docs/FEATURES.md)*
 - **Instant search of NTFS disks** (the lightning button next to the search box): every NTFS disk
   connected, read from its MFT. Searchable a moment after it is plugged in, updated in the
   background, with your choice of disks, exclusions and hidden files. No result limit.
+- **Two searches, the same three places**: ⚡ reads the disks' file table, the magnifier opens one folder after another; each looks in
+  this folder, in its subfolders too, or in everything, network included. Capitals and accents do not count.
 - **Instant search of a Windows PC's disks**, over your local network, in the same list (below). Its folders open at once.
 - **Network computers in the sidebar**; the address and the search in two boxes; a layout per tab, remembered per folder.
 - **Search on Enter or with a Search button** by default. Search as you type is an option, with a
@@ -169,7 +171,7 @@ Every feature with the reason behind it: **[docs/FEATURES.md](docs/FEATURES.md)*
 A network share gives files, never the raw disk, so the map has to be read where the disk is. **RustFilesPlus Server**
 (Windows 10/11, 64-bit) does that and answers your Mac:
 
-1. On the PC, open `RustFilesPlus-Server-1.2.0-windows-x64.exe` and choose **Install**.
+1. On the PC, open `RustFilesPlus-Server-1.3.0-windows-x64.exe` and choose **Install**.
 2. On the Mac, connect to one of the PC's shared disks.
 3. In RustFilesPlus, right-click it › **Include in Instant Search**. Nothing to type.
 
