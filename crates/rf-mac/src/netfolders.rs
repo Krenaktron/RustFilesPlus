@@ -75,6 +75,10 @@ impl Line {
                 }
                 Err(e) => {
                     self.client = None;
+                    // given up here, not a server that fails: asked again as soon as there is something to ask
+                    if e.kind() == std::io::ErrorKind::Interrupted {
+                        return None;
+                    }
                     // an old line the server had closed is made again once; a server that does not answer is not
                     if fresh || matches!(e.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut) {
                         rest = 30;
@@ -286,13 +290,25 @@ pub fn item_tags(paths: Vec<String>) -> ManyTags {
     ManyTags { found, left }
 }
 
-/// Writes the file at `path`, of `max` bytes at most, to `dest`, when it is one macOS cannot open through its share: its name, or a
+/// The last file asked for to be looked at: the ones before it are given up.
+static LOOK: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// Gives up the file being fetched to be looked at (another item was chosen).
+#[uniffi::export]
+pub fn stop_fetch_apart() {
+    LOOK.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Writes the file at `path`, of `max` bytes at most (the room there is), to `dest`, when it is one macOS cannot open through its share: its name, or a
 /// folder's on the way, is kept on the Windows disk with an accent apart from its letter (copied there from an old Mac), and macOS
 /// always asks for the accent with its letter (owner's report, 2026-12-23: no thumbnail, no preview, and fine on the PC). False: it
 /// opens as any other, or its computer has no server that can send it. For showing it only: what is done to the copy does not reach
-/// the original. Waits on the network.
+/// the original. `look`: for the preview pane, given up when another is (the thumbnails have a connection of their own, so a large one of
+/// them does not hold the pane up). Waits on the network.
 #[uniffi::export]
-pub fn fetch_apart(path: String, dest: String, max: u64) -> bool {
+pub fn fetch_apart(path: String, dest: String, max: u64, look: bool) -> bool {
+    use std::sync::atomic::Ordering::Relaxed;
+    let turn = if look { LOOK.fetch_add(1, Relaxed) + 1 } else { 0 };
     // (`Path::exists` is false for any error; a file only refused or busy is not one of these)
     let missing = || std::fs::metadata(&path).is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound);
     if path.is_ascii() || !path.starts_with("/Volumes/") || !missing() {
@@ -301,10 +317,10 @@ pub fn fetch_apart(path: String, dest: String, max: u64) -> bool {
     let part = format!("{dest}.part");
     let got = asked(Path::new(&path), |s, at| {
         let ask = ReadAsk { v: at.v.clone(), d: at.d.clone(), max };
-        let written = s.file_line(|line, address, pairing| {
+        let written = s.file_line(look, |line, address, pairing| {
             line.ask(address, pairing, PATIENT, |c| {
                 let mut out = std::io::BufWriter::new(std::fs::File::create(&part)?);
-                let written = c.read(&ask, &mut out)?;
+                let written = c.read(&ask, &mut out, || !look || LOOK.load(Relaxed) == turn)?;
                 std::io::Write::flush(&mut out)?;
                 Ok(written)
             })

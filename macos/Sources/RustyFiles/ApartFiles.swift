@@ -6,18 +6,21 @@ import AppKit
 /// for looking at, and nothing done to them reaches the originals.
 @MainActor
 enum ApartFiles {
-    /// The largest file fetched for a thumbnail (a folder shows many at once), and for the preview pane (one, that was chosen; layered
-    /// artwork is often hundreds of megabytes).
-    nonisolated static let thumbnailLimit: UInt64 = 100 << 20
-    nonisolated static let previewLimit: UInt64 = 500 << 20
+    /// No file is too large (owner, 2026-12-23: layered artwork weighs gigabytes): only the room on this Mac counts, 10 GB of it left free.
+    nonisolated private static var room: UInt64 {
+        let free = (try? FileManager.default.temporaryDirectory.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]))?.volumeAvailableCapacityForImportantUsage ?? 0
+        return UInt64(max(free - 10 << 30, 0))
+    }
     nonisolated private static let copies: URL = {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("rustyfiles-apart", isDirectory: true)
         // (what the last run fetched)
         try? FileManager.default.removeItem(at: dir)
         return dir
     }()
-    /// One after the other: they share a connection, and a folder of them must not keep the disk busy with many at once.
-    nonisolated private static let queue = DispatchQueue(label: "rf.apart", qos: .userInitiated)
+    /// Thumbnails one after the other: a folder of them must not keep the disk busy with many at once. The preview pane does not wait
+    /// for them.
+    nonisolated private static let thumbnails = DispatchQueue(label: "rf.apart.thumbnails", qos: .utility)
+    nonisolated private static let looks = DispatchQueue(label: "rf.apart.look", qos: .userInitiated)
     private static var fetched: [(path: String, file: URL, size: UInt64)] = []
     private static var waiting: [String: [(URL?) -> Void]] = [:]
 
@@ -26,21 +29,20 @@ enum ApartFiles {
 
     /// A copy of the file at `path` on this Mac; nil when macOS opens the file itself, or no server sends it. The last copies are kept,
     /// a gigabyte at most.
-    static func copy(_ path: String, max: UInt64, done: @escaping (URL?) -> Void) {
+    static func copy(_ path: String, look: Bool, done: @escaping (URL?) -> Void) {
         guard may(path) else { return done(nil) }
         if let f = fetched.first(where: { $0.path == path }), FileManager.default.fileExists(atPath: f.file.path) { return done(f.file) }
-        // (a larger one asked for by the pane is not answered by a thumbnail's refusal)
-        let ask = "\(max) \(path)"
+        let ask = "\(look) \(path)"
         if waiting[ask] != nil {
             waiting[ask]?.append(done)
             return
         }
         waiting[ask] = [done]
-        queue.async {
+        (look ? looks : thumbnails).async {
             let dir = copies.appendingPathComponent(UUID().uuidString, isDirectory: true)
             let file = dir.appendingPathComponent((path as NSString).lastPathComponent)
             try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-            let ok = fetchApart(path: path, dest: file.path, max: max)
+            let ok = fetchApart(path: path, dest: file.path, max: room, look: look)
             if !ok { try? FileManager.default.removeItem(at: dir) }
             let size = ok ? (try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0 : 0
             DispatchQueue.main.async {

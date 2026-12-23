@@ -197,6 +197,7 @@ final class PreviewPane: FlippedView {
     /// Shows `url` (the focused item), or the empty prompt for nil.
     func show(_ url: URL?) {
         guard url != shown || url == nil else { return }
+        stopFetchApart()
         rememberPlace()
         shown = url
         generation += 1
@@ -249,8 +250,21 @@ final class PreviewPane: FlippedView {
             // only the item stopped at is asked for)
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
                 guard let self, gen == self.generation else { return }
-                ApartFiles.copy(url.path, max: ApartFiles.previewLimit) { [weak self] file in
-                    guard let self, gen == self.generation, let file else { return }
+                var ended = false
+                // a large one takes a while: said so
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+                    guard let self, !ended, gen == self.generation else { return }
+                    self.setProperties([(String(localized: "Loading…"), "")] + self.properties)
+                    self.needsLayout = true
+                }
+                ApartFiles.copy(url.path, look: true) { [weak self] file in
+                    ended = true
+                    guard let self, gen == self.generation else { return }
+                    guard let file else {
+                        self.setProperties(self.properties.filter { $0.0 != String(localized: "Loading…") })
+                        self.needsLayout = true
+                        return
+                    }
                     self.viewer.load(file, resumeAt: Self.resume?.url == url ? Self.resume?.at : nil)
                     self.viewer.frame = self.visualBox.bounds
                     // the copy's figures, and the original's place

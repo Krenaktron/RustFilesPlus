@@ -494,8 +494,8 @@ impl Client {
     }
 
     /// A file macOS cannot open through the share, written into `out`: when it was written (Unix ms); `Err`: why the server does not
-    /// send it.
-    pub fn read(&mut self, ask: &ReadAsk, out: &mut impl Write) -> std::io::Result<Result<i64, String>> {
+    /// send it. `go` false gives it up (`Interrupted`: the connection is of no more use, the rest of the file is still on its way).
+    pub fn read(&mut self, ask: &ReadAsk, out: &mut impl Write, go: impl Fn() -> bool) -> std::io::Result<Result<i64, String>> {
         // the head is a folder's: a number of bytes in place of the number of items, and a time
         let (written, bytes) = match self.folder_head("READ", ask)? {
             Ok(h) => h,
@@ -504,9 +504,19 @@ impl Client {
         if bytes as u64 > ask.max {
             return Err(std::io::Error::other("more than was asked for"));
         }
-        let got = std::io::copy(&mut std::io::Read::take(&mut self.input, bytes as u64), out)?;
-        if got != bytes as u64 {
-            return Err(std::io::ErrorKind::UnexpectedEof.into());
+        let mut left = bytes;
+        while left > 0 {
+            if !go() {
+                return Err(std::io::ErrorKind::Interrupted.into());
+            }
+            let piece = self.input.fill_buf()?;
+            if piece.is_empty() {
+                return Err(std::io::ErrorKind::UnexpectedEof.into());
+            }
+            let n = piece.len().min(left);
+            out.write_all(&piece[..n])?;
+            self.input.consume(n);
+            left -= n;
         }
         Ok(Ok(written))
     }
