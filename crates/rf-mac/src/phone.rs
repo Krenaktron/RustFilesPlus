@@ -951,19 +951,44 @@ mod tests {
         eprintln!("  the test's folder is gone from the phone");
     }
 
-    /// Folders of a real phone listed one after the other, timed (RF_PHONE_DIR="…/DCIM|…/DCIM/Screenshots").
+    /// A real phone, only read: folders listed (RF_PHONE_DIR="…/DCIM|…/DCIM/Screenshots"), a search in all of it (RF_PHONE_FIND), and the
+    /// first files of the last folder taken for a preview, timed. The talk is ended whole.
     #[test]
     #[ignore]
     fn a_real_phone_lists() {
         let Ok(dirs) = std::env::var("RF_PHONE_DIR") else { return };
+        let found = phones();
+        let Some(first) = found.first() else { return eprintln!("  no phone in file transfer mode") };
         let t = std::time::Instant::now();
-        let p = Phone::open(&phones()[0].id).unwrap();
+        let p = match Phone::open(&first.id) {
+            Ok(p) => p,
+            Err(e) => return eprintln!("  not opened: {e:?}, {:?}", t.elapsed()),
+        };
         eprintln!("  opened, {:?}", t.elapsed());
         for d in dirs.split('|') {
             let t = std::time::Instant::now();
             let r = p.list(d).map(|_| p.entries(d).map_or(0, |e| e.len()));
-            eprintln!("  {d}: {r:?}, {:?}", t.elapsed());
+            eprintln!("  list {}: {r:?}, {:?}", d.rsplit('/').next().unwrap_or(d), t.elapsed());
         }
+        let last = dirs.rsplit('|').next().unwrap_or_default();
+        let files = p.entries(last).unwrap_or_default();
+        for e in files.iter().filter(|e| !e.is_dir()).take(3) {
+            let to = std::env::temp_dir().join(format!("rfp-peek-{}", std::process::id()));
+            let t = std::time::Instant::now();
+            let r = p.peek(&join(last, &e.name), &to, 100 << 20);
+            let same = std::fs::metadata(&to).map(|m| m.len() == e.size);
+            eprintln!("  preview of {} bytes: {r:?}, whole: {same:?}, {:?}", e.size, t.elapsed());
+            let _ = std::fs::remove_file(&to);
+        }
+        if let Ok(words) = std::env::var("RF_PHONE_FIND") {
+            for w in words.split('|') {
+                let (n, t) = (std::cell::Cell::new(0), std::time::Instant::now());
+                let q = crate::namequery::NameQuery::parse(w);
+                p.search("", false, true, &q, &|h| n.set(n.get() + h.len()), &|| t.elapsed() < Duration::from_secs(40));
+                eprintln!("  search {w}: {} found, {:?}", n.get(), t.elapsed());
+            }
+        }
+        close_phones();
     }
 
     #[test]
