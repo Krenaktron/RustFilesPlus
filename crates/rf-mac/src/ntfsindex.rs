@@ -87,6 +87,12 @@ impl Exclusions {
                 x.names.push(t.to_lowercase().chars().collect());
             }
         }
+        for p in &mut x.paths {
+            *p = as_macos(p).into_owned();
+        }
+        for n in &mut x.names {
+            *n = as_macos(&n.iter().collect::<String>()).chars().collect();
+        }
         x
     }
 
@@ -95,16 +101,22 @@ impl Exclusions {
     }
 
     pub(crate) fn path_out(&self, path: &str) -> bool {
-        self.paths.iter().any(|p| path == p || (path.starts_with(p.as_str()) && path.as_bytes().get(p.len()) == Some(&b'/')))
+        let path = as_macos(path);
+        self.paths.iter().any(|p| path == p.as_str() || (path.starts_with(p.as_str()) && path.as_bytes().get(p.len()) == Some(&b'/')))
     }
 
     pub(crate) fn name_out(&self, name: &str) -> bool {
         if self.names.is_empty() {
             return false;
         }
-        let n: Vec<char> = name.to_lowercase().chars().collect();
+        let n: Vec<char> = as_macos(&name.to_lowercase()).chars().collect();
         self.names.iter().any(|g| glob(g, &n))
     }
+}
+
+/// The text with every accent apart from its letter, as macOS gives paths: a disk written by Windows has them together.
+fn as_macos(text: &str) -> std::borrow::Cow<'_, str> {
+    if text.is_ascii() { text.into() } else { text.chars().flat_map(crate::netfolders::apart).collect::<String>().into() }
 }
 
 /// `*` any run of characters, `?` one; both sides already lowercased.
@@ -247,6 +259,7 @@ impl NtfsIndex {
         let x = Exclusions::parse(excluded);
         let out = if x.is_empty() { Arc::new(Vec::new()) } else { self.excluded_dirs(excluded, &x) };
         let t = &self.table;
+        let under = under.map(as_macos);
         let mut found: Vec<(PathBuf, Entry)> = t
             .links
             .par_iter()
@@ -276,7 +289,8 @@ impl NtfsIndex {
                 {
                     return None;
                 }
-                if let Some(u) = under {
+                if let Some(u) = under.as_deref() {
+                    let dir = as_macos(dir);
                     let inside = dir.as_ref() == u || (dir.starts_with(u) && dir.as_bytes().get(u.len()) == Some(&b'/'));
                     if !inside {
                         return None;
@@ -489,7 +503,7 @@ pub fn ntfs_search(
             let asked: Vec<_> = servers.iter().map(|s| sc.spawn(|| s.hits(&query, under, subfolders, show_hidden, &x))).collect();
             for ix in &indexes {
                 for (home, e) in ix.hits_excluding(&q, under, show_hidden, &excluded) {
-                    if !subfolders && under.is_some_and(|u| home.as_os_str() != u) {
+                    if !subfolders && under.is_some_and(|u| as_macos(&home.to_string_lossy()) != as_macos(u)) {
                         continue;
                     }
                     homes.push(home);
@@ -511,6 +525,16 @@ pub fn ntfs_search(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn exclusions_know_an_accent_in_either_form() {
+        let (apart, together) = ("c\u{327}a\u{303}o", "\u{e7}\u{e3}o");
+        for (asked, on_disk) in [(apart, together), (together, apart), (apart, apart)] {
+            let x = Exclusions::parse(&[format!("/Volumes/Data/{asked}"), format!("*{asked}*")]);
+            assert!(x.path_out(&format!("/Volumes/Data/{on_disk}/x")) && !x.path_out("/Volumes/Data/cao"));
+            assert!(x.name_out(&format!("a {on_disk}.txt")) && !x.name_out("cao.txt"));
+        }
+    }
 
     /// A real disk's MFT (not in the repository: it holds personal names). RF_MFT_FILE=…/MFT.bin cargo test --release -- --ignored
     #[test]

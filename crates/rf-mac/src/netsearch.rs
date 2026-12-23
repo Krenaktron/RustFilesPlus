@@ -10,6 +10,7 @@ use std::sync::{Arc, Mutex};
 
 use rf_core::entry::{Entry, EntryKind, attrs};
 
+use crate::netfolders::{from_windows, to_windows};
 use crate::netfolders::Line;
 use crate::netproto::{self, Client, KeepAwake, Listing, Place, SearchAsk, View, WireHit};
 use crate::ntfsindex::{Exclusions, NtfsError};
@@ -78,26 +79,30 @@ struct Seen {
 /// reached through a folder that leads elsewhere, then the deepest. `None` when none shows it: the Mac could not open it.
 fn local_dir(seen: &[Seen], letter: &str, dir: &str) -> Option<String> {
     let s = seen.iter().filter(|s| s.at.holds(letter, dir)).max_by_key(|s| (!s.led, s.at.d.len()))?;
-    Some(format!("{}{}", s.base.trim_end_matches('/'), &dir[s.at.d.len()..]))
+    // the names as macOS gives them: once it has listed a folder of a share, it opens the names in it in that form only
+    Some(format!("{}{}", s.base.trim_end_matches('/'), from_windows(&dir[s.at.d.len()..])))
 }
 
 /// What a search looks in: the folder of each share searched, or the part of it that is inside `under` (a folder of this Mac).
 fn places(listing: &Listing, mounts: &HashMap<String, String>, off: &[String], under: Option<&str>) -> Vec<Seen> {
     let inside = |a: &str, b: &str| a == b || (a.starts_with(b) && a.as_bytes().get(b.len()) == Some(&b'/'));
+    let under = under.map(from_windows);
     listing
         .shares
         .iter()
         .filter(|s| !off.iter().any(|o| o.eq_ignore_ascii_case(&s.name)))
         .filter_map(|s| {
+            // compared as macOS gives names; asked as Windows has them (an accent with its letter, 2026-12-23)
             let base = mounts.get(&s.name).cloned().unwrap_or_else(|| format!("/Volumes/{}", s.name));
-            let base = base.trim_end_matches('/');
-            let below = match under.map(|u| u.trim_end_matches('/')) {
+            let base = from_windows(base.trim_end_matches('/'));
+            let base = base.as_str();
+            let below = match under.as_deref().map(|u| u.trim_end_matches('/')) {
                 Some(u) if inside(base, u) || u.is_empty() => "",
                 Some(u) if inside(u, base) => &u[base.len()..],
                 Some(_) => return None,
                 None => "",
             };
-            Some(Seen { base: format!("{base}{below}"), at: Place { v: s.letter.clone(), d: format!("{}{below}", s.inside) }, led: false })
+            Some(Seen { base: format!("{base}{below}"), at: Place { v: s.letter.clone(), d: format!("{}{}", s.inside, to_windows(below)) }, led: false })
         })
         .collect()
 }
@@ -105,7 +110,7 @@ fn places(listing: &Listing, mounts: &HashMap<String, String>, off: &[String], u
 /// A place searched and, as the server says, where the folders in it that lead elsewhere go. The same rule for every share
 /// and every folder: a share made only of junctions is searched as any other (owner, 2026-12-23).
 fn seen_from(place: &Seen, views: Vec<View>) -> Vec<Seen> {
-    views.into_iter().map(|w| Seen { base: format!("{}{}", place.base, w.at), led: !w.at.is_empty(), at: w.place() }).collect()
+    views.into_iter().map(|w| Seen { base: format!("{}{}", place.base, from_windows(&w.at)), led: !w.at.is_empty(), at: w.place() }).collect()
 }
 
 impl NetServer {
@@ -207,7 +212,9 @@ impl NetServer {
         let mut out = Vec::with_capacity(found.len());
         // each folder worked out once: where it is on this Mac, and whether an exclusion leaves it out
         let mut dirs: HashMap<(String, String), Option<(String, bool)>> = HashMap::new();
+        let under = under.map(from_windows);
         for WireHit { v, d, n, f, s, m, h } in found {
+            let n = from_windows(&n);
             let known = dirs.entry((v.clone(), d.clone())).or_insert_with(|| {
                 let dir = local_dir(&seen, &v, &d)?;
                 let left_out = !x.is_empty() && (x.path_out(&dir) || d.split('/').any(|c| !c.is_empty() && x.name_out(c)));
@@ -217,7 +224,7 @@ impl NetServer {
             if left_out || (!x.is_empty() && (x.name_out(&n) || x.path_out(&format!("{dir}/{n}")))) {
                 continue;
             }
-            if let Some(u) = under {
+            if let Some(u) = under.as_deref() {
                 if direct && dir != u {
                     continue; // a server from before `direct` sends the folders below too
                 }
@@ -412,6 +419,13 @@ mod tests {
         assert_eq!(places(&l, &m, &off, Some("/Volumes/Data")), [p("D:", "")]);
         assert!(places(&l, &m, &off, Some("/Users/me")).is_empty());
         assert!(places(&l, &m, &["Data".into(), "Shared".into(), "Fotos".into()], None).is_empty());
+        // a folder with accents: macOS keeps them apart from their letters, Windows together; asked and shown each in its own
+        let (mac, win) = ("/Volumes/Data/Criac\u{327}a\u{303}o", "/Cria\u{e7}\u{e3}o");
+        for given in [mac.to_string(), format!("/Volumes/Data{win}")] {
+            let seen = super::places(&l, &m, &off, Some(&given));
+            assert_eq!(seen, [Seen { base: mac.into(), at: p("D:", win), led: false }]);
+            assert_eq!(local_dir(&seen, "D:", &format!("{win}/\u{e9}")), Some(format!("{mac}/e\u{301}")));
+        }
         // the server's side of it
         assert!(p("D:", "").holds("d:", "/x"));
         assert!(p("C:", "/Shared").holds("C:", "/shared/a") && p("C:", "/Shared").holds("C:", "/Shared"));
@@ -445,6 +459,11 @@ mod tests {
             // what the Mac can open of what was found: some of the paths, spread over the list
             let n = f.count();
             let some: Vec<String> = (0..n.min(12)).filter_map(|i| f.child_path(i * n / n.min(12))).collect();
+            for p in &some {
+                if let Err(e) = std::fs::symlink_metadata(p) {
+                    eprintln!("  not open: {p:?} {e}");
+                }
+            }
             eprintln!("  open: {} of {}", some.iter().filter(|p| std::fs::symlink_metadata(p).is_ok()).count(), some.len());
         }
     }

@@ -100,6 +100,16 @@ mod tests {
     use super::*;
 
     #[test]
+    fn an_accent_is_found_in_either_form() {
+        let (apart, together) = ("criac\u{327}a\u{303}o", "cria\u{e7}\u{e3}o");
+        for (typed, on_disk) in [(apart, together), (together, apart), (apart, apart), (together, together)] {
+            for q in [typed.to_string(), format!("*{typed}*")] {
+                assert!(NameQuery::parse(&q).matches(&format!("A {on_disk} 2.txt")), "{q:?} {on_disk:?}");
+            }
+        }
+    }
+
+    #[test]
     fn kinds_extensions_patterns_and_words() {
         let q = NameQuery::parse("-ext:lnk");
         assert!(!q.is_empty() && q.matches("notes.txt") && !q.matches("Kısayol.LNK"));

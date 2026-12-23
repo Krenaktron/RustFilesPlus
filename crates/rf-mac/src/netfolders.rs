@@ -101,12 +101,13 @@ fn stays(c: char) -> bool {
 
 /// Accents apart from their letters, as macOS gives every name of a share (its file system rule: some ranges stay whole), so a
 /// path is the same whoever listed the folder.
-fn apart(c: char) -> impl Iterator<Item = char> {
+pub(crate) fn apart(c: char) -> impl Iterator<Item = char> {
     let (one, more) = if stays(c) { (Some(c), None) } else { (None, Some(std::iter::once(c).nfd())) };
     one.into_iter().chain(more.into_iter().flatten())
 }
 
-fn from_windows(name: &str) -> String {
+/// A name, or a path, of Windows as macOS gives it.
+pub(crate) fn from_windows(name: &str) -> String {
     if name.is_ascii() {
         return name.to_string();
     }
@@ -121,7 +122,7 @@ fn from_windows(name: &str) -> String {
 
 /// A path inside a share ("/a/b") as Windows has it, accents with their letters (a name Windows keeps apart cannot be opened by
 /// macOS through a share at all).
-fn to_windows(path: &str) -> String {
+pub(crate) fn to_windows(path: &str) -> String {
     let path: String = path.split_inclusive(stays).flat_map(|run| {
         let kept = run.chars().next_back().filter(|c| stays(*c));
         run[..run.len() - kept.map_or(0, char::len_utf8)].nfc().chain(kept).collect::<Vec<_>>()
