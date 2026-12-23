@@ -73,6 +73,7 @@ estado em que se encontra, sem garantia de qualquer tipo.
   automática. Mão aberta onde dá para arrastar, mão fechada enquanto arrasta.
 - **Onde cada busca procura**, no botão ao lado da lupa, na caixa de busca: *Esta pasta*, *Esta pasta + subpastas* ou tudo:
   *Este Mac (sem a rede)* na lupa, *Todos os discos + rede* no raio.
+- **Maiúsculas e acentos não contam**: `criacao` acha "Criação", e vice-versa.
 - O **×** da caixa sai da busca e volta à pasta; trocar entre o raio e a lupa mantém o texto digitado.
 - **Digitar seleciona o item, como no Finder, nas cinco vistas** (antes só em Detalhes e Colunas): "a" vai ao
   primeiro nome que começa com a, as letras seguintes vão afinando, e cerca de 1,1 s depois da última a próxima

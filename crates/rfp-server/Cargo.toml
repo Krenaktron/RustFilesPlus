@@ -17,6 +17,7 @@ description = "RustFilesPlus Server: reads the MFT of the NTFS disks of this com
 [dependencies]
 rf-core = { path = "../rf-core" }
 rayon = "1"
+unicode-normalization = "0.1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # the network side: TLS with a certificate of the server's own, pinned by the Mac at pairing (owner's decision 2026-12-17);

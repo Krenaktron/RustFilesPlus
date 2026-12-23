@@ -27,6 +27,9 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
     The list of disks stays at hand beside it.
 
 ### Changed
+- **Accents do not count in a search or a filter.** "criacao" finds "Criação" and the other way round, for ⚡, the magnifier and the
+  filter of a folder, in Latin and Greek letters (also ł, ø, đ, ß = ss, æ = ae) and the Russian ё. Where a mark makes another letter
+  (Japanese, Hindi, Thai, й) it still counts. On a network computer it **needs the new server**.
 - **× in the search box leaves the search.** With results on screen it goes back to the folder as it was, past every search made from
   it, instead of only emptying the box; Forward shows the results again. On a text not searched yet it only clears it.
 - **The text typed goes along from one search to the other** (⚡ and the magnifier), and the box shows the text of the results on

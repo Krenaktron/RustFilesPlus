@@ -4,7 +4,42 @@
 //! in the name; `ext:pdf,docx` asks for extensions; `kind:video` (also `type:`, `tür:`, `art:`…,
 //! with or without "=") stands for the extensions of that kind, so it works in every folder.
 
-use rf_core::entry::{contains_ignore_case, matches_patterns};
+use rf_core::entry::{contains_ignore_case, fold_case, matches_patterns};
+use unicode_normalization::UnicodeNormalization as _;
+
+/// Krenaktron fork: the text without capitals and without accents, so "criacao" finds "Criação" and "criação" finds "criacao"
+/// (owner, 2026-12-23). Only the accents of Latin and Greek letters and the Russian ё: elsewhere the mark makes another letter
+/// (か and が, и and й, the vowels of Hindi or Thai), and it still counts.
+fn plain(text: &str) -> String {
+    let text = fold_case(text);
+    if text.is_ascii() {
+        return text;
+    }
+    let mut out = String::with_capacity(text.len());
+    let mut base = ' ';
+    for c in text.nfd() {
+        if ('\u{300}'..='\u{36F}').contains(&c) {
+            let accent = matches!(base, 'a'..='z' | '\u{80}'..='\u{24F}' | '\u{370}'..='\u{3FF}') || (base == 'е' && c == '\u{308}');
+            if !accent {
+                out.push(c);
+            }
+            continue;
+        }
+        base = c;
+        match c {
+            'ł' => out.push('l'),
+            'ø' => out.push('o'),
+            'đ' => out.push('d'),
+            'ħ' => out.push('h'),
+            'ς' => out.push('σ'),
+            'ß' => out.push_str("ss"),
+            'æ' => out.push_str("ae"),
+            'œ' => out.push_str("oe"),
+            _ => out.push(c),
+        }
+    }
+    out.nfc().collect()
+}
 
 /// The words for "kind" (as Windows' search spells it in a few languages).
 const KEYS: [&str; 14] = ["kind", "type", "tür", "tur", "art", "typ", "tipo", "clase", "genre", "soort", "rodzaj", "вид", "тип", "نوع"];
@@ -74,8 +109,8 @@ impl NameQuery {
     pub(crate) fn parse(text: &str) -> NameQuery {
         let f = rf_core::namefilter::parse(&expand(text.trim()));
         let name = f.name.trim().to_string();
-        let pattern = name.contains(['*', '?']).then(|| name.clone());
-        let words = if pattern.is_some() { Vec::new() } else { name.split_whitespace().map(str::to_string).collect() };
+        let pattern = name.contains(['*', '?']).then(|| plain(&name));
+        let words = if pattern.is_some() { Vec::new() } else { name.split_whitespace().map(plain).collect() };
         NameQuery { pattern, words, exts: f }
     }
 
@@ -88,6 +123,8 @@ impl NameQuery {
         if !self.exts.ext_ok(name) {
             return false;
         }
+        let bare = (!name.is_ascii()).then(|| plain(name));
+        let name = bare.as_deref().unwrap_or(name);
         match &self.pattern {
             Some(p) => matches_patterns(p, name),
             None => self.words.iter().all(|w| contains_ignore_case(name, w)),
@@ -98,6 +135,24 @@ impl NameQuery {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn accents_do_not_count_where_they_are_only_accents() {
+        let same = [
+            ("criacao", "Criação"), ("CRIAÇÃO", "criacao"), ("criacão", "Criaçao"), ("eleve", "Élève"), ("grosse", "Größe"), ("lodz", "Łódź"),
+            ("viet", "Việt"), ("duong", "Đường"), ("coeur", "Cœur"), ("φωτογραφια", "Φωτογραφία"), ("елка", "Ёлка"), ("ano", "Año"),
+        ];
+        for (typed, name) in same {
+            for name in [name.nfc().collect::<String>(), name.nfd().collect::<String>()] {
+                for q in [typed.to_string(), format!("*{typed}*")] {
+                    assert!(NameQuery::parse(&q).matches(&format!("x {name}.txt")), "{q} {name}");
+                }
+            }
+        }
+        for (typed, name) in [("か", "が"), ("мои", "мой"), ("क", "ख"), ("criaco", "Criação")] {
+            assert!(!NameQuery::parse(typed).matches(name), "{typed} {name}");
+        }
+    }
 
     #[test]
     fn an_accent_is_found_in_either_form() {

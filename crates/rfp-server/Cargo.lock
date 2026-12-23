@@ -1865,6 +1865,7 @@ dependencies = [
  "rustls",
  "serde",
  "serde_json",
+ "unicode-normalization",
  "windows",
 ]
 

@@ -17,6 +17,7 @@ Code written for the fork is marked with the comment `Krenaktron fork`.
 - **Index kept on the Mac** (`~/Library/Caches/com.krenaktron.rustfilesplus/ntfs-index/<volume UUID>.idx`): a
   disk is searchable about 0.1 s after it is connected. Then only what changed since is asked from the disk's
   change journal (USN); without a journal to go by, the MFT is read again in the background ("updating…" in the box).
+- **Capitals and accents do not count**: "criacao" finds "Criação", and the other way round. Names in any language are found.
 - **No result limit**: everything that matches is listed, sorted (2 million items in 0.3 s).
 - **Where each search looks**, with the button beside the magnifier in the search box: *This folder*, *This folder + subfolders*, or
   everything: *This Mac (no network)* for the magnifier, *All disks + network* for ⚡. Network shares are searched by ⚡, or by the
