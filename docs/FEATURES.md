@@ -99,6 +99,13 @@ Files go both ways by copy and paste, by dragging, and with *Copy to…* and *Ad
 Delete work too. A phone has no Trash: Delete asks first and is for good. Nothing is replaced. If it says another app is using the phone,
 close that app (Android File Transfer, OpenMTP, Photos).
 
+The **preview pane** shows the phone's files (up to 100 MB; larger ones show the phone's own small picture), and the **magnifier** searches the
+folder shown or everything below it. ⚡ does not read phones.
+
+If it says the phone **stopped answering**: unplug it, plug it in again and choose *File transfer*. Android's own service stops when an
+exchange is cut half way (the app killed, a bad cable), and only the cable starts it again. When you quit RustFilesPlus, it ends the
+exchange first.
+
 macOS' camera service (`ptpcamerad`, for Photos and Image Capture) takes every phone that is plugged in and lets no other app use it. When
 you click the phone, RustFilesPlus ends that service, which is your account's own process, and takes the phone; macOS starts it again
 when Photos needs it. It is not turned off.

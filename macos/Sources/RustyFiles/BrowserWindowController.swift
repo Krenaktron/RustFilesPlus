@@ -1470,13 +1470,21 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
         }
         // Krenaktron fork: everywhere: the startup disk, the disks connected and then the network's shares; what ⚡ has read, here
         // or on a computer with RustFilesPlus Server, answers from there
+        let phone = spec.scope == .all ? nil : Phones.place(of: spec.root)
+        if let phone, ArchiveStore.cached(phone.archive) == nil {
+            t.error = (Phones.text(ArchiveError.PhoneGone, phone.archive.lastPathComponent), false)
+            return refreshPane(t)
+        }
+        let inPhone = phone.flatMap { p in ArchiveStore.cached(p.archive).map { ($0, p) } }
+        t.archive = inPhone.map { ArchiveView(place: ArchivePlace(archive: $0.1.archive, inner: ""), archive: $0.0) }
         let net = NetServers.shared.wholeReady
         let mounted = Mounts.all().filter { $0.browsable && $0.path.hasPrefix("/Volumes/") }
         let job = spec.scope == .all
             ? SearchJob.everywhere(
                 roots: ["/"] + mounted.filter(\.isLocal).map(\.path) + mounted.filter { $0.isNetwork && !net.mounts.contains($0.path) }.map(\.path),
                 indexes: NtfsDisks.shared.ready, servers: net.servers, query: spec.query, includeHidden: pl.showHidden)
-            : SearchJob.start(root: spec.root.path, query: spec.query, includeHidden: pl.showHidden, subfolders: spec.scope != .folder)
+            : inPhone.map { SearchJob.inPhone(phone: $0.0, inner: $0.1.inner, query: spec.query, includeHidden: pl.showHidden, subfolders: spec.scope != .folder) }
+                ?? SearchJob.start(root: spec.root.path, query: spec.query, includeHidden: pl.showHidden, subfolders: spec.scope != .folder)
         t.search = job
         if t.folder == nil || t.searchHits.isEmpty {
             t.cancelLoadingDelay()
@@ -1502,9 +1510,11 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
             let paths = t.searchHits, label = t.url.absoluteString
             let pl = listFor(t) ?? list
             let (column, ascending, first, hidden) = (pl.sortKey.sort, pl.ascending, pl.foldersFirst, pl.showHidden)
+            let phone = t.archive?.archive
             Task.detached(priority: .userInitiated) {
                 let t0 = Date()
-                let f = Folder.gathered(label: label, paths: paths, column: column, ascending: ascending, foldersFirst: first, showHidden: hidden)
+                let f = phone?.found(label: label, paths: paths, column: column, ascending: ascending, foldersFirst: first, showHidden: hidden)
+                    ?? Folder.gathered(label: label, paths: paths, column: column, ascending: ascending, foldersFirst: first, showHidden: hidden)
                 let took = Date().timeIntervalSince(t0)
                 await MainActor.run { [weak self] in
                     guard let self, t.loadID == id else { return }
@@ -1518,7 +1528,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
                     }
                     t.folder = f
                     t.searchDone = done
-                    self.listFor(t)?.show(f, at: t.url, selecting: t.selection, scrollTo: t.scrollY, archive: nil)
+                    self.listFor(t)?.show(f, at: t.url, selecting: t.selection, scrollTo: t.scrollY, archive: t.archive)
                 }
             }
             return

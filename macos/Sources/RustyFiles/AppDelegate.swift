@@ -216,6 +216,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         saveSession()
         FerryService.shared.stop()
+        closePhones() // Krenaktron fork: the talk with a phone ends whole, or its service stops until the cable is pulled
     }
 
     // MARK: sessions (General › When rustyfiles starts)

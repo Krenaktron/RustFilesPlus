@@ -100,6 +100,33 @@ impl SearchJob {
         job
     }
 
+    /// Krenaktron fork: looks in a phone, from `inner` ("" for all of it). Its folders are asked one after the other.
+    #[uniffi::constructor]
+    pub fn in_phone(phone: Arc<crate::archive::Archive>, inner: String, query: String, include_hidden: bool, subfolders: bool) -> Arc<Self> {
+        let job = Arc::new(SearchJob {
+            hits: Arc::new(Mutex::new(Vec::new())),
+            done: Arc::new(AtomicBool::new(false)),
+            cancelled: Arc::new(AtomicBool::new(false)),
+            folders: Arc::new(AtomicU64::new(0)),
+        });
+        let (hits, done, cancelled, folders) = (job.hits.clone(), job.done.clone(), job.cancelled.clone(), job.folders.clone());
+        std::thread::Builder::new()
+            .name("rf-search".into())
+            .spawn(move || {
+                let q = Query::parse(&query);
+                if let (Some((phone, top)), false) = (phone.in_phone(), q.is_empty()) {
+                    let hit = |found: Vec<String>| {
+                        folders.fetch_add(1, Ordering::Relaxed);
+                        hits.lock().unwrap().extend(found.into_iter().map(|p| format!("{top}/{p}")));
+                    };
+                    phone.search(&inner, include_hidden, subfolders, &q, &hit, &|| !cancelled.load(Ordering::Relaxed));
+                }
+                done.store(true, Ordering::Release);
+            })
+            .ok();
+        job
+    }
+
     /// The hits found since the last call (full paths).
     pub fn take(&self) -> Vec<String> {
         std::mem::take(&mut *self.hits.lock().unwrap())

@@ -45,6 +45,7 @@ libc = "0.2"
 mtp-rs = "=0.43.1"
 futures = { version = "0.3", default-features = false, features = ["std", "executor"] }
 bytes = "1"
+futures-timer = "3"
 
 [features]
 # a folder of this Mac as a phone, to try the interface without one (RF_PHONE=<folder>); never in the app people get

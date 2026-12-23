@@ -438,8 +438,14 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
 
     /// The pane shows the focused item: the last one clicked, else the first selected.
     func updatePreview() {
-        guard previewShown, archive == nil, folder != nil else { return previewPane.show(nil) }
+        guard previewShown, archive == nil || archive?.place.isPhone == true, folder != nil else { return previewPane.show(nil) }
         let row = viewMode == .details && selectedRows.contains(table.selectedRow) ? table.selectedRow : selectedRows.first
+        // Krenaktron fork: in a phone (the file asked for before is given up)
+        if let archive {
+            archive.archive.stopPeek()
+            guard let row, let folder, let item = folder.item(row: UInt32(row)), let path = folder.childPath(row: UInt32(row)), let inner = innerPath(row) else { return previewPane.show(nil) }
+            return previewPane.show(phone: archive.archive, inner, item, at: URL(fileURLWithPath: path, isDirectory: item.isDir))
+        }
         guard let row, let folder, let u = Self.itemURL(folder, row) else { return previewPane.show(nil) }
         previewPane.show(u)
     }
@@ -1440,10 +1446,17 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         updateCommands()
     }
 
+    /// Krenaktron fork: a row's path inside what is shown in place of an archive; what a search found is each in a folder of its own.
+    func innerPath(_ row: Int) -> String? {
+        guard let archive, let folder, let item = folder.item(row: UInt32(row)) else { return nil }
+        guard isGathered, let path = folder.childPath(row: UInt32(row)) else { return archive.place.child(item.name) }
+        return String(path.dropFirst(archive.place.archive.path.count + 1))
+    }
+
     /// The paths inside the archive of the selected rows.
     private func selectedInner(_ archive: ArchiveView) -> [String] {
         guard let folder else { return [] }
-        return selectedRows.compactMap { folder.item(row: UInt32($0)).map { archive.place.child($0.name) } }
+        return selectedRows.compactMap { innerPath($0) }
     }
 
     /// Writes the selected members of the archive into a scratch folder, then hands their
@@ -2341,7 +2354,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         if let archive {
             // what is in an archive is written out first, then opened
             let fileNames = Set(files.map(\.lastPathComponent))
-            let inner = rows.compactMap { folder.item(row: UInt32($0)) }.filter { fileNames.contains($0.name) && !$0.isDir }.map { archive.place.child($0.name) }
+            let inner = rows.compactMap { r in folder.item(row: UInt32(r)).flatMap { fileNames.contains($0.name) && !$0.isDir ? innerPath(r) : nil } }
             let a = archive.archive
             runArchive(copying: true) {
                 let dest = ArchiveStore.scratchFolder()
@@ -3178,7 +3191,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
     fileprivate func dragWriter(row: Int) -> NSPasteboardWriting? {
         if let archive {
             guard let item = folder?.item(row: UInt32(row)) else { return nil }
-            return ArchiveDrag.provider(archive.archive, inner: archive.place.child(item.name), isDir: item.isDir)
+            return ArchiveDrag.provider(archive.archive, inner: innerPath(row) ?? archive.place.child(item.name), isDir: item.isDir)
         }
         return folder.flatMap { Self.itemURL($0, row) as NSURL? }
     }
@@ -3186,7 +3199,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
     /// Inside an archive, the members dragged, for a drop elsewhere in the app.
     fileprivate func dragBegan(rows: [Int]) {
         guard let archive, let folder else { return ArchiveDrag.current = nil }
-        let inner = rows.compactMap { folder.item(row: UInt32($0)).map { archive.place.child($0.name) } }
+        let inner = rows.compactMap { innerPath($0) }
         ArchiveDrag.current = inner.isEmpty ? nil : ArchiveDrag.Members(archive: archive.archive, inner: inner, name: archive.place.archive.lastPathComponent)
     }
 
@@ -3524,7 +3537,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         } else {
             tile.picture.image = display.icon(entry, path: path)
             tile.isThumbnail = false
-            let phone = archive.flatMap { $0.place.isPhone ? (archive: $0.archive, inner: $0.place.child(entry.name)) : nil }
+            let phone = archive.flatMap { $0.place.isPhone ? (archive: $0.archive, inner: innerPath(row) ?? $0.place.child(entry.name)) : nil }
             if !entry.isDir && AppSettings.showThumbnails && (archive == nil || phone != nil) {
                 let scale = collectionView.window?.backingScaleFactor ?? 2
                 ThumbnailCache.shared.request(path, key: thumbKey, scale: scale, phone: phone) { [weak item] image in

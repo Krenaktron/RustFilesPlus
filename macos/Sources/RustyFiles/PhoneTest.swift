@@ -68,7 +68,8 @@ enum PhoneTest {
                 }
             }
             print(failed == 0 ? "ALL PASSED" : "\(failed) FAILED")
-            exit(0)
+            closePhones()
+            exit(failed == 0 ? 0 : 1)
         }
         guard tryPhone(name: "Pixel Test", dir: dev.path) else { print("FAIL this core has no pretend phone: RF_CORE_FEATURES=virtual-phone"); exit(1) }
 
@@ -114,6 +115,19 @@ enum PhoneTest {
             v.cacheDisplay(in: v.bounds, to: rep)
             try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: to))
         }
+        // the preview pane, and a search
+        wc.list.previewShown = true
+        select("foto.txt")
+        let boxes: [PreviewViewer] = find(wc.window?.contentView)
+        until(5) { boxes.contains { !$0.isHidden } }
+        check(boxes.contains { !$0.isHidden }, "the preview pane shows a file of the phone")
+        AppSettings.searchScope = .tree
+        wc.navigate(to: URL(fileURLWithPath: Phones.root + "Pixel Test", isDirectory: true))
+        spin(0.5)
+        wc.runSearch("cancao")
+        until(5) { names() == ["canção.txt"] }
+        check(names() == ["canção.txt"] && wc.list.innerPath(0) == "Internal shared storage/Músicas/canção.txt".decomposedStringWithCanonicalMapping || wc.list.innerPath(0) == "Internal shared storage/Músicas/canção.txt", "a search in the phone finds it: \(names())")
+        go(top + "/DCIM/Camera", ["foto.txt"], "back in the folder")
         wc.list.addToArchive([mac.appendingPathComponent("envio.txt")])
         until(5) { names() == ["envio.txt", "foto.txt"] }
         check(names() == ["envio.txt", "foto.txt"] && (try? String(contentsOf: dev.appendingPathComponent("DCIM/Camera/envio.txt"), encoding: .utf8)) == "oi", "a file sent: \(names())")

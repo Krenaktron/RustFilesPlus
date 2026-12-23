@@ -9,9 +9,11 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 ### Added
 - **Android phones on the USB cable** (also tablets and other MTP devices), which the Finder does not show and of which macOS has only
   the photos, in Image Capture. The phone appears in Drives and on Home when it is plugged in with *File transfer* chosen on it, and is
-  browsed as any folder: its storages, their folders, thumbnails of photos and videos. Copy, drag and *Copy to…* bring files to the
+  browsed as any folder: its storages, their folders, thumbnails of photos and videos, the preview pane (files up to 100 MB are fetched
+  for it; a larger one shows the phone's own small picture) and the magnifier, which searches the phone too. Copy, drag and *Copy to…* bring files to the
   Mac; paste, a drop and *Add files…* send them, folders whole; New folder, Rename and Delete work. A copy that takes long has a card with how
-  far it is, and can be stopped. Nothing in the phone is replaced (a name taken becomes "name (2)"), its storages themselves cannot be
+  far it is, and can be stopped. It can still be browsed between two files of a copy. A phone that stops answering is said to, after some
+  seconds, with what to do. Nothing in the phone is replaced (a name taken becomes "name (2)"), its storages themselves cannot be
   touched (a memory card is marked "(SD)"), a copy that is stopped leaves no half file on either side, and deleting asks first, since a phone has no Trash. The engine is [mtp-rs](https://github.com/vdavid/mtp-rs) by David Veszelovszki
   (MIT/Apache-2.0), `crates/rf-mac/src/phone.rs`.
 - **Recents** and **AirDrop** in the sidebar, under Home, as in the Finder. Recents lists the documents opened in the last year (Spotlight,

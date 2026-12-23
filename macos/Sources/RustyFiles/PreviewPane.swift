@@ -258,6 +258,75 @@ final class PreviewPane: FlippedView {
         needsLayout = true
     }
 
+    /// Krenaktron fork: an item of a phone (owner's report, 2026-12-23: the pane stayed empty): what the list knows of it at once, the
+    /// phone's small picture of a photo or a video, then the file itself, fetched when it is not too large.
+    func show(phone archive: Archive, _ inner: String, _ item: FileItem, at url: URL) {
+        guard url != shown else { return }
+        rememberPlace()
+        shown = url
+        generation += 1
+        let gen = generation
+        pictureAspect = nil
+        scroll.isHidden = false
+        empty.isHidden = true
+        emptyIcon.isHidden = true
+        nameLabel.stringValue = item.name
+        viewer.load(nil)
+        viewer.isHidden = true
+        iconView.isHidden = false
+        iconView.image = item.isDir ? NSWorkspace.shared.icon(for: .folder) : NSWorkspace.shared.icon(for: UTType(filenameExtension: item.ext) ?? .data)
+        var out = [(String(localized: "Type"), item.isDir ? String(localized: "Folder") : UTType(filenameExtension: item.ext)?.localizedDescription ?? item.ext.uppercased())]
+        if !item.isDir { out.append((String(localized: "Size"), formatSize(bytes: item.size))) }
+        if item.modifiedMs > 0 { out.append((String(localized: "Modified"), ItemDisplay.date(item.modifiedMs, style: AppSettings.dateStyle))) }
+        out.append((String(localized: "Location"), url.deletingLastPathComponent().path.dropFirst(Phones.root.count).replacingOccurrences(of: "/", with: "/\u{200B}")))
+        setProperties(out)
+        needsLayout = true
+        if item.isDir {
+            Phones.queue.async {
+                let n = archive.itemCount(inner: inner)
+                DispatchQueue.main.async {
+                    MainActor.assumeIsolated { [weak self] in
+                        guard let self, gen == self.generation, let n else { return }
+                        self.setProperties(self.properties + [(String(localized: "Contains"), ItemCounts.text(Int(n)))])
+                        self.needsLayout = true
+                    }
+                }
+            }
+            return
+        }
+        // (going through a folder with the arrows, only the item stopped at is asked for)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+            guard let self, gen == self.generation else { return }
+            Phones.picture(archive, inner) { cg in
+                DispatchQueue.main.async {
+                    MainActor.assumeIsolated { [weak self] in
+                        guard let self, gen == self.generation, let cg, self.viewer.isHidden else { return }
+                        self.iconView.image = NSImage(cgImage: cg, size: NSSize(width: cg.width, height: cg.height))
+                    }
+                }
+            }
+            Phones.previewCopy(archive, inner, size: item.size, modifiedMs: item.modifiedMs) { [weak self] file in
+                guard let self, gen == self.generation, let file else { return }
+                self.iconView.isHidden = true
+                self.viewer.isHidden = false
+                self.viewer.load(file, resumeAt: Self.resume?.url == url ? Self.resume?.at : nil)
+                self.viewer.frame = self.visualBox.bounds
+                self.needsLayout = true
+                DispatchQueue.global(qos: .userInitiated).async {
+                    let aspect = Self.pictureAspect(file), more = Self.slowProperties(file, folder: false)
+                    DispatchQueue.main.async {
+                        MainActor.assumeIsolated {
+                            guard gen == self.generation else { return }
+                            self.pictureAspect = aspect
+                            self.setProperties(self.properties + more)
+                            self.needsLayout = true
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     /// The pane's player, when the shown item is a sound or a video.
     private var player: AVPlayer? { viewer.player }
 

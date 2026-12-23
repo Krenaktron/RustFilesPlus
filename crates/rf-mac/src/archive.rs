@@ -24,6 +24,9 @@ pub enum ArchiveError {
     PhoneLocked,
     #[error("the phone is no longer connected")]
     PhoneGone,
+    /// It went silent: only the cable, pulled and put back, wakes its service.
+    #[error("the phone stopped answering")]
+    PhoneStuck,
     #[error("stopped")]
     Stopped,
     #[error("{message}")]
@@ -146,6 +149,30 @@ impl Archive {
         self.phone.as_ref()?.thumbnail(&inner)
     }
 
+    /// Writes one file of a phone, of `max` bytes at most, to `dest`, for a preview; given up (`Stopped`) when another is asked for.
+    pub fn peek(&self, inner: String, dest: String, max: u64) -> Result<(), ArchiveError> {
+        let Some(p) = &self.phone else { return Err(ArchiveError::Failed { message: "not a phone".into() }) };
+        p.peek(&inner, Path::new(&dest), max)
+    }
+
+    pub fn stop_peek(&self) {
+        if let Some(p) = &self.phone {
+            p.stop_peek();
+        }
+    }
+
+    /// The items of a phone at `paths` (what a search in it found), each in its own folder.
+    pub fn found(&self, label: String, paths: Vec<String>, column: SortColumn, ascending: bool, folders_first: bool, show_hidden: bool) -> Arc<Folder> {
+        let top = format!("{}/", self.path.display());
+        let (homes, entries): (Vec<PathBuf>, Vec<Entry>) = paths
+            .iter()
+            .filter_map(|p| Some((Path::new(p).parent()?.to_path_buf(), self.phone.as_ref()?.known(p.strip_prefix(&top)?)?)))
+            .unzip();
+        let folder = Folder::gathered_from(PathBuf::from(label), homes, entries);
+        folder.arrange(column, ascending, folders_first, show_hidden, String::new(), None, true);
+        Arc::new(folder)
+    }
+
     /// How far the copy under way is, and an end to it.
     pub fn copied(&self) -> Copied {
         let (done, total) = self.phone.as_ref().map_or((0, 0), |p| p.progress());
@@ -242,6 +269,11 @@ impl Archive {
 }
 
 impl Archive {
+    /// The phone behind it, and the place it is shown at (search.rs).
+    pub(crate) fn in_phone(&self) -> Option<(Arc<crate::phone::Phone>, String)> {
+        Some((self.phone.clone()?, self.path.display().to_string()))
+    }
+
     fn extract_max(&self, inner_paths: Vec<String>, dest: String, max_bytes: Option<u64>) -> Result<u64, ArchiveError> {
         if let Some(p) = &self.phone {
             return p.copy_out(&inner_paths, Path::new(&dest), max_bytes);

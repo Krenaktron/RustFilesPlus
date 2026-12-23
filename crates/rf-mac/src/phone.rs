@@ -7,12 +7,14 @@
 
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
+use std::pin::pin;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, LazyLock, Mutex, MutexGuard, Weak};
 use std::time::{Duration, UNIX_EPOCH};
 
 use futures::StreamExt as _;
 use futures::executor::block_on;
+use futures::future::{Either, select};
 use mtp_rs::{ByteRange, DEFAULT_CANCEL_TIMEOUT, DateTime, MtpDevice, MtpDeviceInfo, NewObjectInfo, ObjectHandle, ObjectInfo, Storage, UtcOffset};
 use rf_core::entry::{Entry, EntryKind, attrs};
 use unicode_normalization::UnicodeNormalization as _;
@@ -99,6 +101,40 @@ pub(crate) struct Phone {
     done: AtomicU64,
     total: AtomicU64,
     stop: AtomicBool,
+    /// One copy at a time; the phone is still browsed between its files.
+    copying: Mutex<()>,
+    /// The last file asked for a preview: the ones before it are given up.
+    turn: AtomicU64,
+    /// The app is quitting: nothing more is asked.
+    closing: AtomicBool,
+}
+
+/// Ends the talk with every phone, once what is under way has ended: cut half way, Android's service stops answering until the cable is
+/// pulled (Redmi Note 9S, 2026-12-23). Called when the app quits; waits a few seconds at most.
+#[uniffi::export]
+pub fn close_phones() {
+    let all: Vec<Arc<Phone>> = lock(&OPENED).values().filter_map(Weak::upgrade).collect();
+    for p in &all {
+        p.closing.store(true, Ordering::Relaxed);
+        p.stop.store(true, Ordering::Relaxed);
+        p.turn.fetch_add(1, Ordering::Relaxed);
+    }
+    let end = std::time::Instant::now() + Duration::from_secs(6);
+    for p in &all {
+        loop {
+            if let Ok(mut held) = p.session.try_lock() {
+                if let Some(Session { device, storages }) = held.take() {
+                    drop(storages);
+                    let _ = wait(2, device.close());
+                }
+                break;
+            }
+            if std::time::Instant::now() > end {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    }
 }
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -147,10 +183,29 @@ fn failed(e: mtp_rs::Error) -> ArchiveError {
         ArchiveError::PhoneGone
     } else if matches!(e, mtp_rs::Error::Cancelled) {
         ArchiveError::Stopped
+    } else if matches!(e, mtp_rs::Error::Timeout | mtp_rs::Error::NoAnswer) {
+        ArchiveError::PhoneStuck
     } else {
         ArchiveError::Failed { message: e.to_string() }
     }
 }
+
+/// The answer, or an end to waiting after `secs`. A phone whose service has stopped (an exchange cut half way does that) says nothing at
+/// all, not even an error, and a folder said "Loading…" for ever (owner's report, 2026-12-23).
+fn wait<T>(secs: u64, answer: impl Future<Output = Mtp<T>>) -> Mtp<T> {
+    block_on(async {
+        match select(pin!(answer), futures_timer::Delay::new(Duration::from_secs(secs))).await {
+            Either::Left((v, _)) => v,
+            Either::Right(_) => Err(mtp_rs::Error::Timeout),
+        }
+    })
+}
+
+/// How long a phone may take to say who it is, to list a folder (one of ten thousand photos takes some seconds), and to do something
+/// on its own side (a folder deleted, a big file stored).
+const TO_OPEN: u64 = 12;
+const TO_LIST: u64 = 30;
+const TO_DO: u64 = 180;
 
 fn io(e: std::io::Error) -> mtp_rs::Error {
     mtp_rs::Error::invalid_data(e.to_string())
@@ -167,7 +222,7 @@ fn connect(id: &str) -> Result<Session, ArchiveError> {
     let place = u64::from_str_radix(id, 16).map_err(|_| ArchiveError::PhoneGone)?;
     let mut tries = 0;
     let device = loop {
-        match block_on(MtpDevice::open_by_location(place)) {
+        match wait(TO_OPEN, MtpDevice::open_by_location(place)) {
             Ok(d) => break d,
             Err(e) if e.is_exclusive_access() && tries < 30 => {
                 free_from_cameras();
@@ -178,7 +233,7 @@ fn connect(id: &str) -> Result<Session, ArchiveError> {
         }
     };
     // (with the screen locked, or only charging, Android shows no storage at all)
-    let found = block_on(device.storages()).map_err(failed)?;
+    let found = wait(TO_OPEN, device.storages()).map_err(failed)?;
     if found.is_empty() {
         return Err(ArchiveError::PhoneLocked);
     }
@@ -220,26 +275,36 @@ impl Phone {
             done: AtomicU64::new(0),
             total: AtomicU64::new(0),
             stop: AtomicBool::new(false),
+            copying: Mutex::default(),
+            turn: AtomicU64::new(0),
+            closing: AtomicBool::new(false),
         });
         lock(&OPENED).insert(id.into(), Arc::downgrade(&p));
         Ok(p)
     }
 
-    /// Asks the phone. A session that ended (the screen locked for long, the cable touched) is opened again once; `again`: the
+    /// Asks the phone. A session that ended (the screen locked for long, the cable touched) or went silent is opened again; `again`: the
     /// question itself may be asked twice.
     fn ask<T>(&self, again: bool, f: impl Fn(&Session) -> Mtp<T>) -> Result<T, ArchiveError> {
         let mut held = lock(&self.session);
+        if self.closing.load(Ordering::Relaxed) {
+            return Err(ArchiveError::PhoneGone);
+        }
         if held.is_none() {
             *held = Some(connect(&self.id)?);
         }
         let first = f(held.as_ref().expect("opened above"));
         match first {
             Ok(v) => Ok(v),
-            Err(e) if e.is_disconnected() || matches!(e, mtp_rs::Error::DeviceReset) => {
+            Err(e) if e.is_disconnected() || matches!(e, mtp_rs::Error::DeviceReset | mtp_rs::Error::Timeout | mtp_rs::Error::NoAnswer) => {
                 *held = None;
                 lock(&self.seen).clear();
                 if !again {
                     return Err(failed(e));
+                }
+                // a phone that went silent wants quiet before it is spoken to again
+                if !e.is_disconnected() {
+                    std::thread::sleep(Duration::from_secs(3));
                 }
                 let s = connect(&self.id)?;
                 let v = f(&s).map_err(failed);
@@ -271,7 +336,7 @@ impl Phone {
                 .collect()
         } else {
             let (_, storage) = Self::storage(s, path)?;
-            block_on(storage.list_objects(self.folder(s, path)?))?.iter().map(node).collect()
+            wait(TO_LIST, storage.list_objects(self.folder(s, path)?))?.iter().map(node).collect()
         };
         lock(&self.seen).insert(path.into(), found.clone());
         Ok(found)
@@ -332,8 +397,9 @@ impl Phone {
 
     /// Writes `inner` (a folder with all that is in it; none: the whole phone) into `dest`, keeping their paths.
     pub(crate) fn copy_out(&self, inner: &[String], dest: &Path, max_bytes: Option<u64>) -> Result<u64, ArchiveError> {
+        let _one = lock(&self.copying);
         self.begin();
-        self.ask(false, |s| {
+        let files = self.ask(false, |s| {
             let mut files = Vec::new();
             let all: Vec<String> = if inner.is_empty() { s.storages.iter().map(|(n, _)| norm(n)).collect() } else { inner.iter().map(|p| norm(p)).collect() };
             for p in &all {
@@ -345,30 +411,81 @@ impl Phone {
                 }
                 self.gather(s, p, n, dest.join(to), &mut files)?;
             }
-            if max_bytes.is_some_and(|m| self.total.load(Ordering::Relaxed) > m) {
+            Ok(files)
+        })?;
+        if max_bytes.is_some_and(|m| self.total.load(Ordering::Relaxed) > m) {
+            return Err(ArchiveError::Failed { message: "too large to preview".into() });
+        }
+        // (asked for one by one: between two files the phone can be browsed)
+        for w in &files {
+            self.ask(false, |s| {
+                self.copy_one(&s.storages[w.storage].1, w, &|n| {
+                    self.done.fetch_add(n, Ordering::Relaxed);
+                    !self.stop.load(Ordering::Relaxed)
+                })
+            })?;
+        }
+        Ok(files.len() as u64)
+    }
+
+    /// Writes one file, of `max` bytes at most, to `dest` for a preview: apart from the copies and their count, and given up when
+    /// another is asked for.
+    pub(crate) fn peek(&self, inner: &str, dest: &Path, max: u64) -> Result<(), ArchiveError> {
+        let turn = self.turn.fetch_add(1, Ordering::Relaxed) + 1;
+        let p = norm(inner);
+        self.ask(true, |s| {
+            if self.turn.load(Ordering::Relaxed) != turn {
+                return Err(mtp_rs::Error::Cancelled);
+            }
+            let (storage, node) = (Self::storage(s, &p)?, self.at(s, &p)?);
+            if node.entry.is_dir() || node.entry.size > max {
                 return Err(mtp_rs::Error::invalid_data("too large to preview"));
             }
-            for w in &files {
-                self.copy_one(&s.storages[w.storage].1, w)?;
-            }
-            Ok(files.len() as u64)
+            self.copy_one(storage.1, &Want { storage: storage.0, node, dest: dest.into() }, &|_| self.turn.load(Ordering::Relaxed) == turn)
         })
     }
 
-    fn copy_one(&self, storage: &Storage, w: &Want) -> Mtp<()> {
+    pub(crate) fn stop_peek(&self) {
+        self.turn.fetch_add(1, Ordering::Relaxed);
+    }
+
+    /// Names matching `q` in `inner` and, with `deep`, in every folder below it. `hit` gets their paths; `go` false ends it.
+    pub(crate) fn search(&self, inner: &str, hidden: bool, deep: bool, q: &crate::namequery::NameQuery, hit: &dyn Fn(Vec<String>), go: &dyn Fn() -> bool) {
+        let dir = norm(inner);
+        if !go() {
+            return;
+        }
+        // (a folder the phone will not list, as Android/data, is passed over)
+        let Ok(all) = self.ask(true, |s| self.children(s, &dir, false)) else { return };
+        let seen = |n: &&Node| hidden || !n.entry.is_hidden();
+        hit(all.iter().filter(seen).filter(|n| q.matches(&n.entry.name)).map(|n| join(&dir, &n.entry.name)).collect());
+        if deep {
+            for n in all.iter().filter(seen).filter(|n| n.entry.is_dir()) {
+                self.search(&join(&dir, &n.entry.name), hidden, deep, q, hit, go);
+            }
+        }
+    }
+
+    /// The item at `inner`, as last listed.
+    pub(crate) fn known(&self, inner: &str) -> Option<Entry> {
+        let p = norm(inner);
+        let (dir, name) = split(&p);
+        lock(&self.seen).get(dir)?.iter().find(|n| norm(&n.entry.name) == name).map(|n| n.entry.clone())
+    }
+
+    /// `more`: told how many bytes came; false stops the copy.
+    fn copy_one(&self, storage: &Storage, w: &Want, more: &dyn Fn(u64) -> bool) -> Mtp<()> {
         use std::io::Write as _;
         // under another name until it is whole: a copy cut short never looks like the file
         let part = w.dest.with_file_name(format!(".{}.part", w.dest.file_name().unwrap_or_default().to_string_lossy()));
         let write = || -> Mtp<()> {
             let mut out = std::io::BufWriter::with_capacity(1 << 20, std::fs::File::create(&part).map_err(io)?);
-            let mut got = block_on(storage.download(w.node.handle, ByteRange::Full))?;
+            let mut got = wait(TO_LIST, storage.download(w.node.handle, ByteRange::Full))?;
             let mut n = 0;
-            while let Some(chunk) = block_on(got.next_chunk()) {
-                let chunk = chunk?;
+            while let Some(chunk) = wait(TO_LIST, async { got.next_chunk().await.transpose() })? {
                 out.write_all(&chunk).map_err(io)?;
                 n += chunk.len() as u64;
-                self.done.fetch_add(chunk.len() as u64, Ordering::Relaxed);
-                if self.stop.load(Ordering::Relaxed) {
+                if !more(chunk.len() as u64) {
                     let _ = block_on(got.cancel(DEFAULT_CANCEL_TIMEOUT));
                     return Err(mtp_rs::Error::Cancelled);
                 }
@@ -390,44 +507,48 @@ impl Phone {
     /// Sends files and folders of this Mac into the folder `inner`; a name taken there becomes "name (2)". Nothing in the phone is
     /// replaced.
     pub(crate) fn send(&self, sources: &[PathBuf], inner: &str) -> Result<u64, ArchiveError> {
+        let _one = lock(&self.copying);
         self.begin();
         let dir = norm(inner);
         for s in sources {
             self.total.fetch_add(size_of(s), Ordering::Relaxed);
         }
-        let sent = self.ask(false, |s| {
-            if dir.is_empty() {
-                return Err(mtp_rs::Error::AccessDenied);
-            }
-            let (_, storage) = Self::storage(s, &dir)?;
-            let parent = self.folder(s, &dir)?;
-            let mut names: Vec<String> = self.children(s, &dir, true)?.iter().map(|n| norm(&n.entry.name).to_lowercase()).collect();
-            let mut files = 0;
-            for src in sources {
-                let name = free_name(&src.file_name().unwrap_or_default().to_string_lossy(), src.is_dir(), &names);
-                names.push(name.to_lowercase());
-                files += self.send_one(storage, src, &name, parent)?;
-            }
-            Ok(files)
-        });
+        let sent = self
+            .ask(true, |s| {
+                if dir.is_empty() {
+                    return Err(mtp_rs::Error::AccessDenied);
+                }
+                let names: Vec<String> = self.children(s, &dir, true)?.iter().map(|n| norm(&n.entry.name).to_lowercase()).collect();
+                Ok((self.folder(s, &dir)?, names))
+            })
+            .and_then(|(parent, mut names)| {
+                let mut files = 0;
+                for src in sources {
+                    let name = free_name(&src.file_name().unwrap_or_default().to_string_lossy(), src.is_dir(), &names);
+                    names.push(name.to_lowercase());
+                    files += self.send_one(&dir, src, &name, parent)?;
+                }
+                Ok(files)
+            });
         // (also when it stopped half way: what is there now is seen)
         lock(&self.seen).retain(|p, _| *p != dir);
         sent
     }
 
-    fn send_one(&self, storage: &Storage, src: &Path, name: &str, parent: Option<ObjectHandle>) -> Mtp<u64> {
+    /// `top`: a path in the storage it goes to. (Asked for one by one: between two files the phone can be browsed.)
+    fn send_one(&self, top: &str, src: &Path, name: &str, parent: Option<ObjectHandle>) -> Result<u64, ArchiveError> {
         if self.stop.load(Ordering::Relaxed) {
-            return Err(mtp_rs::Error::Cancelled);
+            return Err(ArchiveError::Stopped);
         }
-        let m = std::fs::metadata(src).map_err(io)?;
+        let m = std::fs::metadata(src).map_err(|e| failed(io(e)))?;
         if m.is_dir() {
-            let made = block_on(storage.create_folder(parent, name))?;
+            let made = self.ask(false, |s| wait(TO_LIST, Self::storage(s, top)?.1.create_folder(parent, name)))?;
             let mut files = 0;
-            let mut inside: Vec<_> = std::fs::read_dir(src).map_err(io)?.flatten().map(|e| e.path()).filter(|p| !macs_own(p)).collect();
+            let mut inside: Vec<_> = std::fs::read_dir(src).map_err(|e| failed(io(e)))?.flatten().map(|e| e.path()).filter(|p| !macs_own(p)).collect();
             inside.sort();
             for p in inside {
                 let n: String = p.file_name().unwrap_or_default().to_string_lossy().nfc().collect();
-                files += self.send_one(storage, &p, &n, Some(made))?;
+                files += self.send_one(top, &p, &n, Some(made))?;
             }
             return Ok(files);
         }
@@ -438,18 +559,37 @@ impl Phone {
             // (local time without its offset is what every Android understands)
             what = what.with_modified(DateTime::new(d.year, d.month, d.day, d.hour, d.minute, d.second).unwrap_or(d));
         }
-        let pieces = Pieces { file: std::fs::File::open(src).map_err(io)?, phone: self };
-        block_on(storage.upload(parent, what, futures::stream::iter(pieces))).map(|_| 1).map_err(|e| {
-            // what was sent of it stays in the phone under the file's name, as if it were whole (Redmi Note 9S, 2026-12-23): taken
-            // away. The name was free before this file was sent, so what has it now is this file.
-            let left = e.partial.or_else(|| {
-                let there = block_on(storage.list_objects(parent)).ok()?;
-                there.iter().find(|o| !o.is_folder() && norm(&o.filename) == norm(name)).map(|o| o.handle)
-            });
-            if let Some(h) = left {
-                let _ = block_on(storage.delete(h));
+        self.ask(false, |s| {
+            let storage = Self::storage(s, top)?.1;
+            let pieces = Pieces { file: std::fs::File::open(src).map_err(io)?, phone: self };
+            let upload = async { Ok(storage.upload(parent, what.clone(), futures::stream::iter(pieces)).await) };
+            self.wait_moving(upload)?.map(|_| 1).map_err(|e| {
+                // what was sent of it stays in the phone under the file's name, as if it were whole (Redmi Note 9S, 2026-12-23): taken
+                // away. The name was free before this file was sent, so what has it now is this file.
+                let left = e.partial.or_else(|| {
+                    let there = wait(TO_LIST, storage.list_objects(parent)).ok()?;
+                    there.iter().find(|o| !o.is_folder() && norm(&o.filename) == norm(name)).map(|o| o.handle)
+                });
+                if let Some(h) = left {
+                    let _ = wait(TO_DO, storage.delete(h));
+                }
+                if self.stop.load(Ordering::Relaxed) { mtp_rs::Error::Cancelled } else { e.into() }
+            })
+        })
+    }
+
+    /// Waits as long as bytes go; [`TO_DO`] without any, and it is given up.
+    fn wait_moving<T>(&self, work: impl Future<Output = Mtp<T>>) -> Mtp<T> {
+        block_on(async {
+            let mut work = pin!(work);
+            loop {
+                let before = self.done.load(Ordering::Relaxed);
+                match select(work.as_mut(), futures_timer::Delay::new(Duration::from_secs(TO_DO))).await {
+                    Either::Left((v, _)) => return v,
+                    Either::Right(_) if self.done.load(Ordering::Relaxed) == before => return Err(mtp_rs::Error::Timeout),
+                    Either::Right(_) => {}
+                }
             }
-            if self.stop.load(Ordering::Relaxed) { mtp_rs::Error::Cancelled } else { e.into() }
         })
     }
 
@@ -461,7 +601,7 @@ impl Phone {
                 if !p.contains('/') {
                     return Err(mtp_rs::Error::AccessDenied);
                 }
-                block_on(Self::storage(s, &p)?.1.delete(self.at(s, &p)?.handle))?;
+                wait(TO_DO, Self::storage(s, &p)?.1.delete(self.at(s, &p)?.handle))?;
             }
             Ok(inner.len() as u64)
         })
@@ -480,7 +620,7 @@ impl Phone {
             if self.children(s, &dir, false)?.iter().any(|n| n.handle != me.handle && norm(&n.entry.name).eq_ignore_ascii_case(&to)) {
                 return Err(mtp_rs::Error::AlreadyExists);
             }
-            block_on(Self::storage(s, &from)?.1.rename(me.handle, &to))
+            wait(TO_LIST, Self::storage(s, &from)?.1.rename(me.handle, &to))
         })
     }
 
@@ -493,7 +633,7 @@ impl Phone {
             }
             let names: Vec<String> = self.children(s, &dir, true)?.iter().map(|n| norm(&n.entry.name).to_lowercase()).collect();
             let name = free_name(name, true, &names);
-            block_on(Self::storage(s, &dir)?.1.create_folder(self.folder(s, &dir)?, &name))?;
+            wait(TO_LIST, Self::storage(s, &dir)?.1.create_folder(self.folder(s, &dir)?, &name))?;
             Ok(name)
         })
     }
@@ -509,7 +649,7 @@ impl Phone {
     /// The small picture the phone keeps of a photo or a video.
     pub(crate) fn thumbnail(&self, inner: &str) -> Option<Vec<u8>> {
         let p = norm(inner);
-        self.ask(true, |s| block_on(Self::storage(s, &p)?.1.thumbnail(self.at(s, &p)?.handle))).ok().filter(|b| !b.is_empty())
+        self.ask(true, |s| wait(TO_LIST, Self::storage(s, &p)?.1.thumbnail(self.at(s, &p)?.handle))).ok().filter(|b| !b.is_empty())
     }
 
     fn begin(&self) {
@@ -677,6 +817,21 @@ mod tests {
         assert_eq!(a.delete(vec![format!("{camera}/Envio"), format!("{camera}/a (2).jpg")]).unwrap(), 2);
         assert!(!dir.join("DCIM/Camera/Envio").exists());
         assert_eq!(names(&a, &camera), ["Férias", "nova (2)", "a.jpg", "vazio.txt"]);
+        // found by name, in one folder or in all, and one file taken aside for a preview
+        let look = |dir: &str, q: &str, deep: bool| {
+            let job = crate::search::SearchJob::in_phone(a.clone(), dir.into(), q.into(), false, deep);
+            while !job.is_done() {
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            let f = a.found("results".into(), job.take(), SortColumn::Name, true, true, false);
+            (0..f.count()).map(|r| f.child_path(r).unwrap()).collect::<Vec<_>>()
+        };
+        assert_eq!(look("", "cancao", true), [format!("/Phones/Pixel Test/{TOP}/Músicas/canção.mp3")]);
+        assert_eq!(look(TOP, "*.jpg", false).len(), 0);
+        assert_eq!(look(TOP, "*.jpg", true), [format!("/Phones/Pixel Test/{camera}/a.jpg")]);
+        a.peek(format!("{camera}/a.jpg"), mac.join("olhada.jpg").display().to_string(), 10_000_000).unwrap();
+        assert_eq!(std::fs::read(mac.join("olhada.jpg")).unwrap(), big);
+        assert!(a.peek(format!("{camera}/a.jpg"), mac.join("outra.jpg").display().to_string(), 1000).is_err() && !mac.join("outra.jpg").exists());
         assert_eq!((a.item_count(camera.clone()), a.item_count(format!("{TOP}/nada"))), (Some(4), None));
         // the storages themselves are not to be touched
         assert!(a.delete(vec![TOP.into()]).is_err() && a.add(vec![mac.join("a.jpg").display().to_string()], String::new()).is_err());
@@ -794,6 +949,21 @@ mod tests {
         assert!(!names(&a, &place).contains(&name));
         let _ = std::fs::remove_dir_all(&mac);
         eprintln!("  the test's folder is gone from the phone");
+    }
+
+    /// Folders of a real phone listed one after the other, timed (RF_PHONE_DIR="…/DCIM|…/DCIM/Screenshots").
+    #[test]
+    #[ignore]
+    fn a_real_phone_lists() {
+        let Ok(dirs) = std::env::var("RF_PHONE_DIR") else { return };
+        let t = std::time::Instant::now();
+        let p = Phone::open(&phones()[0].id).unwrap();
+        eprintln!("  opened, {:?}", t.elapsed());
+        for d in dirs.split('|') {
+            let t = std::time::Instant::now();
+            let r = p.list(d).map(|_| p.entries(d).map_or(0, |e| e.len()));
+            eprintln!("  {d}: {r:?}, {:?}", t.elapsed());
+        }
     }
 
     #[test]

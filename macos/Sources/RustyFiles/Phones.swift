@@ -20,6 +20,8 @@ final class Phones {
     func start() {
         // RF_PHONE=<folder> (development, a core built with RF_CORE_FEATURES=virtual-phone): that folder as a phone
         if let dir = ProcessInfo.processInfo.environment["RF_PHONE"] { _ = tryPhone(name: "Pixel Test", dir: dir) }
+        // (what the last run fetched for previews)
+        DispatchQueue.global(qos: .utility).async { try? FileManager.default.removeItem(at: Self.previews) }
         look()
         Thread.detachNewThread {
             guard let watch = try? PhoneWatch.start() else { return }
@@ -87,6 +89,7 @@ final class Phones {
         case .PhoneBusy: String(localized: "“\(name)” is being used by another app. Close it, or unplug the phone and plug it in again.")
         case .PhoneLocked: String(localized: "Unlock “\(name)” and choose “File transfer” in its USB notification, then refresh.")
         case .PhoneGone: String(localized: "“\(name)” is no longer connected.")
+        case .PhoneStuck: String(localized: "“\(name)” stopped answering. Unplug it, plug it in again and choose “File transfer”.")
         case .Failed(let message): message
         default: e.localizedDescription
         }
@@ -103,6 +106,39 @@ final class Phones {
                 CGImageSourceCreateThumbnailAtIndex($0, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true, kCGImageSourceThumbnailMaxPixelSize: 512] as CFDictionary)
             }
             done(image)
+        }
+    }
+
+    // MARK: previews
+
+    /// The largest file fetched by itself for the preview pane (about three seconds); a larger one shows the phone's small picture.
+    nonisolated static let previewLimit: UInt64 = 100 << 20
+    nonisolated private static let previews = FileManager.default.temporaryDirectory.appendingPathComponent("rustyfiles-phone-previews", isDirectory: true)
+    private static var fetched: [(key: String, file: URL, size: UInt64)] = []
+
+    /// A copy of the phone's file on this Mac, for the preview pane: the one made before, or a new one; nil when there is none, or
+    /// another was asked for meanwhile. The last ones are kept, half a gigabyte at most.
+    static func previewCopy(_ archive: Archive, _ inner: String, size: UInt64, modifiedMs: Int64, done: @escaping (URL?) -> Void) {
+        let key = "\(inner)|\(size)|\(modifiedMs)"
+        if let f = fetched.first(where: { $0.key == key }), FileManager.default.fileExists(atPath: f.file.path) { return done(f.file) }
+        guard size <= previewLimit else { return done(nil) }
+        DispatchQueue.global(qos: .userInitiated).async {
+            let dir = previews.appendingPathComponent(UUID().uuidString, isDirectory: true)
+            let file = dir.appendingPathComponent((inner as NSString).lastPathComponent)
+            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            let ok = (try? archive.peek(inner: inner, dest: file.path, max: previewLimit)) != nil
+            if !ok { try? FileManager.default.removeItem(at: dir) }
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    if ok {
+                        fetched.append((key, file, size))
+                        while fetched.count > 1, fetched.reduce(0, { $0 + $1.size }) > 512 << 20 {
+                            try? FileManager.default.removeItem(at: fetched.removeFirst().file.deletingLastPathComponent())
+                        }
+                    }
+                    done(ok ? file : nil)
+                }
+            }
         }
     }
 
