@@ -185,7 +185,11 @@ fn connect(id: &str) -> Result<Session, ArchiveError> {
     let mut storages: Vec<(String, Storage)> = Vec::new();
     for s in found {
         let said = s.info().description.trim().replace(['/', ':'], " ");
-        let first = if said.is_empty() { "Storage".to_string() } else { said };
+        let mut first = if said.is_empty() { "Storage".to_string() } else { said };
+        // a card has the name it was given, which says nothing: "android" was the card, and looked like the phone's own memory
+        if s.info().storage_type == mtp_rs::StorageType::RemovableRam && !first.to_uppercase().contains("SD") {
+            first += " (SD)";
+        }
         let (mut name, mut n) = (first.clone(), 1);
         while storages.iter().any(|(o, _)| *o == name) {
             n += 1;
@@ -294,6 +298,12 @@ impl Phone {
     /// Lists a folder again.
     pub(crate) fn list(&self, inner: &str) -> Result<(), ArchiveError> {
         self.ask(true, |s| self.children(s, &norm(inner), true)).map(|_| ())
+    }
+
+    /// How many items a folder holds, as Finder counts them: without the hidden ones.
+    pub(crate) fn count(&self, inner: &str) -> Option<u32> {
+        let all = self.ask(true, |s| self.children(s, &norm(inner), true)).ok()?;
+        Some(all.iter().filter(|n| !n.entry.is_hidden()).count() as u32)
     }
 
     /// The folder's items as last listed.
@@ -429,9 +439,18 @@ impl Phone {
             what = what.with_modified(DateTime::new(d.year, d.month, d.day, d.hour, d.minute, d.second).unwrap_or(d));
         }
         let pieces = Pieces { file: std::fs::File::open(src).map_err(io)?, phone: self };
-        block_on(storage.upload(parent, what, futures::stream::iter(pieces)))
-            .map(|_| 1)
-            .map_err(|e| if self.stop.load(Ordering::Relaxed) { mtp_rs::Error::Cancelled } else { e.into() })
+        block_on(storage.upload(parent, what, futures::stream::iter(pieces))).map(|_| 1).map_err(|e| {
+            // what was sent of it stays in the phone under the file's name, as if it were whole (Redmi Note 9S, 2026-12-23): taken
+            // away. The name was free before this file was sent, so what has it now is this file.
+            let left = e.partial.or_else(|| {
+                let there = block_on(storage.list_objects(parent)).ok()?;
+                there.iter().find(|o| !o.is_folder() && norm(&o.filename) == norm(name)).map(|o| o.handle)
+            });
+            if let Some(h) = left {
+                let _ = block_on(storage.delete(h));
+            }
+            if self.stop.load(Ordering::Relaxed) { mtp_rs::Error::Cancelled } else { e.into() }
+        })
     }
 
     pub(crate) fn delete(&self, inner: &[String]) -> Result<u64, ArchiveError> {
@@ -658,10 +677,123 @@ mod tests {
         assert_eq!(a.delete(vec![format!("{camera}/Envio"), format!("{camera}/a (2).jpg")]).unwrap(), 2);
         assert!(!dir.join("DCIM/Camera/Envio").exists());
         assert_eq!(names(&a, &camera), ["Férias", "nova (2)", "a.jpg", "vazio.txt"]);
+        assert_eq!((a.item_count(camera.clone()), a.item_count(format!("{TOP}/nada"))), (Some(4), None));
         // the storages themselves are not to be touched
         assert!(a.delete(vec![TOP.into()]).is_err() && a.add(vec![mac.join("a.jpg").display().to_string()], String::new()).is_err());
         let _ = std::fs::remove_dir_all(&dir);
         let _ = std::fs::remove_dir_all(&mac);
+    }
+
+    /// A real phone on the cable, only read (cargo test --release -- --ignored a_real_phone --nocapture; RF_PHONE_DIR=DCIM/Camera): what
+    /// it says of itself, its storages, and how much is in a folder.
+    #[test]
+    #[ignore]
+    fn a_real_phone_is_read() {
+        for p in phones() {
+            eprintln!("{p:?}");
+            let t = std::time::Instant::now();
+            let s = match connect(&p.id) {
+                Ok(s) => s,
+                Err(e) => {
+                    eprintln!("  not opened: {e:?}");
+                    continue;
+                }
+            };
+            eprintln!("  opened in {:?}: {:?}", t.elapsed(), s.device.device_info());
+            eprintln!("  {:?}", s.device.capabilities());
+            for (name, st) in &s.storages {
+                eprintln!("  storage {name:?}: {:?}", st.info());
+                let t = std::time::Instant::now();
+                match block_on(st.collect_objects(None)) {
+                    Ok(c) => eprintln!("    top: {} objects, {} skipped, {} folders, {:?}", c.objects.len(), c.skipped.len(), c.objects.iter().filter(|o| o.is_folder()).count(), t.elapsed()),
+                    Err(e) => eprintln!("    top: {e:?} after {:?}", t.elapsed()),
+                }
+                for o in block_on(st.list_objects(None)).unwrap_or_default().iter().filter(|o| o.is_folder()) {
+                    let t = std::time::Instant::now();
+                    match block_on(st.list_objects(Some(o.handle))) {
+                        Ok(c) => eprintln!("      {}: {} ({} hidden), {:?}", o.filename, c.len(), c.iter().filter(|o| o.filename.starts_with('.')).count(), t.elapsed()),
+                        Err(e) => eprintln!("      {}: {e:?}", o.filename),
+                    }
+                }
+            }
+        }
+    }
+
+    /// A real phone, written to (RF_PHONE_WRITE=<a folder of it that takes a test folder, "Internal shared storage/Download">, cargo test
+    /// --release -- --ignored a_real_phone_is_written --nocapture): photos read with their small pictures, then everything done in a
+    /// folder of the test's own, which is the only thing deleted.
+    #[test]
+    #[ignore]
+    fn a_real_phone_is_written() {
+        let Ok(place) = std::env::var("RF_PHONE_WRITE") else { return };
+        let mac = scratch("real");
+        let a = Archive::phone(phones()[0].id.clone(), "/Phones/x".into()).unwrap();
+        let since = std::time::Instant::now;
+        let rate = |n: u64, t: std::time::Instant| format!("{:.1} MB, {:.1} MB/s", n as f64 / 1e6, n as f64 / 1e6 / t.elapsed().as_secs_f64());
+        // photos: the first of the camera's folder
+        if let Ok(camera) = std::env::var("RF_PHONE_DIR") {
+            a.prepare(camera.clone()).unwrap();
+            let f = a.folder(camera.clone(), SortColumn::Name, true, true, false).unwrap();
+            let pick: Vec<_> = (0..f.count()).filter_map(|r| f.item(r)).filter(|i| ["jpg", "mp4"].contains(&i.ext.as_str())).take(8).collect();
+            let t = since();
+            let small: Vec<usize> = pick.iter().map(|i| a.thumbnail(format!("{camera}/{}", i.name)).map_or(0, |b| b.len())).collect();
+            eprintln!("  {} in the folder; small pictures of {}: {small:?} bytes, {:?}", f.count(), pick.len(), t.elapsed());
+            let t = since();
+            let n = a.extract(pick.iter().map(|i| format!("{camera}/{}", i.name)).collect(), mac.display().to_string()).unwrap();
+            eprintln!("  copied {n}: {}", rate(a.copied().done, t));
+            for i in &pick {
+                let m = std::fs::metadata(mac.join(&camera).join(&i.name)).unwrap();
+                assert_eq!(m.len(), i.size);
+                let there = m.modified().unwrap().duration_since(UNIX_EPOCH).unwrap().as_millis() as i64;
+                assert!((there - i.modified_ms).abs() < 2000 || i.modified_ms == 0);
+            }
+        }
+        // (what an earlier run that failed left there)
+        for old in names(&a, &place).iter().filter(|n| n.starts_with("rfp-teste-")) {
+            eprintln!("  taken away: {old}");
+            a.delete(vec![format!("{place}/{old}")]).unwrap();
+        }
+        let name = a.make_folder(place.clone(), format!("rfp-teste-{}", std::process::id())).unwrap();
+        let mine = format!("{place}/{name}");
+        let big: Vec<u8> = (0..60_000_000u32).map(|i| (i.wrapping_mul(2654435761) >> 13) as u8).collect();
+        std::fs::write(mac.join("grande.bin"), &big).unwrap();
+        std::fs::write(mac.join("canção.txt"), "olá").unwrap();
+        let send = |n: &str| mac.join(n).display().to_string();
+        let t = since();
+        assert_eq!(a.add(vec![send("grande.bin"), send("canção.txt")], mine.clone()).unwrap(), 2);
+        eprintln!("  sent: {}", rate(big.len() as u64, t));
+        assert_eq!(a.add(vec![send("canção.txt")], mine.clone()).unwrap(), 1);
+        assert_eq!(names(&a, &mine), ["canção (2).txt", "canção.txt", "grande.bin"]);
+        a.rename(format!("{mine}/canção (2).txt"), "Férias é aqui.txt".into()).unwrap();
+        a.delete(vec![format!("{mine}/canção.txt")]).unwrap();
+        assert_eq!(names(&a, &mine), ["Férias é aqui.txt", "grande.bin"]);
+        let back = mac.join("volta");
+        let t = since();
+        assert_eq!(a.extract(vec![mine.clone()], back.display().to_string()).unwrap(), 2);
+        eprintln!("  back: {}", rate(big.len() as u64, t));
+        assert!(std::fs::read(back.join(&mine).join("grande.bin")).unwrap() == big);
+        assert_eq!(std::fs::read(back.join(&mine).join("Férias é aqui.txt")).unwrap(), "olá".as_bytes());
+        // stopped half way, out and in: nothing is left of it, and the phone goes on answering
+        for out in [true, false] {
+            let stopper = a.clone();
+            let h = std::thread::spawn(move || {
+                while stopper.copied().done < 5_000_000 || stopper.copied().done > 50_000_000 {
+                    std::thread::sleep(Duration::from_millis(5));
+                }
+                stopper.stop_copy();
+            });
+            let t = since();
+            let r = if out { a.extract(vec![format!("{mine}/grande.bin")], mac.join("parado").display().to_string()) } else { a.add(vec![send("grande.bin")], mine.clone()) };
+            h.join().unwrap();
+            eprintln!("  stopped ({}): {r:?}, {:?}", if out { "out" } else { "in" }, t.elapsed());
+            assert!(matches!(r, Err(ArchiveError::Stopped)));
+        }
+        assert_eq!(std::fs::read_dir(mac.join("parado").join(&mine)).unwrap().count(), 0);
+        assert_eq!(names(&a, &mine), ["Férias é aqui.txt", "grande.bin"]);
+        a.delete(vec![mine.clone()]).unwrap();
+        assert!(!names(&a, &place).contains(&name));
+        let _ = std::fs::remove_dir_all(&mac);
+        eprintln!("  the test's folder is gone from the phone");
     }
 
     #[test]

@@ -19,6 +19,46 @@ enum PhoneTest {
             if !ok { failed += 1 }
         }
         func find<T: NSView>(_ v: NSView?) -> [T] { v.map { v in ((v as? T).map { [$0] } ?? []) + v.subviews.flatMap { find($0) as [T] } } ?? [] }
+        // RF_PHONE_TEST=real: the phone on the cable, only read: what each view shows of its storages
+        if ProcessInfo.processInfo.environment["RF_PHONE_TEST"] == "real" {
+            let wc = BrowserWindowController(url: BrowserTab.homeURL)
+            wc.window?.setContentSize(NSSize(width: 1300, height: 800))
+            wc.window?.orderBack(nil)
+            Phones.shared.start()
+            until(5) { !Phones.shared.list.isEmpty }
+            guard let p = Phones.shared.list.first else { print("FAIL no phone"); exit(1) }
+            // two folders deep, in the tiles, which say how many items each folder holds
+            UserDefaults.standard.set(true, forKey: "folderItemCount")
+            func open(_ path: String) -> Int {
+                let u = URL(fileURLWithPath: path, isDirectory: true)
+                wc.navigate(to: u)
+                until(10) { wc.list.url?.path == u.path && wc.list.archive != nil && wc.list.folder?.path().hasSuffix((path as NSString).lastPathComponent) == true }
+                if wc.list.viewMode != .tiles { wc.list.setViewMode(.tiles) }
+                spin(0.25)
+                return Int(wc.list.folder?.count() ?? 0)
+            }
+            func dirs() -> [String] { (0..<(wc.list.folder?.count() ?? 0)).compactMap { r in wc.list.folder?.item(row: r)?.isDir == true ? wc.list.folder?.childPath(row: r) : nil } }
+            _ = open(Phones.url(p).path)
+            for top in dirs() {
+                _ = open(top)
+                let inside = dirs()
+                print("\((top as NSString).lastPathComponent): \(inside.count) folders")
+                var said: [String: Int] = [:]
+                for d in inside { ItemCounts.count(d, modifiedMs: -1) { said[d] = $0 } }
+                until(20) { said.count == inside.count }
+                if let to = ProcessInfo.processInfo.environment["RF_PHONE_PICTURE"], let v = wc.window?.contentView, let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) {
+                    spin(1)
+                    v.cacheDisplay(in: v.bounds, to: rep)
+                    try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: to.replacingOccurrences(of: ".png", with: "-\(inside.count).png")))
+                }
+                for d in inside {
+                    let n = open(d)
+                    check(said[d] == n && wc.list.tiles.visibleItems().count == min(n, wc.list.tiles.visibleItems().count) && (n == 0) == wc.list.tiles.visibleItems().isEmpty, "\((d as NSString).lastPathComponent): \(n) shown, \(said[d] ?? -1) said")
+                }
+            }
+            print(failed == 0 ? "ALL PASSED" : "\(failed) FAILED")
+            exit(0)
+        }
         guard tryPhone(name: "Pixel Test", dir: dev.path) else { print("FAIL this core has no pretend phone: RF_CORE_FEATURES=virtual-phone"); exit(1) }
 
         let wc = BrowserWindowController(url: BrowserTab.homeURL)

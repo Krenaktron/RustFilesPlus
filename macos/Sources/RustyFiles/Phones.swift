@@ -93,7 +93,7 @@ final class Phones {
     }
 
     /// Pictures the phone keeps of its photos and videos, asked one at a time, the last wanted first (the one on screen now).
-    nonisolated private static let queue = DispatchQueue(label: "rf-phone-pictures", qos: .userInitiated)
+    nonisolated static let queue = DispatchQueue(label: "rf-phone-pictures", qos: .userInitiated)
     nonisolated private static let pictured: Set<String> = ["jpg", "jpeg", "png", "heic", "heif", "webp", "gif", "bmp", "dng", "mp4", "mov", "mkv", "3gp", "webm", "avi", "m4v"]
 
     nonisolated static func picture(_ archive: Archive, _ inner: String, done: @escaping @Sendable (CGImage?) -> Void) {

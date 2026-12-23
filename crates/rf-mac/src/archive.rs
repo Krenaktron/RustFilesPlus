@@ -136,6 +136,11 @@ impl Archive {
         p.make_folder(&inner_dir, &name)
     }
 
+    /// How many items a phone's folder holds (hidden ones not counted). Waits for the phone.
+    pub fn item_count(&self, inner: String) -> Option<u32> {
+        self.phone.as_ref()?.count(&inner)
+    }
+
     /// The small picture a phone keeps of a photo or a video.
     pub fn thumbnail(&self, inner: String) -> Option<Vec<u8>> {
         self.phone.as_ref()?.thumbnail(&inner)

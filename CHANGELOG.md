@@ -12,7 +12,7 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
   browsed as any folder: its storages, their folders, thumbnails of photos and videos. Copy, drag and *Copy to…* bring files to the
   Mac; paste, a drop and *Add files…* send them, folders whole; New folder, Rename and Delete work. A copy that takes long has a card with how
   far it is, and can be stopped. Nothing in the phone is replaced (a name taken becomes "name (2)"), its storages themselves cannot be
-  touched, and deleting asks first, since a phone has no Trash. The engine is [mtp-rs](https://github.com/vdavid/mtp-rs) by David Veszelovszki
+  touched (a memory card is marked "(SD)"), a copy that is stopped leaves no half file on either side, and deleting asks first, since a phone has no Trash. The engine is [mtp-rs](https://github.com/vdavid/mtp-rs) by David Veszelovszki
   (MIT/Apache-2.0), `crates/rf-mac/src/phone.rs`.
 - **Recents** and **AirDrop** in the sidebar, under Home, as in the Finder. Recents lists the documents opened in the last year (Spotlight,
   at most 1000), the last one first, in any view, with a column *Last opened*. AirDrop opens macOS' own window; files dropped on it are
@@ -32,11 +32,12 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
   place of the ones with the same colour, and any other tag found on the files is listed after them.
 
 ### Not tried
-- Android: so far with a pretend phone only (mtp-rs' own, a folder that speaks MTP), through the whole app.
+- Android: tried on one phone (Redmi Note 9S, its memory and its card). Not yet: other makers, the cable pulled in the middle of a copy,
+  dragging by hand, files over 4 GB.
 
 ### Tests
 - `PhoneTest.swift` (`RF_PHONE_TEST=1`, with a core built with `RF_CORE_FEATURES=virtual-phone`) and the tests of `phone.rs`: a phone
-  browsed, files copied both ways, folders made, renamed and deleted, names with accents, names that are taken.
+  browsed, files copied both ways (on a Redmi Note 9S over USB 2: 33 to 40 MB/s to the Mac, 27 MB/s to the phone), folders made, renamed and deleted, names with accents, names that are taken.
 - `PlacesTest.swift` (`RF_PLACES=1`): the places, the Trash in sight, the order of Recents, the tags in use. Nothing is emptied or sent.
 
 ## 1.3.0 (2026-12-23)

@@ -46,7 +46,7 @@ final class SidebarView: FlippedView {
     }
 
     /// The folder tree's open folders (paths), kept across starts.
-    private var expanded: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "treeExpanded") ?? []) {
+    private var expanded: Set<String> = Set((UserDefaults.standard.stringArray(forKey: "treeExpanded") ?? []).filter { !($0 + "/").hasPrefix(Phones.root) }) {
         didSet { UserDefaults.standard.set(Array(expanded), forKey: "treeExpanded") }
     }
 
@@ -154,7 +154,7 @@ final class SidebarView: FlippedView {
 
     /// Appearance › Follow the open folder: the tree opens down to it.
     func follow(_ url: URL) {
-        guard AppSettings.showsSection(.tree), AppSettings.treeFollows, url.isFileURL else { return }
+        guard AppSettings.showsSection(.tree), AppSettings.treeFollows, url.isFileURL, Phones.place(of: url) == nil else { return }
         let target = Mounts.path(url)
         let roots = [FileManager.default.homeDirectoryForCurrentUser.standardizedFileURL.path, "/"]
         guard let root = roots.first(where: { target == $0 || target.hasPrefix($0 == "/" ? "/" : $0 + "/") }) else { return }
