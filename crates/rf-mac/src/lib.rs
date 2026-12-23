@@ -24,6 +24,7 @@ mod rename;
 mod diskusage;
 mod updates;
 mod namequery;
+mod phone;
 // Krenaktron fork: the instant search of NTFS disks, from their MFT
 pub mod mft;
 pub mod ntfsindex;

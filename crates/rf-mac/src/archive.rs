@@ -17,6 +17,15 @@ pub enum ArchiveError {
     /// The archive is encrypted and no password (or a wrong one) was given.
     #[error("password needed")]
     PasswordNeeded,
+    /// Krenaktron fork: a phone (phone.rs): another program holds it; it shows no storage (locked, or only charging); it is gone.
+    #[error("another program is using the phone")]
+    PhoneBusy,
+    #[error("the phone shows no storage")]
+    PhoneLocked,
+    #[error("the phone is no longer connected")]
+    PhoneGone,
+    #[error("stopped")]
+    Stopped,
     #[error("{message}")]
     Failed { message: String },
 }
@@ -45,6 +54,15 @@ pub struct Archive {
     /// Every folder inside the archive (by its path, "" for the top) and what is directly in it.
     /// Folders the archive implies without storing them ("a/b/c.txt" alone) are made up here.
     tree: BTreeMap<String, Vec<Entry>>,
+    /// Krenaktron fork: a phone on the cable instead, browsed the same way.
+    phone: Option<Arc<crate::phone::Phone>>,
+}
+
+/// Krenaktron fork: how far a copy to or from a phone is, in bytes.
+#[derive(uniffi::Record)]
+pub struct Copied {
+    pub done: u64,
+    pub total: u64,
 }
 
 fn norm(p: &str) -> String {
@@ -93,18 +111,63 @@ impl Archive {
             }
         }
         let tree = tree.into_iter().map(|(k, v)| (k, v.into_values().collect())).collect();
-        Ok(Arc::new(Archive { path: p, password, tree }))
+        Ok(Arc::new(Archive { path: p, password, tree, phone: None }))
+    }
+
+    /// Krenaktron fork: the phone `id` ([`crate::phone::phones`]), shown at `path`. Waits for it.
+    #[uniffi::constructor]
+    pub fn phone(id: String, path: String) -> Result<Arc<Self>, ArchiveError> {
+        let phone = Some(crate::phone::Phone::open(&id)?);
+        Ok(Arc::new(Archive { path: path.into(), password: None, tree: BTreeMap::new(), phone }))
+    }
+
+    pub fn is_phone(&self) -> bool {
+        self.phone.is_some()
+    }
+
+    /// A phone's folder is listed when it is shown, not all of them at once. Call it off the main thread, before [`Self::folder`].
+    pub fn prepare(&self, inner: String) -> Result<(), ArchiveError> {
+        self.phone.as_ref().map_or(Ok(()), |p| p.list(&inner))
+    }
+
+    /// Makes a folder in a phone; returns the name it got.
+    pub fn make_folder(&self, inner_dir: String, name: String) -> Result<String, ArchiveError> {
+        let Some(p) = &self.phone else { return Err(ArchiveError::Failed { message: "not a phone".into() }) };
+        p.make_folder(&inner_dir, &name)
+    }
+
+    /// The small picture a phone keeps of a photo or a video.
+    pub fn thumbnail(&self, inner: String) -> Option<Vec<u8>> {
+        self.phone.as_ref()?.thumbnail(&inner)
+    }
+
+    /// How far the copy under way is, and an end to it.
+    pub fn copied(&self) -> Copied {
+        let (done, total) = self.phone.as_ref().map_or((0, 0), |p| p.progress());
+        Copied { done, total }
+    }
+
+    pub fn stop_copy(&self) {
+        if let Some(p) = &self.phone {
+            p.cancel();
+        }
     }
 
     /// Whether `inner` ("" for the top, "a/b") is a folder in the archive.
     pub fn has_folder(&self, inner: String) -> bool {
-        self.tree.contains_key(&norm(&inner))
+        match &self.phone {
+            Some(p) => p.entries(&inner).is_some(),
+            None => self.tree.contains_key(&norm(&inner)),
+        }
     }
 
     /// The folder `inner` as a listing (its rows' paths are `<archive>/<inner>/<name>`).
     pub fn folder(&self, inner: String, column: SortColumn, ascending: bool, folders_first: bool, show_hidden: bool) -> Option<Arc<Folder>> {
         let inner = norm(&inner);
-        let entries = self.tree.get(&inner)?.clone();
+        let entries = match &self.phone {
+            Some(p) => p.entries(&inner)?,
+            None => self.tree.get(&inner)?.clone(),
+        };
         let path = if inner.is_empty() { self.path.clone() } else { self.path.join(&inner) };
         let folder = Folder::from_entries(path, entries);
         folder.arrange(column, ascending, folders_first, show_hidden, String::new(), None, true);
@@ -130,13 +193,13 @@ impl Archive {
     }
 
     pub fn needs_password(&self) -> bool {
-        self.password.is_none() && rf_archive::needs_password(&self.path).unwrap_or(false)
+        self.phone.is_none() && self.password.is_none() && rf_archive::needs_password(&self.path).unwrap_or(false)
     }
 
     /// Whether files can be added, deleted and renamed inside it: ZIP, 7z and the tar family,
     /// not RAR, ISO or split archives (rf_archive::edit).
     pub fn is_editable(&self) -> bool {
-        rf_archive::is_editable(&self.path)
+        self.phone.is_some() || rf_archive::is_editable(&self.path)
     }
 
     /// Adds files and folders from the disk into the folder `inner_dir` ("" for the top); a
@@ -144,6 +207,9 @@ impl Archive {
     /// the main thread. Returns how many files went in.
     pub fn add(&self, sources: Vec<String>, inner_dir: String) -> Result<u64, ArchiveError> {
         let sources: Vec<PathBuf> = sources.into_iter().map(PathBuf::from).collect();
+        if let Some(p) = &self.phone {
+            return p.send(&sources, &inner_dir);
+        }
         let stats = rf_archive::add(&self.path, &sources, &norm(&inner_dir), &self.options(), &mut |_| {}, &|| false)
             .map_err(ArchiveError::from_anyhow)?;
         Ok(stats.added_files)
@@ -151,6 +217,9 @@ impl Archive {
 
     /// Takes these members out (a folder takes everything under it). Blocks.
     pub fn delete(&self, inner_paths: Vec<String>) -> Result<u64, ArchiveError> {
+        if let Some(p) = &self.phone {
+            return p.delete(&inner_paths);
+        }
         let stats = rf_archive::delete(&self.path, &inner_paths, &self.options(), &mut |_| {}, &|| false)
             .map_err(ArchiveError::from_anyhow)?;
         Ok(stats.removed)
@@ -158,6 +227,9 @@ impl Archive {
 
     /// Gives the member at `from` the name `to_name` (its last part only). Blocks.
     pub fn rename(&self, from: String, to_name: String) -> Result<(), ArchiveError> {
+        if let Some(p) = &self.phone {
+            return p.rename(&from, &to_name);
+        }
         rf_archive::rename(&self.path, &from, &to_name, &self.options(), &mut |_| {}, &|| false)
             .map(|_| ())
             .map_err(ArchiveError::from_anyhow)
@@ -166,6 +238,9 @@ impl Archive {
 
 impl Archive {
     fn extract_max(&self, inner_paths: Vec<String>, dest: String, max_bytes: Option<u64>) -> Result<u64, ArchiveError> {
+        if let Some(p) = &self.phone {
+            return p.copy_out(&inner_paths, Path::new(&dest), max_bytes);
+        }
         let only = inner_paths.iter().map(|p| norm(p)).collect();
         let opts = rf_archive::Options { password: self.password.clone(), only, max_bytes };
         let stats = rf_archive::extract_with(&self.path, Path::new(&dest), &opts, &mut |_| {}, &|| false)

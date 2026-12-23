@@ -40,8 +40,18 @@ ring = "0.17"
 # names listed by the server, accented as macOS gives them (netfolders.rs); already in the tree through other crates
 unicode-normalization = "0.1"
 libc = "0.2"
+# Krenaktron fork: Android phones on the cable (phone.rs): MTP in Rust, MIT/Apache-2.0. The version is fixed: the pretend phone of the
+# tests may change in any release
+mtp-rs = "=0.43.1"
+futures = { version = "0.3", default-features = false, features = ["std", "executor"] }
+bytes = "1"
+
+[features]
+# a folder of this Mac as a phone, to try the interface without one (RF_PHONE=<folder>); never in the app people get
+virtual-phone = ["mtp-rs/virtual-device"]
 
 [dev-dependencies]
+mtp-rs = { version = "=0.43.1", features = ["virtual-device"] }
 zip = { version = "9.3", default-features = false, features = ["deflate-flate2-zlib-rs", "deflate64", "aes-crypto"] }
 
 [profile.release]

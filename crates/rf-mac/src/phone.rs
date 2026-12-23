@@ -1,0 +1,664 @@
+//! Krenaktron fork: Android phones (and other MTP devices) on the USB cable (owner's request, 2026-12-23). macOS shows only
+//! their photos, in Image Capture; the whole storage speaks MTP, which mtp-rs (MIT/Apache-2.0) does in Rust.
+//!
+//! A phone is browsed the way an archive is: a place that is no folder of this Mac, whose files are written out when they are
+//! opened, copied or dragged, and into which files are sent (`Archive::phone`, archive.rs). "" is the phone, its storages are the
+//! folders in it. Everything here waits for the phone: off the main thread.
+
+use std::collections::{BTreeMap, HashMap};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, LazyLock, Mutex, MutexGuard, Weak};
+use std::time::{Duration, UNIX_EPOCH};
+
+use futures::StreamExt as _;
+use futures::executor::block_on;
+use mtp_rs::{ByteRange, DEFAULT_CANCEL_TIMEOUT, DateTime, MtpDevice, MtpDeviceInfo, NewObjectInfo, ObjectHandle, ObjectInfo, Storage, UtcOffset};
+use rf_core::entry::{Entry, EntryKind, attrs};
+use unicode_normalization::UnicodeNormalization as _;
+
+use crate::archive::ArchiveError;
+
+type Mtp<T> = Result<T, mtp_rs::Error>;
+
+/// A phone on the cable now.
+#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
+pub struct PhoneInfo {
+    /// What it is opened by: the same for as long as it stays connected.
+    pub id: String,
+    pub name: String,
+}
+
+const APPLE: u16 = 0x05ac;
+
+fn info(d: &MtpDeviceInfo) -> PhoneInfo {
+    let maker = d.manufacturer.clone().unwrap_or_default().trim().to_string();
+    let model = d.product.clone().unwrap_or_default().trim().to_string();
+    // "Redmi Note 9S" says enough; a bare "MTP" or "Android" does not
+    let plain = model.is_empty() || ["mtp", "android", "mtp device"].contains(&model.to_lowercase().as_str());
+    let name = if !plain { model } else if maker.is_empty() { "Android".into() } else { maker };
+    // (it becomes part of a path)
+    PhoneInfo { id: format!("{:x}", d.location_id), name: name.replace(['/', ':'], " ") }
+}
+
+/// The phones connected now, whatever the USB mode they say they are in lets see. Two of the same name are told apart.
+#[uniffi::export]
+pub fn phones() -> Vec<PhoneInfo> {
+    let mut out: Vec<PhoneInfo> = Vec::new();
+    for d in MtpDevice::list_devices().unwrap_or_default().iter().filter(|d| d.vendor_id != APPLE) {
+        let mut p = info(d);
+        let (first, mut n) = (p.name.clone(), 1);
+        while out.iter().any(|o| o.name == p.name) {
+            n += 1;
+            p.name = format!("{first} {n}");
+        }
+        out.push(p);
+    }
+    out
+}
+
+/// Tells when a phone is plugged in or out.
+#[derive(uniffi::Object)]
+pub struct PhoneWatch(Mutex<mtp_rs::DeviceWatch>);
+
+#[uniffi::export]
+impl PhoneWatch {
+    /// `None` when macOS gives no news of USB devices.
+    #[uniffi::constructor]
+    pub fn start() -> Result<Arc<Self>, ArchiveError> {
+        mtp_rs::watch_devices().map(|w| Arc::new(PhoneWatch(Mutex::new(w)))).map_err(|e| ArchiveError::Failed { message: e.to_string() })
+    }
+
+    /// Waits for the next change; false: there will be no more news.
+    pub fn next(&self) -> bool {
+        block_on(self.0.lock().unwrap_or_else(|e| e.into_inner()).next()).is_some()
+    }
+}
+
+/// The phones opened, by id: every window browses the same session, since a phone holds only one.
+static OPENED: LazyLock<Mutex<HashMap<String, Weak<Phone>>>> = LazyLock::new(Default::default);
+
+struct Session {
+    #[allow(dead_code)] // held: the phone's session lasts as long as it
+    device: MtpDevice,
+    storages: Vec<(String, Storage)>,
+}
+
+#[derive(Clone)]
+struct Node {
+    entry: Entry,
+    handle: ObjectHandle,
+}
+
+pub(crate) struct Phone {
+    id: String,
+    session: Mutex<Option<Session>>,
+    /// The folders listed, by their path in it.
+    seen: Mutex<BTreeMap<String, Vec<Node>>>,
+    /// Bytes gone and to go, of the copy under way.
+    done: AtomicU64,
+    total: AtomicU64,
+    stop: AtomicBool,
+}
+
+fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// A path in the phone, its accents with their letters: macOS gives them apart, Android has them together.
+fn norm(p: &str) -> String {
+    p.trim_matches('/').nfc().collect()
+}
+
+fn split(p: &str) -> (&str, &str) {
+    p.rsplit_once('/').unwrap_or(("", p))
+}
+
+fn join(dir: &str, name: &str) -> String {
+    if dir.is_empty() { norm(name) } else { format!("{dir}/{}", norm(name)) }
+}
+
+/// This Mac's hours from UTC at that moment: phones say local time, mostly without saying so.
+fn local_offset(secs: i64) -> UtcOffset {
+    let mut tm: libc::tm = unsafe { std::mem::zeroed() };
+    unsafe { libc::localtime_r(&secs, &mut tm) };
+    UtcOffset::from_minutes((tm.tm_gmtoff / 60) as i16).unwrap_or(UtcOffset::UTC)
+}
+
+fn ms(d: Option<DateTime>) -> i64 {
+    let Some(d) = d else { return 0 };
+    let rough = d.to_unix_seconds_with_fallback(UtcOffset::UTC).unwrap_or(0);
+    d.to_unix_seconds_with_fallback(local_offset(rough)).map_or(0, |s| s * 1000)
+}
+
+fn node(o: &ObjectInfo) -> Node {
+    let mut a = if o.is_folder() { attrs::DIRECTORY } else { 0 };
+    if o.filename.starts_with('.') {
+        a |= attrs::HIDDEN;
+    }
+    let kind = if o.is_folder() { EntryKind::Dir } else { EntryKind::File };
+    Node { entry: Entry::new(&o.filename, kind, if o.is_folder() { 0 } else { o.size }, ms(o.modified), ms(o.created), a), handle: o.handle }
+}
+
+fn failed(e: mtp_rs::Error) -> ArchiveError {
+    if e.is_exclusive_access() {
+        ArchiveError::PhoneBusy
+    } else if e.is_disconnected() || matches!(e, mtp_rs::Error::NoDevice) {
+        ArchiveError::PhoneGone
+    } else if matches!(e, mtp_rs::Error::Cancelled) {
+        ArchiveError::Stopped
+    } else {
+        ArchiveError::Failed { message: e.to_string() }
+    }
+}
+
+fn io(e: std::io::Error) -> mtp_rs::Error {
+    mtp_rs::Error::invalid_data(e.to_string())
+}
+
+/// macOS' camera service takes every phone that is plugged in, for Photos and Image Capture, and lets no one else speak to it.
+/// It is this account's own process and macOS starts it again when it is wanted; ended, it leaves the phone free for a moment.
+fn free_from_cameras() {
+    let me = unsafe { libc::getuid() }.to_string();
+    let _ = std::process::Command::new("/usr/bin/pkill").args(["-9", "-x", "-U", &me, "ptpcamerad"]).status();
+}
+
+fn connect(id: &str) -> Result<Session, ArchiveError> {
+    let place = u64::from_str_radix(id, 16).map_err(|_| ArchiveError::PhoneGone)?;
+    let mut tries = 0;
+    let device = loop {
+        match block_on(MtpDevice::open_by_location(place)) {
+            Ok(d) => break d,
+            Err(e) if e.is_exclusive_access() && tries < 30 => {
+                free_from_cameras();
+                std::thread::sleep(Duration::from_millis(100));
+                tries += 1;
+            }
+            Err(e) => return Err(failed(e)),
+        }
+    };
+    // (with the screen locked, or only charging, Android shows no storage at all)
+    let found = block_on(device.storages()).map_err(failed)?;
+    if found.is_empty() {
+        return Err(ArchiveError::PhoneLocked);
+    }
+    let mut storages: Vec<(String, Storage)> = Vec::new();
+    for s in found {
+        let said = s.info().description.trim().replace(['/', ':'], " ");
+        let first = if said.is_empty() { "Storage".to_string() } else { said };
+        let (mut name, mut n) = (first.clone(), 1);
+        while storages.iter().any(|(o, _)| *o == name) {
+            n += 1;
+            name = format!("{first} {n}");
+        }
+        storages.push((name, s));
+    }
+    Ok(Session { device, storages })
+}
+
+/// A file to be copied: where it is in the phone, and where it goes.
+struct Want {
+    storage: usize,
+    node: Node,
+    dest: PathBuf,
+}
+
+impl Phone {
+    /// Opens the phone `id` ([`phones`]), or gives the one already open.
+    pub(crate) fn open(id: &str) -> Result<Arc<Phone>, ArchiveError> {
+        if let Some(p) = lock(&OPENED).get(id).and_then(Weak::upgrade) {
+            return Ok(p);
+        }
+        let p = Arc::new(Phone {
+            id: id.into(),
+            session: Mutex::new(Some(connect(id)?)),
+            seen: Mutex::default(),
+            done: AtomicU64::new(0),
+            total: AtomicU64::new(0),
+            stop: AtomicBool::new(false),
+        });
+        lock(&OPENED).insert(id.into(), Arc::downgrade(&p));
+        Ok(p)
+    }
+
+    /// Asks the phone. A session that ended (the screen locked for long, the cable touched) is opened again once; `again`: the
+    /// question itself may be asked twice.
+    fn ask<T>(&self, again: bool, f: impl Fn(&Session) -> Mtp<T>) -> Result<T, ArchiveError> {
+        let mut held = lock(&self.session);
+        if held.is_none() {
+            *held = Some(connect(&self.id)?);
+        }
+        let first = f(held.as_ref().expect("opened above"));
+        match first {
+            Ok(v) => Ok(v),
+            Err(e) if e.is_disconnected() || matches!(e, mtp_rs::Error::DeviceReset) => {
+                *held = None;
+                lock(&self.seen).clear();
+                if !again {
+                    return Err(failed(e));
+                }
+                let s = connect(&self.id)?;
+                let v = f(&s).map_err(failed);
+                *held = Some(s);
+                v
+            }
+            Err(e) if again && (e.is_stale_handle() || e.is_retryable()) => {
+                lock(&self.seen).clear();
+                f(held.as_ref().expect("opened above")).map_err(failed)
+            }
+            Err(e) => Err(failed(e)),
+        }
+    }
+
+    fn storage<'a>(s: &'a Session, path: &str) -> Mtp<(usize, &'a Storage)> {
+        let name = path.split('/').next().unwrap_or("");
+        s.storages.iter().position(|(n, _)| norm(n) == name).map(|i| (i, &s.storages[i].1)).ok_or(mtp_rs::Error::NotFound)
+    }
+
+    /// What is in the folder `path`, from memory unless `fresh`.
+    fn children(&self, s: &Session, path: &str, fresh: bool) -> Mtp<Vec<Node>> {
+        if !fresh && let Some(known) = lock(&self.seen).get(path) {
+            return Ok(known.clone());
+        }
+        let found: Vec<Node> = if path.is_empty() {
+            s.storages
+                .iter()
+                .map(|(name, _)| Node { entry: Entry::new(name, EntryKind::Dir, 0, 0, 0, attrs::DIRECTORY), handle: ObjectHandle::ROOT })
+                .collect()
+        } else {
+            let (_, storage) = Self::storage(s, path)?;
+            block_on(storage.list_objects(self.folder(s, path)?))?.iter().map(node).collect()
+        };
+        lock(&self.seen).insert(path.into(), found.clone());
+        Ok(found)
+    }
+
+    /// The folder at `path`: `None` for the top of a storage.
+    fn folder(&self, s: &Session, path: &str) -> Mtp<Option<ObjectHandle>> {
+        if !path.contains('/') {
+            return Ok(None);
+        }
+        let n = self.at(s, path)?;
+        if n.entry.is_dir() { Ok(Some(n.handle)) } else { Err(mtp_rs::Error::NotFound) }
+    }
+
+    fn at(&self, s: &Session, path: &str) -> Mtp<Node> {
+        let (dir, name) = split(path);
+        let find = |all: Vec<Node>| all.into_iter().find(|n| norm(&n.entry.name) == name);
+        if let Some(n) = find(self.children(s, dir, false)?) {
+            return Ok(n);
+        }
+        find(self.children(s, dir, true)?).ok_or(mtp_rs::Error::NotFound)
+    }
+
+    /// Lists a folder again.
+    pub(crate) fn list(&self, inner: &str) -> Result<(), ArchiveError> {
+        self.ask(true, |s| self.children(s, &norm(inner), true)).map(|_| ())
+    }
+
+    /// The folder's items as last listed.
+    pub(crate) fn entries(&self, inner: &str) -> Option<Vec<Entry>> {
+        lock(&self.seen).get(&norm(inner)).map(|v| v.iter().map(|n| n.entry.clone()).collect())
+    }
+
+    /// Every file under `path`, and the folders made for them in `dest`.
+    fn gather(&self, s: &Session, path: &str, n: Node, dest: PathBuf, files: &mut Vec<Want>) -> Mtp<()> {
+        if self.stop.load(Ordering::Relaxed) {
+            return Err(mtp_rs::Error::Cancelled);
+        }
+        if n.entry.is_dir() {
+            std::fs::create_dir_all(&dest).map_err(io)?;
+            for c in self.children(s, path, false)? {
+                let (p, d) = (join(path, &c.entry.name), dest.join(&*c.entry.name));
+                self.gather(s, &p, c, d, files)?;
+            }
+            return Ok(());
+        }
+        let (storage, _) = Self::storage(s, path)?;
+        self.total.fetch_add(n.entry.size, Ordering::Relaxed);
+        files.push(Want { storage, node: n, dest });
+        Ok(())
+    }
+
+    /// Writes `inner` (a folder with all that is in it; none: the whole phone) into `dest`, keeping their paths.
+    pub(crate) fn copy_out(&self, inner: &[String], dest: &Path, max_bytes: Option<u64>) -> Result<u64, ArchiveError> {
+        self.begin();
+        self.ask(false, |s| {
+            let mut files = Vec::new();
+            let all: Vec<String> = if inner.is_empty() { s.storages.iter().map(|(n, _)| norm(n)).collect() } else { inner.iter().map(|p| norm(p)).collect() };
+            for p in &all {
+                let n = self.at(s, p)?;
+                // (the names as the caller spelled them, so it finds what it asked for)
+                let to = inner.iter().find(|i| norm(i) == *p).map_or(p.as_str(), |i| i.trim_matches('/'));
+                if let Some(dir) = dest.join(to).parent() {
+                    std::fs::create_dir_all(dir).map_err(io)?;
+                }
+                self.gather(s, p, n, dest.join(to), &mut files)?;
+            }
+            if max_bytes.is_some_and(|m| self.total.load(Ordering::Relaxed) > m) {
+                return Err(mtp_rs::Error::invalid_data("too large to preview"));
+            }
+            for w in &files {
+                self.copy_one(&s.storages[w.storage].1, w)?;
+            }
+            Ok(files.len() as u64)
+        })
+    }
+
+    fn copy_one(&self, storage: &Storage, w: &Want) -> Mtp<()> {
+        use std::io::Write as _;
+        // under another name until it is whole: a copy cut short never looks like the file
+        let part = w.dest.with_file_name(format!(".{}.part", w.dest.file_name().unwrap_or_default().to_string_lossy()));
+        let write = || -> Mtp<()> {
+            let mut out = std::io::BufWriter::with_capacity(1 << 20, std::fs::File::create(&part).map_err(io)?);
+            let mut got = block_on(storage.download(w.node.handle, ByteRange::Full))?;
+            let mut n = 0;
+            while let Some(chunk) = block_on(got.next_chunk()) {
+                let chunk = chunk?;
+                out.write_all(&chunk).map_err(io)?;
+                n += chunk.len() as u64;
+                self.done.fetch_add(chunk.len() as u64, Ordering::Relaxed);
+                if self.stop.load(Ordering::Relaxed) {
+                    let _ = block_on(got.cancel(DEFAULT_CANCEL_TIMEOUT));
+                    return Err(mtp_rs::Error::Cancelled);
+                }
+            }
+            if n != got.size() {
+                return Err(mtp_rs::Error::invalid_data(format!("{}: {n} bytes of {}", w.node.entry.name, got.size())));
+            }
+            let file = out.into_inner().map_err(|e| io(e.into_error()))?;
+            if w.node.entry.modified_ms > 0 {
+                let _ = file.set_modified(UNIX_EPOCH + Duration::from_millis(w.node.entry.modified_ms as u64));
+            }
+            std::fs::rename(&part, &w.dest).map_err(io)
+        };
+        write().inspect_err(|_| {
+            let _ = std::fs::remove_file(&part);
+        })
+    }
+
+    /// Sends files and folders of this Mac into the folder `inner`; a name taken there becomes "name (2)". Nothing in the phone is
+    /// replaced.
+    pub(crate) fn send(&self, sources: &[PathBuf], inner: &str) -> Result<u64, ArchiveError> {
+        self.begin();
+        let dir = norm(inner);
+        for s in sources {
+            self.total.fetch_add(size_of(s), Ordering::Relaxed);
+        }
+        let sent = self.ask(false, |s| {
+            if dir.is_empty() {
+                return Err(mtp_rs::Error::AccessDenied);
+            }
+            let (_, storage) = Self::storage(s, &dir)?;
+            let parent = self.folder(s, &dir)?;
+            let mut names: Vec<String> = self.children(s, &dir, true)?.iter().map(|n| norm(&n.entry.name).to_lowercase()).collect();
+            let mut files = 0;
+            for src in sources {
+                let name = free_name(&src.file_name().unwrap_or_default().to_string_lossy(), src.is_dir(), &names);
+                names.push(name.to_lowercase());
+                files += self.send_one(storage, src, &name, parent)?;
+            }
+            Ok(files)
+        });
+        // (also when it stopped half way: what is there now is seen)
+        lock(&self.seen).retain(|p, _| *p != dir);
+        sent
+    }
+
+    fn send_one(&self, storage: &Storage, src: &Path, name: &str, parent: Option<ObjectHandle>) -> Mtp<u64> {
+        if self.stop.load(Ordering::Relaxed) {
+            return Err(mtp_rs::Error::Cancelled);
+        }
+        let m = std::fs::metadata(src).map_err(io)?;
+        if m.is_dir() {
+            let made = block_on(storage.create_folder(parent, name))?;
+            let mut files = 0;
+            let mut inside: Vec<_> = std::fs::read_dir(src).map_err(io)?.flatten().map(|e| e.path()).filter(|p| !macs_own(p)).collect();
+            inside.sort();
+            for p in inside {
+                let n: String = p.file_name().unwrap_or_default().to_string_lossy().nfc().collect();
+                files += self.send_one(storage, &p, &n, Some(made))?;
+            }
+            return Ok(files);
+        }
+        let mut what = NewObjectInfo::file(name, m.len());
+        if let Some(secs) = m.modified().ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok()).map(|d| d.as_secs() as i64)
+            && let Some(d) = DateTime::from_unix_seconds(secs, local_offset(secs))
+        {
+            // (local time without its offset is what every Android understands)
+            what = what.with_modified(DateTime::new(d.year, d.month, d.day, d.hour, d.minute, d.second).unwrap_or(d));
+        }
+        let pieces = Pieces { file: std::fs::File::open(src).map_err(io)?, phone: self };
+        block_on(storage.upload(parent, what, futures::stream::iter(pieces)))
+            .map(|_| 1)
+            .map_err(|e| if self.stop.load(Ordering::Relaxed) { mtp_rs::Error::Cancelled } else { e.into() })
+    }
+
+    pub(crate) fn delete(&self, inner: &[String]) -> Result<u64, ArchiveError> {
+        self.change(inner.iter().map(|p| split(&norm(p)).0.to_string()), |s| {
+            for p in inner {
+                let p = norm(p);
+                // a storage is not a thing to delete
+                if !p.contains('/') {
+                    return Err(mtp_rs::Error::AccessDenied);
+                }
+                block_on(Self::storage(s, &p)?.1.delete(self.at(s, &p)?.handle))?;
+            }
+            Ok(inner.len() as u64)
+        })
+    }
+
+    pub(crate) fn rename(&self, from: &str, to: &str) -> Result<(), ArchiveError> {
+        let from = norm(from);
+        let dir = split(&from).0.to_string();
+        self.change([dir.clone()].into_iter(), |s| {
+            if !from.contains('/') {
+                return Err(mtp_rs::Error::AccessDenied);
+            }
+            let to = norm(to);
+            // (another item's name: Android would answer yes and leave two, or lose one)
+            let me = self.at(s, &from)?;
+            if self.children(s, &dir, false)?.iter().any(|n| n.handle != me.handle && norm(&n.entry.name).eq_ignore_ascii_case(&to)) {
+                return Err(mtp_rs::Error::AlreadyExists);
+            }
+            block_on(Self::storage(s, &from)?.1.rename(me.handle, &to))
+        })
+    }
+
+    /// Makes a folder in `inner`; a name taken becomes "name (2)". Returns the name it got.
+    pub(crate) fn make_folder(&self, inner: &str, name: &str) -> Result<String, ArchiveError> {
+        let dir = norm(inner);
+        self.change([dir.clone()].into_iter(), |s| {
+            if dir.is_empty() {
+                return Err(mtp_rs::Error::AccessDenied);
+            }
+            let names: Vec<String> = self.children(s, &dir, true)?.iter().map(|n| norm(&n.entry.name).to_lowercase()).collect();
+            let name = free_name(name, true, &names);
+            block_on(Self::storage(s, &dir)?.1.create_folder(self.folder(s, &dir)?, &name))?;
+            Ok(name)
+        })
+    }
+
+    fn change<T>(&self, dirs: impl Iterator<Item = String>, f: impl Fn(&Session) -> Mtp<T>) -> Result<T, ArchiveError> {
+        let done = self.ask(false, f);
+        // a folder renamed or deleted takes what is known of its inside along
+        let dirs: Vec<String> = dirs.collect();
+        lock(&self.seen).retain(|p, _| !dirs.iter().any(|d| p == d || p.starts_with(&format!("{d}/"))));
+        done
+    }
+
+    /// The small picture the phone keeps of a photo or a video.
+    pub(crate) fn thumbnail(&self, inner: &str) -> Option<Vec<u8>> {
+        let p = norm(inner);
+        self.ask(true, |s| block_on(Self::storage(s, &p)?.1.thumbnail(self.at(s, &p)?.handle))).ok().filter(|b| !b.is_empty())
+    }
+
+    fn begin(&self) {
+        self.done.store(0, Ordering::Relaxed);
+        self.total.store(0, Ordering::Relaxed);
+        self.stop.store(false, Ordering::Relaxed);
+    }
+
+    pub(crate) fn progress(&self) -> (u64, u64) {
+        (self.done.load(Ordering::Relaxed), self.total.load(Ordering::Relaxed))
+    }
+
+    pub(crate) fn cancel(&self) {
+        self.stop.store(true, Ordering::Relaxed);
+    }
+}
+
+/// A file read a piece at a time, counted as it goes.
+struct Pieces<'a> {
+    file: std::fs::File,
+    phone: &'a Phone,
+}
+
+impl Iterator for Pieces<'_> {
+    type Item = std::io::Result<bytes::Bytes>;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        use std::io::Read as _;
+        if self.phone.stop.load(Ordering::Relaxed) {
+            return Some(Err(std::io::ErrorKind::Interrupted.into()));
+        }
+        let mut piece = vec![0u8; 256 << 10];
+        match self.file.read(&mut piece) {
+            Ok(0) => None,
+            Ok(n) => {
+                piece.truncate(n);
+                self.phone.done.fetch_add(n as u64, Ordering::Relaxed);
+                Some(Ok(piece.into()))
+            }
+            Err(e) => Some(Err(e)),
+        }
+    }
+}
+
+/// What macOS keeps in folders for itself, of no use in a phone.
+fn macs_own(p: &Path) -> bool {
+    let n = p.file_name().unwrap_or_default().to_string_lossy();
+    n == ".DS_Store" || n == ".localized" || n.starts_with("._")
+}
+
+fn size_of(p: &Path) -> u64 {
+    match std::fs::metadata(p) {
+        Ok(m) if m.is_dir() => std::fs::read_dir(p).map_or(0, |d| d.flatten().map(|e| e.path()).filter(|p| !macs_own(p)).map(|p| size_of(&p)).sum()),
+        Ok(m) => m.len(),
+        Err(_) => 0,
+    }
+}
+
+/// `name`, or "name (2)", "name (3)"… when it is taken (`taken`: in lower case; Android's storage does not tell capitals apart).
+fn free_name(name: &str, dir: bool, taken: &[String]) -> String {
+    let name: String = name.nfc().collect();
+    let (stem, ext) = match name.rsplit_once('.') {
+        Some((s, e)) if !dir && !s.is_empty() => (s.to_string(), format!(".{e}")),
+        _ => (name.clone(), String::new()),
+    };
+    let mut out = name;
+    let mut n = 1;
+    while taken.contains(&out.to_lowercase()) {
+        n += 1;
+        out = format!("{stem} ({n}){ext}");
+    }
+    out
+}
+
+/// A phone that is a folder of this Mac, to try all of it without one on the cable (the `virtual-phone` feature: never in the app
+/// people get). Returns its id.
+#[cfg(any(test, feature = "virtual-phone"))]
+pub(crate) fn plug_in(name: &str, dir: &Path) -> String {
+    use mtp_rs::virtual_device::{VirtualDeviceConfig, VirtualStorageConfig, register_virtual_device};
+    let d = register_virtual_device(&VirtualDeviceConfig {
+        manufacturer: "Test".into(),
+        model: name.into(),
+        serial: format!("virtual-{name}"),
+        storages: vec![VirtualStorageConfig { description: "Internal shared storage".into(), capacity: 64 << 30, backing_dir: dir.into(), read_only: false }],
+        ..Default::default()
+    });
+    format!("{:x}", d.location_id)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::SortColumn;
+    use crate::archive::Archive;
+
+    fn scratch(what: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("rf-phone-{what}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    fn names(a: &Archive, dir: &str) -> Vec<String> {
+        a.prepare(dir.into()).unwrap();
+        let f = a.folder(dir.into(), SortColumn::Name, true, true, false).unwrap();
+        (0..f.count()).map(|r| f.item(r).unwrap().name).collect()
+    }
+
+    const TOP: &str = "Internal shared storage";
+
+    #[test]
+    fn a_phone_is_browsed_and_copied_both_ways() {
+        let (dir, mac) = (scratch("dev"), scratch("mac"));
+        std::fs::create_dir_all(dir.join("DCIM/Camera")).unwrap();
+        std::fs::create_dir_all(dir.join("Músicas")).unwrap();
+        let big: Vec<u8> = (0..3_000_000u32).map(|i| (i % 251) as u8).collect();
+        std::fs::write(dir.join("DCIM/Camera/a.jpg"), &big).unwrap();
+        std::fs::write(dir.join("DCIM/Camera/vazio.txt"), b"").unwrap();
+        std::fs::write(dir.join("Músicas/canção.mp3"), b"abc").unwrap();
+        let id = plug_in("Pixel Test", &dir);
+        assert!(phones().iter().any(|p| p.id == id && p.name == "Pixel Test"));
+        let a = Archive::phone(id, "/Phones/Pixel Test".into()).unwrap();
+        assert!(a.is_phone() && a.is_editable() && !a.needs_password());
+        assert_eq!(names(&a, ""), [TOP]);
+        assert_eq!(names(&a, TOP), ["DCIM", "Músicas"]);
+        assert_eq!(names(&a, &format!("{TOP}/DCIM/Camera")), ["a.jpg", "vazio.txt"]);
+        // out: a folder with what is in it, and a name whose accents macOS wrote apart
+        let music: String = format!("{TOP}/Músicas/canção.mp3").nfd().collect();
+        assert_eq!(a.extract(vec![format!("{TOP}/DCIM"), music.clone()], mac.display().to_string()).unwrap(), 3);
+        assert_eq!(std::fs::read(mac.join(TOP).join("DCIM/Camera/a.jpg")).unwrap(), big);
+        assert_eq!(std::fs::read(mac.join(&music)).unwrap(), b"abc");
+        assert_eq!(a.copied().done, 3_000_003);
+        assert!(a.extract(vec![format!("{TOP}/não existe")], mac.display().to_string()).is_err());
+        // in: a folder, and a name that is taken, which is not replaced
+        let send = mac.join("Envio");
+        std::fs::create_dir_all(send.join("dentro")).unwrap();
+        std::fs::write(send.join("dentro/b.bin"), &big).unwrap();
+        std::fs::write(send.join(".DS_Store"), b"x").unwrap();
+        std::fs::write(mac.join("a.jpg"), b"other").unwrap();
+        let camera = format!("{TOP}/DCIM/Camera");
+        assert_eq!(a.add(vec![send.display().to_string(), mac.join("a.jpg").display().to_string()], camera.clone()).unwrap(), 2);
+        assert_eq!(names(&a, &camera), ["Envio", "a (2).jpg", "a.jpg", "vazio.txt"]);
+        assert_eq!(std::fs::read(dir.join("DCIM/Camera/a.jpg")).unwrap(), big);
+        assert_eq!(std::fs::read(dir.join("DCIM/Camera/a (2).jpg")).unwrap(), b"other");
+        assert_eq!(std::fs::read(dir.join("DCIM/Camera/Envio/dentro/b.bin")).unwrap(), big);
+        assert!(!dir.join("DCIM/Camera/Envio/.DS_Store").exists());
+        // a new folder, a new name, and out it goes
+        assert_eq!(a.make_folder(camera.clone(), "Nova".into()).unwrap(), "Nova");
+        assert_eq!(a.make_folder(camera.clone(), "nova".into()).unwrap(), "nova (2)");
+        a.rename(format!("{camera}/Nova"), "Férias".into()).unwrap();
+        assert!(a.rename(format!("{camera}/Férias"), "A.JPG".into()).is_err());
+        assert!(dir.join("DCIM/Camera/Férias").is_dir());
+        assert_eq!(a.delete(vec![format!("{camera}/Envio"), format!("{camera}/a (2).jpg")]).unwrap(), 2);
+        assert!(!dir.join("DCIM/Camera/Envio").exists());
+        assert_eq!(names(&a, &camera), ["Férias", "nova (2)", "a.jpg", "vazio.txt"]);
+        // the storages themselves are not to be touched
+        assert!(a.delete(vec![TOP.into()]).is_err() && a.add(vec![mac.join("a.jpg").display().to_string()], String::new()).is_err());
+        let _ = std::fs::remove_dir_all(&dir);
+        let _ = std::fs::remove_dir_all(&mac);
+    }
+
+    #[test]
+    fn names_are_not_taken_twice() {
+        let taken = ["foto.jpg".to_string(), "foto (2).jpg".into(), "v1.0".into()];
+        assert_eq!(free_name("Foto.jpg", false, &taken), "Foto (3).jpg");
+        assert_eq!(free_name("v1.0", true, &taken), "v1.0 (2)");
+        assert_eq!(free_name("nova.jpg", false, &taken), "nova.jpg");
+        assert_eq!(join("a", "b"), "a/b");
+        assert_eq!(split("a/b/c"), ("a/b", "c"));
+    }
+}
