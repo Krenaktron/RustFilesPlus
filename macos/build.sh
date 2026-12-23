@@ -10,10 +10,10 @@ export MACOSX_DEPLOYMENT_TARGET=26.0
 SWIFT_SRC=macos/Sources
 
 # Krenaktron fork: the compilers write source paths into the programs (panic messages, asserts); the home folder's
-# name is the builder's, so it is written as "~" instead.
-export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$HOME=~"
-export CFLAGS="${CFLAGS:-} -ffile-prefix-map=$HOME=~"
-export CXXFLAGS="${CXXFLAGS:-} -ffile-prefix-map=$HOME=~"
+# name is the builder's, so it is written as "~" instead, and the project's folder as "rustfilesplus".
+export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$HOME=~ --remap-path-prefix=$PWD=rustfilesplus"
+export CFLAGS="${CFLAGS:-} -ffile-prefix-map=$HOME=~ -ffile-prefix-map=$PWD=rustfilesplus"
+export CXXFLAGS="${CXXFLAGS:-} -ffile-prefix-map=$HOME=~ -ffile-prefix-map=$PWD=rustfilesplus"
 
 # rf-mac is a workspace of its own (the root workspace is the Windows app's); its build goes
 # to target/mac so it never disturbs the Windows build's files.
