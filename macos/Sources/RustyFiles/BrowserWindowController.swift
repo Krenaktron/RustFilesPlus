@@ -109,6 +109,12 @@ final class BrowserTab {
             ?? FileManager.default.homeDirectoryForCurrentUser
     }
 
+    /// Krenaktron fork: the results of a search, of either kind.
+    var showsResults: Bool { Self.isSearch(url) }
+    static func isSearch(_ url: URL) -> Bool {
+        url.scheme == "rustyfiles" && ["search", "instant"].contains(URLComponents(url: url, resolvingAgainstBaseURL: false)?.path ?? "")
+    }
+
     var instantQuery: String? {
         guard url.scheme == "rustyfiles", let c = URLComponents(url: url, resolvingAgainstBaseURL: false), c.path == "instant" else { return nil }
         return c.queryItems?.first(where: { $0.name == "q" })?.value ?? ""
@@ -557,6 +563,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
             self?.showInstant(text)
         }
         omni.instantHint = { [weak self] in self?.instantHint ?? "" }
+        omni.onLeave = { [weak self] in self?.leaveSearch() }
         omni.onScope = { [weak self] instant in self?.searchScopeChanged(instant: instant) }
         NotificationCenter.default.addObserver(self, selector: #selector(ntfsIndexChanged), name: .rfNtfsIndexChanged, object: nil)
         // Krenaktron fork: a network computer's counts: the box's hint only, nothing reloads
@@ -1287,6 +1294,29 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
         }
     }
 
+    /// Krenaktron fork: × in the search box: back to the place the search was made from, as it was, past every search made there.
+    /// Forward still goes to the results.
+    private func leaveSearch() {
+        instantTimer?.cancel()
+        guard tab.showsResults else { return }
+        if let i = tab.back.lastIndex(where: { !BrowserTab.isSearch($0) }) {
+            tab.forward += [tab.url] + tab.back[(i + 1)...].reversed()
+            tab.url = tab.back[i]
+            tab.back.removeSubrange(i...)
+        } else {
+            // a tab opened on the results
+            let folder = tab.folderToSearch
+            tab.forward.append(tab.url)
+            tab.back.removeAll()
+            tab.url = folder
+        }
+        tab.selection = []
+        tab.scrollY = nil
+        load(tab)
+        refreshTabs()
+        list.focus()
+    }
+
     /// Whether ⚡ has something to search in `folder`: a disk read here or a share of a network computer, holding it or in it.
     private static func instantCovers(_ folder: URL) -> Bool {
         let f = folder.path == "/" ? "" : folder.path
@@ -1731,7 +1761,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
         if tab.instantQuery != nil || tab.searchSpec != nil, list.selectedURLs.count == 1, let picked = list.selectedURLs.first {
             navBar.omnibar.currentPath = picked.path
         }
-        navBar.omnibar.instantQuery = tab.instantQuery ?? ""
+        navBar.omnibar.shownQuery = tab.instantQuery ?? tab.searchSpec?.query
         // Krenaktron fork: ⚡ in this folder: the box says which
         if AppSettings.instantInFolder { navBar.omnibar.refreshInstantHint() }
         sidebar.selectedURL = tab.url

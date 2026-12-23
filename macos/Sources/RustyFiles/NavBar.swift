@@ -226,6 +226,8 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
     let scopeButton = IconButton(icon: "folder", size: NSSize(width: 24, height: 24), iconSize: 13)
     /// Another place was chosen (for ⚡: true): results on screen are searched again there.
     var onScope: ((Bool) -> Void)?
+    /// Krenaktron fork: × while results are shown: the search is left, back to the folder as it was.
+    var onLeave: (() -> Void)?
     /// Krenaktron fork: the classic Search button at the end of the box (what Enter does).
     let goButton = SearchGoButton(String(localized: "Search"))
     private var filterTimer: DispatchWorkItem?
@@ -431,13 +433,13 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
         }
     }
 
-    /// Krenaktron fork: what the search box shows and which of its buttons (× only with text in the box).
+    /// Krenaktron fork: what the search box shows and which of its buttons (× with text in the box or results shown).
     private func updateFieldButtons() {
         let open = searchOpen
         let instant = boxKind == .instant
         field.isHidden = !open
         searchArea.isHidden = !open
-        clearButton.isHidden = !open || field.stringValue.isEmpty
+        clearButton.isHidden = !open || (field.stringValue.isEmpty && shownQuery == nil)
         recentButton.isHidden = !open || !instant
         // (which disks: only when every disk is searched)
         disksButton.isHidden = !open || !instant || AppSettings.instantInFolder
@@ -454,16 +456,11 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
         needsDisplay = true
     }
 
-    /// The search box while nobody types in it: the instant search shown in the tab, or empty for the filter.
+    /// The search box while nobody types in it: the search whose results the tab shows, or empty.
     private func showIdleBox() {
         guard !searching else { return }
-        if searchKind == .instant {
-            setHint(instantHint?())
-            field.stringValue = instantQuery
-        } else {
-            setHint(filterPlaceholder)
-            field.stringValue = ""
-        }
+        setHint(searchKind == .instant ? instantHint?() : filterPlaceholder)
+        field.stringValue = shownQuery ?? ""
     }
 
     /// Krenaktron fork: the search of the box looks in the folder shown (and its subfolders), not everywhere.
@@ -497,7 +494,15 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
             : String(localized: "Name · Enter or Search looks in this folder and its subfolders")
     }
 
+    /// ×: clears the box; with results shown it also leaves the search, back to the folder (owner, 2026-12-23).
     private func clearText() {
+        filterTimer?.cancel()
+        if shownQuery != nil {
+            field.stringValue = ""
+            end()
+            onLeave?()
+            return
+        }
         if !searching { begin(searchKind, keepText: true) }
         field.stringValue = ""
         submitted = nil
@@ -614,6 +619,13 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
         // one thing at a time, as before: a path typed ends a search (a filter is cleared), a search ends a path
         if m == .path, searching { end() }
         if m != .path, mode == .path { endPath() }
+        // Krenaktron fork: from one search to the other, the text typed goes along (owner, 2026-12-23)
+        let switching = searching && mode != m
+        if switching {
+            filterTimer?.cancel()
+            suggestions.hide()
+            if mode == .filter { onFilter?("") }
+        }
         mode = m
         submitted = nil
         defer { updateFieldButtons() }
@@ -627,24 +639,25 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
         }
         searchKind = m
         AppSettings.searchBoxKind = m
-        if m == .instant {
-            // the box says what the instant search covers; a search already shown keeps its text
-            setHint(instantHint?())
-            if !keepText { field.stringValue = instantQuery }
-        } else {
-            setHint(filterPlaceholder)
-            if !keepText { field.stringValue = "" }
-        }
+        // the box says what the search covers; a search already shown keeps its text
+        setHint(m == .instant ? instantHint?() : filterPlaceholder)
+        if !keepText, field.stringValue.isEmpty { field.stringValue = shownQuery ?? "" }
         needsLayout = true
         layoutSubtreeIfNeeded()
         if window?.firstResponder !== field.currentEditor() { window?.makeFirstResponder(field) }
         if !keepText { field.currentEditor()?.selectAll(nil) }
-        if keepText, m == .filter, !field.stringValue.isEmpty { onFilter?(field.stringValue) }
+        // Search as you type: the other search follows the text at once, as if it had just been typed
+        if switching, AppSettings.instantLive, !field.stringValue.isEmpty {
+            if m == .instant { onInstant?(field.stringValue) } else if shownQuery == nil { onFilter?(field.stringValue) }
+        }
     }
 
     /// The filter box opened with `text` already typed (Settings › Typing in a folder filters it).
     func begin(filterWith text: String) {
-        if mode != .filter { begin(.filter) }
+        if mode != .filter {
+            begin(.filter)
+            field.stringValue = ""
+        }
         field.stringValue += text
         field.currentEditor()?.selectedRange = NSRange(location: (field.stringValue as NSString).length, length: 0)
         onFilter?(field.stringValue)
@@ -673,9 +686,14 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
         if typing { window?.makeFirstResponder(nil) }
     }
 
-    /// Krenaktron fork: the text of the instant search shown in the tab (the box opens with it).
-    var instantQuery = "" {
-        didSet { if !searching, searchKind == .instant, oldValue != instantQuery { field.stringValue = instantQuery; updateFieldButtons() } }
+    /// Krenaktron fork: the text of the search, of either kind, whose results the tab shows (nil: it shows no results). The box
+    /// opens with it.
+    var shownQuery: String? {
+        didSet {
+            guard oldValue != shownQuery else { return }
+            if !searching { field.stringValue = shownQuery ?? "" }
+            updateFieldButtons()
+        }
     }
 
     /// Krenaktron fork: a disk was read or removed: the instant box says so at once.
