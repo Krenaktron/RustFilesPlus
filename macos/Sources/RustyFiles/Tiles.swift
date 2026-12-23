@@ -75,12 +75,23 @@ final class ThumbnailCache {
             Phones.picture(phone.archive, phone.inner) { cg in Task { @MainActor in ThumbnailCache.shared.arrived(cg, key, scale) } }
             return
         }
+        generate(URL(fileURLWithPath: path, isDirectory: false), scale) { cg in
+            // Krenaktron fork: a file macOS lists on a Windows share but cannot open (ApartFiles.swift)
+            guard cg == nil, ApartFiles.may(path) else { return ThumbnailCache.shared.arrived(cg, key, scale) }
+            ApartFiles.copy(path) { file in
+                guard let file else { return ThumbnailCache.shared.arrived(nil, key, scale) }
+                ThumbnailCache.shared.generate(file, scale) { ThumbnailCache.shared.arrived($0, key, scale) }
+            }
+        }
+    }
+
+    private func generate(_ file: URL, _ scale: CGFloat, done: @escaping @MainActor (CGImage?) -> Void) {
         let side = TileMetrics.visual
         let request = QLThumbnailGenerator.Request(
-            fileAt: URL(fileURLWithPath: path, isDirectory: false), size: CGSize(width: side, height: side), scale: scale, representationTypes: .thumbnail)
+            fileAt: file, size: CGSize(width: side, height: side), scale: scale, representationTypes: .thumbnail)
         QLThumbnailGenerator.shared.generateBestRepresentation(for: request) { rep, _ in
             let cg = rep?.cgImage
-            Task { @MainActor in ThumbnailCache.shared.arrived(cg, key, scale) }
+            Task { @MainActor in done(cg) }
         }
     }
 
@@ -110,6 +121,7 @@ final class ThumbnailCache {
         let gone = keys.filter { $0.hasPrefix(prefix) }
         for path in gone { images.removeObject(forKey: path as NSString) }
         keys.subtract(gone)
+        ApartFiles.forget(under: prefix)
         failed = failed.filter { !$0.hasPrefix(prefix) }
     }
 }

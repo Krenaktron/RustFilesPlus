@@ -1,6 +1,7 @@
 //! Krenaktron fork (2026-12-20): folders on the shares of a computer with RustFilesPlus Server, listed by the server. Over SMB
 //! macOS asks for every item apart (3 to 10 s for a folder of 2,500); the server reads the folder on its own disk and sends
-//! the whole list at once. Only the list comes this way: opening, copying and renaming go through the share as before.
+//! the whole list at once. Only the list comes this way: opening, copying and renaming go through the share as before (but for the
+//! picture of a file macOS cannot open there: `fetch_apart`).
 //!
 //! Never a wrong or stale list: the server reads the folder when asked, and the share's root must have been made at the same
 //! moment here and there, or it is another computer's (two with a share of the same name). In any doubt, or with a server that
@@ -15,7 +16,7 @@ use rayon::prelude::*;
 use rf_core::entry::{Entry, EntryKind, attrs};
 use unicode_normalization::UnicodeNormalization;
 
-use crate::netproto::{Client, Listing, Place, TagsAsk, WireItem, WireTags, unhex};
+use crate::netproto::{Client, Listing, Place, ReadAsk, TagsAsk, WireItem, WireTags, unhex};
 use crate::netsearch::NetServer;
 
 /// The servers of this Mac, for `Folder::open`, which is only given a path.
@@ -283,6 +284,44 @@ pub fn item_tags(paths: Vec<String>) -> ManyTags {
         }
     }
     ManyTags { found, left }
+}
+
+/// Writes the file at `path`, of `max` bytes at most, to `dest`, when it is one macOS cannot open through its share: its name, or a
+/// folder's on the way, is kept on the Windows disk with an accent apart from its letter (copied there from an old Mac), and macOS
+/// always asks for the accent with its letter (owner's report, 2026-12-23: no thumbnail, no preview, and fine on the PC). False: it
+/// opens as any other, or its computer has no server that can send it. For showing it only: what is done to the copy does not reach
+/// the original. Waits on the network.
+#[uniffi::export]
+pub fn fetch_apart(path: String, dest: String, max: u64) -> bool {
+    // (`Path::exists` is false for any error; a file only refused or busy is not one of these)
+    let missing = || std::fs::metadata(&path).is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound);
+    if path.is_ascii() || !path.starts_with("/Volumes/") || !missing() {
+        return false;
+    }
+    let part = format!("{dest}.part");
+    let got = asked(Path::new(&path), |s, at| {
+        let ask = ReadAsk { v: at.v.clone(), d: at.d.clone(), max };
+        let written = s.file_line(|line, address, pairing| {
+            line.ask(address, pairing, PATIENT, |c| {
+                let mut out = std::io::BufWriter::new(std::fs::File::create(&part)?);
+                let written = c.read(&ask, &mut out)?;
+                std::io::Write::flush(&mut out)?;
+                Ok(written)
+            })
+        })?;
+        Some((0, written))
+    });
+    // whole, with the original's date, or not at all
+    let whole = got.is_some_and(|written| {
+        if let (Ok(f), Ok(ms)) = (std::fs::File::options().write(true).open(&part), u64::try_from(written)) {
+            let _ = f.set_modified(std::time::UNIX_EPOCH + Duration::from_millis(ms));
+        }
+        std::fs::rename(&part, &dest).is_ok()
+    });
+    if !whole {
+        let _ = std::fs::remove_file(&part);
+    }
+    whole
 }
 
 /// How many items the folder at `path` holds, as Finder counts them (names starting with a dot are left out). Blocks on the

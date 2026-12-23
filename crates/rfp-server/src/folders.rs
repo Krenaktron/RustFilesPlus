@@ -8,7 +8,9 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use rayon::prelude::*;
 
-use crate::netproto::{Place, ShareInfo, TagsAsk, WireItem, WireTags, hex};
+use unicode_normalization::UnicodeNormalization;
+
+use crate::netproto::{Place, ReadAsk, ShareInfo, TagsAsk, WireItem, WireTags, hex};
 
 /// Where a place is on this computer. Only what a share shows is listed, and only plain names: no `..`, no stream (`a:b`).
 pub fn real_path(shares: &[ShareInfo], at: &Place) -> Option<PathBuf> {
@@ -122,6 +124,64 @@ pub fn tags(shares: &[ShareInfo], ask: &TagsAsk) -> std::io::Result<(i64, Vec<Wi
     Ok((made, few.install(look)))
 }
 
+/// Where `parts` (accents with their letters) really is under `base`, when a name on the way is kept on the disk with an accent apart
+/// from its letter; `None`: every name is as asked, and the Mac opens the file through the share itself, or there is no such file.
+/// The names are compared with what the disk lists, not tried: a name kept both ways is the one asked for exactly.
+fn kept_apart(base: &Path, parts: &str) -> Option<PathBuf> {
+    let mut at = base.to_path_buf();
+    let mut apart = false;
+    for part in parts.split('/').filter(|p| !p.is_empty()) {
+        if part.is_ascii() {
+            at.push(part);
+            continue;
+        }
+        let mut other = None;
+        let mut exact = false;
+        for e in std::fs::read_dir(&at).ok()? {
+            let Ok(n) = e.ok()?.file_name().into_string() else { continue };
+            if n == part {
+                exact = true;
+                break;
+            }
+            if other.is_none() && n.nfc().eq(part.nfc()) {
+                other = Some(n);
+            }
+        }
+        if exact {
+            at.push(part);
+        } else {
+            at.push(other?);
+            apart = true;
+        }
+    }
+    apart.then_some(at)
+}
+
+/// A file macOS cannot open through the share (`READ`), opened for reading, its size and when it was written. Only one a share shows,
+/// and only when its path is kept with an accent apart: every other file goes through Windows sharing, never through here.
+pub fn open_apart(shares: &[ShareInfo], ask: &ReadAsk) -> std::io::Result<(std::fs::File, u64, i64)> {
+    let no = |why: &str| std::io::Error::other(why.to_string());
+    // the same rules as for a folder: in a share, plain names
+    real_path(shares, &Place { v: ask.v.clone(), d: ask.d.clone() }).ok_or_else(|| no("not in a share"))?;
+    let path = kept_apart(&PathBuf::from(format!(r"\\?\{}\", ask.v)), &ask.d).ok_or_else(|| no("opens through the share"))?;
+    let mut o = std::fs::OpenOptions::new();
+    o.read(true);
+    #[cfg(windows)]
+    {
+        // FILE_FLAG_OPEN_NO_RECALL: a file kept online only is not brought down
+        std::os::windows::fs::OpenOptionsExt::custom_flags(&mut o, 0x0010_0000);
+    }
+    let f = o.open(path)?;
+    let m = f.metadata()?;
+    if !m.is_file() {
+        return Err(no("not a file"));
+    }
+    if m.len() > ask.max {
+        return Err(no("too large"));
+    }
+    Ok((f, m.len(), ms(m.modified())))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -136,6 +196,26 @@ mod tests {
         for (v, d) in [("C:", ""), ("C:", "/Windows"), ("C:", "/Shared/../Windows"), ("C:", "/Shared2"), ("E:", "/x"), ("D:", "/a//b"), ("D:", "/a:b"), ("D:", r"/a\..\b"), ("D:", "a"), ("D:", "/System Volume Information"), ("D:", "/$Recycle.Bin/S-1")] {
             assert_eq!(at(v, d), None, "{v}{d}");
         }
+    }
+
+    #[test]
+    fn only_a_path_with_an_accent_apart_is_found() {
+        let d = std::env::temp_dir().join(format!("rfp-apart-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let (with, apart) = ("Ac\u{E3}o", "Aca\u{303}o");
+        std::fs::create_dir_all(d.join(apart)).unwrap();
+        std::fs::create_dir_all(d.join("Plain/M\u{FA}sica")).unwrap();
+        std::fs::write(d.join(apart).join("a.png"), b"12345").unwrap();
+        std::fs::write(d.join("Plain/M\u{FA}sica/b.png"), b"1").unwrap();
+        // a folder kept apart, and a file straight in it
+        let found = kept_apart(&d, &format!("/{with}/a.png")).unwrap();
+        assert!(found.to_str().unwrap().ends_with(&format!("{apart}/a.png")));
+        assert_eq!(std::fs::read(found).unwrap(), b"12345");
+        // what the Mac opens itself is not given, nor what is not there
+        assert_eq!(kept_apart(&d, "/Plain/M\u{FA}sica/b.png"), None);
+        assert_eq!(kept_apart(&d, "/Plain"), None);
+        assert_eq!(kept_apart(&d, "/N\u{E3}o/a.png"), None);
+        let _ = std::fs::remove_dir_all(&d);
     }
 
     #[test]

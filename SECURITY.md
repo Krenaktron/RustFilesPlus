@@ -66,8 +66,11 @@ raw disk needs).
 
 - **Reads only.** It opens the NTFS volumes for reading: their MFT, change journal, folder listings and Finder tags. It writes only in
   its own folders (`C:\Program Files\RustFilesPlus Server`, `C:\ProgramData\RustFilesPlus Server`).
-- **What leaves the PC:** names, sizes, dates and attributes, item counts and Finder tags, and, for pairing, one SHA-256. **Never a
-  file's contents**: files open through Windows sharing, with your Windows password. Searches and folder listings answer only with
+- **What leaves the PC:** names, sizes, dates and attributes, item counts and Finder tags, and, for pairing, one SHA-256. Files open through
+  Windows sharing, with your Windows password, **with one exception** (not in a release yet): a file whose path is kept on the disk with an
+  accent apart from its letter, which macOS cannot open through a share. The server sends it to a paired Mac, for its thumbnail and
+  preview, only from what the shares show, and refuses every file the Mac can open itself. It reads it as the service, so **Windows' own
+  permissions on that one file are not asked**: a paired Mac can see it even if its Windows account could not. Searches and folder listings answer only with
   what the PC's shares show; of a disk that is not shared, only its letter, name and number of files. What a share shows includes the
   folders in it that lead elsewhere on the PC (junctions), as Windows itself shows them through the share.
 - **Local network only.** It listens on TCP 47800 and refuses addresses that are not local; its installer adds one Firewall rule (this

@@ -7,6 +7,10 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 ## Unreleased
 
 ### Added
+- **Thumbnail and preview of files macOS cannot open on a Windows share.** Names kept there with an accent apart from its letter (files copied
+  from an old Mac) are listed, but macOS asks for them in the other form and Windows finds nothing. RustFilesPlus Server now sends such a
+  file (100 MB at most) to the paired Mac, to be looked at only; opening and copying it still need the PC. It refuses every file the Mac can
+  open by itself. Needs the new server.
 - **Android phones on the USB cable** (also tablets and other MTP devices), which the Finder does not show and of which macOS has only
   the photos, in Image Capture. The phone appears in Drives and on Home when it is plugged in with *File transfer* chosen on it, and is
   browsed as any folder: its storages, their folders, thumbnails of photos and videos, the preview pane (files up to 100 MB are fetched

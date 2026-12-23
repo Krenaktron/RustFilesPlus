@@ -70,8 +70,10 @@ and answers the Mac over the local network.
 - Its **window on the PC** (Start menu › RustFilesPlus Server): state, disks, the Mac's address with Copy, the computers with
   access, each with its own Disconnect, update and uninstall.
 
-**What it never does**: write to your disks (its own files live in its program and data folders), send a file's contents, or
-connect to the internet. Details: [SECURITY.md](../SECURITY.md#rustfilesplus-server-windows).
+**What it never does**: write to your disks (its own files live in its program and data folders), connect to the
+internet, or send a file the Mac can open by itself. The exception: macOS lists but cannot open a file whose name is kept on the Windows
+disk with an accent apart from its letter (files copied there from an old Mac). The server sends such a file to the paired Mac, up to
+100 MB, for its thumbnail and the preview pane only. Details: [SECURITY.md](../SECURITY.md#rustfilesplus-server-windows).
 
 | A Windows PC with 4 NTFS disks, about 10 million files and folders; Mac on the same network | Time |
 | --- | --- |

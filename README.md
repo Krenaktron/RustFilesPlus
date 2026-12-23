@@ -175,7 +175,7 @@ A network share gives files, never the raw disk, so the map has to be read where
 2. On the Mac, connect to one of the PC's shared disks.
 3. In RustFilesPlus, right-click it › **Include in Instant Search**. Nothing to type.
 
-It never writes to your disks, never sends a file's contents and never connects to the internet. Measured with four disks and
+It never writes to your disks, never connects to the internet, and never sends a file the Mac can open by itself. Measured with four disks and
 about 10 million files and folders: `.psd` in all of them, about 14,000 results received by the Mac in 0.28 s
 and on screen in about 1.3 s; a folder of 2,500 items on
 the PC went from 10.4 s to 37 ms to list. More: [docs/FEATURES.md](docs/FEATURES.md#instant-search-of-the-disks-of-a-windows-pc).

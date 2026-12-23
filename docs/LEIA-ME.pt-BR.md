@@ -176,7 +176,9 @@ Requisitos: macOS 26 ou mais novo, Apple Silicon.
 3. **No Mac:** conecte um desses compartilhamentos (seção **Rede** da barra lateral, ou Finder › Ir › Conectar ao Servidor).
 4. **No RustFilesPlus:** clique direito no compartilhamento › **Incluir na busca instantânea**. Nenhum código para digitar.
 
-O servidor **nunca grava nos seus discos, nunca envia o conteúdo de um arquivo e nunca se conecta à internet**. Responde só na rede
+O servidor **nunca grava nos seus discos, nunca se conecta à internet e nunca envia um arquivo que o Mac consegue abrir sozinho**.
+A exceção: arquivos com o acento gravado separado da letra (vindos de um Mac antigo) aparecem no Mac, mas o macOS não os abre pela rede. Só
+esses ele envia ao Mac pareado, até 100 MB, para a miniatura e a prévia. Responde só na rede
 local, com conexão criptografada, e cada computador tem a própria chave, que você desliga quando quiser na janela dele. Detalhes em
 [SECURITY.md](../SECURITY.md#rustfilesplus-server-windows) (em inglês).
 

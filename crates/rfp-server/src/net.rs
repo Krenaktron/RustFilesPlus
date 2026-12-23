@@ -245,6 +245,8 @@ fn client(tcp: TcpStream, config: Arc<rustls::ServerConfig>, state: &State, toke
             links(state, json, &mut out)?;
         } else if let Some(json) = ask.strip_prefix("TAGS ") {
             tags(state, json, &mut out)?;
+        } else if let Some(json) = ask.strip_prefix("READ ") {
+            read(state, json, &mut out)?;
         } else if ask == "SYNC" || ask.starts_with("SYNC ") {
             // "SYNC D: F:": the disks the Mac searches; "SYNC": all
             let wanted: Vec<String> = ask.split_whitespace().skip(1).map(str::to_ascii_uppercase).collect();
@@ -469,6 +471,26 @@ fn tags(state: &State, json: &str, out: &mut impl Write) -> std::io::Result<()> 
                 writeln!(out)?;
             }
             writeln!(out, "END")
+        }
+        Err(e) => writeln!(out, "ERR {}", e.to_string().replace(['\r', '\n'], " ")),
+    }
+}
+
+/// `READ`: a file macOS cannot open through the share (folders.rs says which).
+fn read(state: &State, json: &str, out: &mut impl Write) -> std::io::Result<()> {
+    let ask: ReadAsk = match serde_json::from_str(json) {
+        Ok(a) => a,
+        Err(e) => return writeln!(out, "ERR {e}"),
+    };
+    let shares = state.shares.read().unwrap_or_else(|e| e.into_inner()).clone();
+    match crate::folders::open_apart(&shares, &ask) {
+        Ok((file, bytes, written)) => {
+            writeln!(out, "OK {bytes} {written}")?;
+            // cut short (the disk went away, the file shrank): the connection ends, so the Mac never takes a part for the whole
+            if std::io::copy(&mut std::io::Read::take(file, bytes), out)? != bytes {
+                return Err(std::io::ErrorKind::UnexpectedEof.into());
+            }
+            Ok(())
         }
         Err(e) => writeln!(out, "ERR {}", e.to_string().replace(['\r', '\n'], " ")),
     }

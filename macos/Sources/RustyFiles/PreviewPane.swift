@@ -244,6 +244,36 @@ final class PreviewPane: FlippedView {
         }
         // the slow ones (folder contents, picture size, duration) come when they are known
         let gen = generation
+        if remote, !folder, ApartFiles.may(url.path) {
+            // Krenaktron fork: one macOS cannot open there is shown from a copy (after a moment: going through a folder with the arrows,
+            // only the item stopped at is asked for)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+                guard let self, gen == self.generation else { return }
+                ApartFiles.copy(url.path) { [weak self] file in
+                    guard let self, gen == self.generation, let file else { return }
+                    self.viewer.load(file, resumeAt: Self.resume?.url == url ? Self.resume?.at : nil)
+                    self.viewer.frame = self.visualBox.bounds
+                    // the copy's figures, and the original's place
+                    let place = String(localized: "Location"), others = [String(localized: "Created"), String(localized: "Accessed")]
+                    let known = Self.quickProperties(file, folder: false, Self.quickPropertiesRaw(file)).filter { !others.contains($0.0) }.map {
+                        $0.0 == place ? (place, url.deletingLastPathComponent().path.replacingOccurrences(of: "/", with: "/\u{200B}")) : $0
+                    }
+                    self.setProperties(known)
+                    self.needsLayout = true
+                    DispatchQueue.global(qos: .userInitiated).async {
+                        let aspect = Self.pictureAspect(file), more = Self.slowProperties(file, folder: false)
+                        DispatchQueue.main.async {
+                            MainActor.assumeIsolated {
+                                guard gen == self.generation else { return }
+                                self.pictureAspect = aspect
+                                self.setProperties(known + more)
+                                self.needsLayout = true
+                            }
+                        }
+                    }
+                }
+            }
+        }
         DispatchQueue.global(qos: .userInitiated).async {
             let late = remote ? Self.quickPropertiesRaw(url) : nil
             let more = Self.slowProperties(url, folder: folder)

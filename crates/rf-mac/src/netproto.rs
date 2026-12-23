@@ -8,8 +8,8 @@
 //! cannot pass another Mac's answer on). The Mac reads the piece through the share; the server reads it on its disk. When
 //! they agree the server gives its token, and the Mac keeps `rfp1:<token>:<certificate SHA-256>` (Keychain): from then on
 //! it only talks to the server with that certificate, and sends the token. Nothing is written anywhere; the piece itself
-//! never travels. Only names, sizes, dates, attributes and Finder tags leave the server: a file's contents always go through
-//! the share.
+//! never travels. Only names, sizes, dates, attributes and Finder tags leave the server; a file's contents go through the
+//! share, but for the files macOS cannot open through one (`READ`).
 //!
 //! After TLS, the client sends one line per request and gets:
 //! - `PAIR {"share":"Data"}` → `CHALLENGE {"path":"/Projects/logo.psd","offset":8192,"len":4096,"nonce":"…"}` (the path
@@ -27,6 +27,9 @@
 //! - `TAGS {"v":"D:","d":"/Projects"}` → `OK <tagged> <created>`, one JSON line per item with Finder tags
 //!   (`{"n":"logo.psd","x":"62706c…"}`, the tags as macOS keeps them, in hexadecimal), then `END`; with `"n":["a/b.psd",…]`,
 //!   of those items of the folder only;
+//! - `READ {"v":"D:","d":"/Projects/Ação.png","max":104857600}` → `OK <bytes> <written>` and then the file's bytes; `ERR …` when it is larger
+//!   than `max`, is not in a share, or macOS can open it itself. Only for a path kept on the disk with an accent apart from its
+//!   letter: macOS always asks a share for the accent with its letter, and Windows answers that there is no such file;
 //! - `KEEPAWAKE` → the disks the server keeps awake (`{"letters":["D:"],"seconds":60}`); `KEEPAWAKE <json>` changes them.
 
 use std::io::{BufRead, BufReader, Write};
@@ -173,6 +176,14 @@ pub struct TagsAsk {
     pub d: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub n: Vec<String>,
+}
+
+/// A file macOS cannot open through the share: its path on the disk (accents with their letters) and the most bytes wanted.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct ReadAsk {
+    pub v: String,
+    pub d: String,
+    pub max: u64,
 }
 
 /// An item's Finder tags: the extended attribute macOS keeps them in (a property list), in hexadecimal.
@@ -480,6 +491,24 @@ impl Client {
     /// How many items a folder holds (names starting with a dot left out), and when it was made.
     pub fn count(&mut self, at: &Place) -> std::io::Result<Result<(i64, u64), String>> {
         Ok(self.folder_head("COUNT", at)?.map(|(made, n)| (made, n as u64)))
+    }
+
+    /// A file macOS cannot open through the share, written into `out`: when it was written (Unix ms); `Err`: why the server does not
+    /// send it.
+    pub fn read(&mut self, ask: &ReadAsk, out: &mut impl Write) -> std::io::Result<Result<i64, String>> {
+        // the head is a folder's: a number of bytes in place of the number of items, and a time
+        let (written, bytes) = match self.folder_head("READ", ask)? {
+            Ok(h) => h,
+            Err(e) => return Ok(Err(e)),
+        };
+        if bytes as u64 > ask.max {
+            return Err(std::io::Error::other("more than was asked for"));
+        }
+        let got = std::io::copy(&mut std::io::Read::take(&mut self.input, bytes as u64), out)?;
+        if got != bytes as u64 {
+            return Err(std::io::ErrorKind::UnexpectedEof.into());
+        }
+        Ok(Ok(written))
     }
 
     /// The server's keep-awake choice; with `set`, changes it first. The answer is what the server saved.

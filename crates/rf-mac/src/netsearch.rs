@@ -55,6 +55,7 @@ pub struct NetServer {
     folders: Mutex<Line>,
     counts: Mutex<Line>,
     tags: Mutex<Line>,
+    files: Mutex<Line>,
     /// The mounts known to be (or not to be) this computer's shares (netfolders.rs).
     proven: Mutex<HashMap<String, bool>>,
 }
@@ -135,6 +136,10 @@ impl NetServer {
 
     pub(crate) fn tags_line<T>(&self, f: impl FnOnce(&mut Line, &str, &str) -> T) -> T {
         f(&mut self.tags.lock().unwrap_or_else(|e| e.into_inner()), &with_port(&self.address), &self.pairing)
+    }
+
+    pub(crate) fn file_line<T>(&self, f: impl FnOnce(&mut Line, &str, &str) -> T) -> T {
+        f(&mut self.files.lock().unwrap_or_else(|e| e.into_inner()), &with_port(&self.address), &self.pairing)
     }
 
     /// Runs `f` on a connection, connecting first when there is none; a connection that broke (the PC restarted, the Mac
@@ -296,6 +301,7 @@ impl NetServer {
             folders: Default::default(),
             counts: Default::default(),
             tags: Default::default(),
+            files: Default::default(),
             proven: Default::default(),
         });
         crate::netfolders::add(&s);

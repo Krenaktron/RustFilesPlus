@@ -2,7 +2,7 @@
  "en": {
   "title": "RustFilesPlus Server",
   "need_admin": "RustFilesPlus Server needs administrator permission to install.\n\nOpen it again and choose Yes when Windows asks.",
-  "welcome": "Welcome to RustFilesPlus Server.\n\nIt lets RustFilesPlus on a Mac search the NTFS disks of this PC instantly, over your local network.\n\nWhat it does: it reads the disks' file tables (names, sizes and dates) and answers searches from Macs paired with it.\n\nWhat it never does: it never writes to your disks, never sends a file's contents (files open through Windows sharing, with your password) and never connects to the internet.",
+  "welcome": "Welcome to RustFilesPlus Server.\n\nIt lets RustFilesPlus on a Mac search the NTFS disks of this PC instantly, over your local network.\n\nWhat it does: it reads the disks' file tables (names, sizes and dates) and answers searches from Macs paired with it.\n\nWhat it never does: it never writes to your disks, never sends a file's contents (files open through Windows sharing, with your password) and never connects to the internet.\n\nOne exception: a file whose name the Mac cannot open through sharing is sent to the paired Mac, only to be shown there.",
   "installed_choice": "RustFilesPlus Server is already installed on this PC.\n\nYes: update or repair it (paired Macs keep working).\nNo: uninstall it (paired Macs lose access).\nCancel: close without changing anything.",
   "install_failed": "The installation did not finish:\n\n{error}\n\nYou can run this installer again.",
   "installed_ok": "Step 1 of 3 — Installed.\n\nRustFilesPlus Server is running and starts with Windows. The Windows Firewall lets it answer on your local network only (private networks).",
@@ -28,7 +28,7 @@
  "pt-BR": {
   "title": "RustFilesPlus Server",
   "need_admin": "O RustFilesPlus Server precisa de permissão de administrador para instalar.\n\nAbra de novo e escolha Sim quando o Windows perguntar.",
-  "welcome": "Bem-vindo ao RustFilesPlus Server.\n\nEle deixa o RustFilesPlus num Mac pesquisar na hora os discos NTFS deste PC, pela sua rede local.\n\nO que ele faz: lê as tabelas de arquivos dos discos (nomes, tamanhos e datas) e responde às buscas dos Macs pareados com ele.\n\nO que ele nunca faz: nunca grava nos seus discos, nunca envia o conteúdo de um arquivo (os arquivos abrem pelo compartilhamento do Windows, com a sua senha) e nunca se conecta à internet.",
+  "welcome": "Bem-vindo ao RustFilesPlus Server.\n\nEle deixa o RustFilesPlus num Mac pesquisar na hora os discos NTFS deste PC, pela sua rede local.\n\nO que ele faz: lê as tabelas de arquivos dos discos (nomes, tamanhos e datas) e responde às buscas dos Macs pareados com ele.\n\nO que ele nunca faz: nunca grava nos seus discos, nunca envia o conteúdo de um arquivo (os arquivos abrem pelo compartilhamento do Windows, com a sua senha) e nunca se conecta à internet.\n\nUma exceção: um arquivo cujo nome o Mac não consegue abrir pelo compartilhamento é enviado ao Mac pareado, só para ser mostrado lá.",
   "installed_choice": "O RustFilesPlus Server já está instalado neste PC.\n\nSim: atualizar ou reparar (os Macs pareados continuam funcionando).\nNão: desinstalar (os Macs pareados perdem o acesso).\nCancelar: fechar sem mudar nada.",
   "install_failed": "A instalação não terminou:\n\n{error}\n\nVocê pode rodar este instalador de novo.",
   "installed_ok": "Passo 1 de 3 — Instalado.\n\nO RustFilesPlus Server está rodando e inicia com o Windows. O Firewall do Windows deixa ele responder só na sua rede local (redes privadas).",
@@ -53,7 +53,7 @@
  },
  "en-GB": {
   "need_admin": "RustFilesPlus Server needs administrator permission to install.\n\nOpen it again and choose Yes when Windows asks.",
-  "welcome": "Welcome to RustFilesPlus Server.\n\nIt lets RustFilesPlus on a Mac search the NTFS disks of this PC instantly, over your local network.\n\nWhat it does: it reads the disks' file tables (names, sizes and dates) and answers searches from Macs paired with it.\n\nWhat it never does: it never writes to your disks, never sends a file's contents (files open through Windows sharing, with your password) and never connects to the internet.",
+  "welcome": "Welcome to RustFilesPlus Server.\n\nIt lets RustFilesPlus on a Mac search the NTFS disks of this PC instantly, over your local network.\n\nWhat it does: it reads the disks' file tables (names, sizes and dates) and answers searches from Macs paired with it.\n\nWhat it never does: it never writes to your disks, never sends a file's contents (files open through Windows sharing, with your password) and never connects to the internet.\n\nOne exception: a file whose name the Mac cannot open through sharing is sent to the paired Mac, only to be shown there.",
   "installed_choice": "RustFilesPlus Server is already installed on this PC.\n\nYes: update or repair it (paired Macs keep working).\nNo: uninstall it (paired Macs lose access).\nCancel: close without changing anything.",
   "install_failed": "The installation did not finish:\n\n{error}\n\nYou can run this installer again.",
   "installed_ok": "Step 1 of 3 — Installed.\n\nRustFilesPlus Server is running and starts with Windows. The Windows Firewall lets it answer on your local network only (private networks).",
@@ -78,7 +78,7 @@
  },
  "pt-PT": {
   "need_admin": "O RustFilesPlus Server precisa de permissão de administrador para instalar.\n\nAbra-o de novo e escolha Sim quando o Windows perguntar.",
-  "welcome": "Bem-vindo ao RustFilesPlus Server.\n\nPermite ao RustFilesPlus num Mac pesquisar de imediato os discos NTFS deste PC, pela sua rede local.\n\nO que faz: lê as tabelas de ficheiros dos discos (nomes, tamanhos e datas) e responde às pesquisas dos Macs emparelhados.\n\nO que nunca faz: nunca escreve nos seus discos, nunca envia o conteúdo de um ficheiro (os ficheiros abrem pela partilha do Windows, com a sua palavra-passe) e nunca se liga à internet.",
+  "welcome": "Bem-vindo ao RustFilesPlus Server.\n\nPermite ao RustFilesPlus num Mac pesquisar de imediato os discos NTFS deste PC, pela sua rede local.\n\nO que faz: lê as tabelas de ficheiros dos discos (nomes, tamanhos e datas) e responde às pesquisas dos Macs emparelhados.\n\nO que nunca faz: nunca escreve nos seus discos, nunca envia o conteúdo de um ficheiro (os ficheiros abrem pela partilha do Windows, com a sua palavra-passe) e nunca se liga à internet.\n\nUma exceção: um ficheiro cujo nome o Mac não consegue abrir pela partilha é enviado ao Mac emparelhado, só para ser mostrado lá.",
   "installed_choice": "O RustFilesPlus Server já está instalado neste PC.\n\nSim: atualizar ou reparar (os Macs emparelhados continuam a funcionar).\nNão: desinstalar (os Macs emparelhados perdem o acesso).\nCancelar: fechar sem alterar nada.",
   "install_failed": "A instalação não terminou:\n\n{error}\n\nPode executar este instalador de novo.",
   "installed_ok": "Passo 1 de 3 — Instalado.\n\nO RustFilesPlus Server está a funcionar e inicia com o Windows. A Firewall do Windows deixa-o responder apenas na sua rede local (redes privadas).",
@@ -103,7 +103,7 @@
  },
  "es": {
   "need_admin": "RustFilesPlus Server necesita permiso de administrador para instalarse.\n\nÁbrelo de nuevo y elige Sí cuando Windows pregunte.",
-  "welcome": "Bienvenido a RustFilesPlus Server.\n\nPermite que RustFilesPlus en un Mac busque al instante en los discos NTFS de este PC, a través de tu red local.\n\nQué hace: lee las tablas de archivos de los discos (nombres, tamaños y fechas) y responde a las búsquedas de los Mac emparejados.\n\nQué no hace nunca: nunca escribe en tus discos, nunca envía el contenido de un archivo (los archivos se abren por el uso compartido de Windows, con tu contraseña) y nunca se conecta a Internet.",
+  "welcome": "Bienvenido a RustFilesPlus Server.\n\nPermite que RustFilesPlus en un Mac busque al instante en los discos NTFS de este PC, a través de tu red local.\n\nQué hace: lee las tablas de archivos de los discos (nombres, tamaños y fechas) y responde a las búsquedas de los Mac emparejados.\n\nQué no hace nunca: nunca escribe en tus discos, nunca envía el contenido de un archivo (los archivos se abren por el uso compartido de Windows, con tu contraseña) y nunca se conecta a Internet.\n\nUna excepción: un archivo cuyo nombre el Mac no puede abrir por el recurso compartido se envía al Mac enlazado, solo para mostrarlo.",
   "installed_choice": "RustFilesPlus Server ya está instalado en este PC.\n\nSí: actualizarlo o repararlo (los Mac emparejados siguen funcionando).\nNo: desinstalarlo (los Mac emparejados pierden el acceso).\nCancelar: cerrar sin cambiar nada.",
   "install_failed": "La instalación no terminó:\n\n{error}\n\nPuedes volver a ejecutar este instalador.",
   "installed_ok": "Paso 1 de 3 — Instalado.\n\nRustFilesPlus Server está en marcha y se inicia con Windows. El Firewall de Windows le deja responder solo en tu red local (redes privadas).",
@@ -128,7 +128,7 @@
  },
  "es-419": {
   "need_admin": "RustFilesPlus Server necesita permiso de administrador para instalarse.\n\nÁbrelo de nuevo y elige Sí cuando Windows pregunte.",
-  "welcome": "Bienvenido a RustFilesPlus Server.\n\nPermite que RustFilesPlus en un Mac busque al instante en los discos NTFS de este PC, a través de tu red local.\n\nQué hace: lee las tablas de archivos de los discos (nombres, tamaños y fechas) y responde a las búsquedas de los Mac emparejados.\n\nQué no hace nunca: nunca escribe en tus discos, nunca envía el contenido de un archivo (los archivos se abren por el uso compartido de Windows, con tu contraseña) y nunca se conecta a Internet.",
+  "welcome": "Bienvenido a RustFilesPlus Server.\n\nPermite que RustFilesPlus en un Mac busque al instante en los discos NTFS de este PC, a través de tu red local.\n\nQué hace: lee las tablas de archivos de los discos (nombres, tamaños y fechas) y responde a las búsquedas de los Mac emparejados.\n\nQué no hace nunca: nunca escribe en tus discos, nunca envía el contenido de un archivo (los archivos se abren por el uso compartido de Windows, con tu contraseña) y nunca se conecta a Internet.\n\nUna excepción: un archivo cuyo nombre la Mac no puede abrir por el recurso compartido se envía a la Mac vinculada, solo para mostrarlo.",
   "installed_choice": "RustFilesPlus Server ya está instalado en este PC.\n\nSí: actualizarlo o repararlo (los Mac emparejados siguen funcionando).\nNo: desinstalarlo (los Mac emparejados pierden el acceso).\nCancelar: cerrar sin cambiar nada.",
   "install_failed": "La instalación no terminó:\n\n{error}\n\nPuedes volver a ejecutar este instalador.",
   "installed_ok": "Paso 1 de 3 — Instalado.\n\nRustFilesPlus Server está en marcha y se inicia con Windows. El Firewall de Windows le deja responder solo en tu red local (redes privadas).",
@@ -153,7 +153,7 @@
  },
  "fr": {
   "need_admin": "RustFilesPlus Server a besoin de l’autorisation administrateur pour s’installer.\n\nOuvrez-le à nouveau et choisissez Oui quand Windows le demande.",
-  "welcome": "Bienvenue dans RustFilesPlus Server.\n\nIl permet à RustFilesPlus sur un Mac de chercher instantanément dans les disques NTFS de ce PC, via votre réseau local.\n\nCe qu’il fait : il lit les tables de fichiers des disques (noms, tailles et dates) et répond aux recherches des Mac jumelés.\n\nCe qu’il ne fait jamais : il n’écrit jamais sur vos disques, n’envoie jamais le contenu d’un fichier (les fichiers s’ouvrent par le partage Windows, avec votre mot de passe) et ne se connecte jamais à Internet.",
+  "welcome": "Bienvenue dans RustFilesPlus Server.\n\nIl permet à RustFilesPlus sur un Mac de chercher instantanément dans les disques NTFS de ce PC, via votre réseau local.\n\nCe qu’il fait : il lit les tables de fichiers des disques (noms, tailles et dates) et répond aux recherches des Mac jumelés.\n\nCe qu’il ne fait jamais : il n’écrit jamais sur vos disques, n’envoie jamais le contenu d’un fichier (les fichiers s’ouvrent par le partage Windows, avec votre mot de passe) et ne se connecte jamais à Internet.\n\nUne exception : un fichier dont le Mac ne peut pas ouvrir le nom par le partage est envoyé au Mac jumelé, uniquement pour y être affiché.",
   "installed_choice": "RustFilesPlus Server est déjà installé sur ce PC.\n\nOui : le mettre à jour ou le réparer (les Mac jumelés continuent de fonctionner).\nNon : le désinstaller (les Mac jumelés perdent l’accès).\nAnnuler : fermer sans rien changer.",
   "install_failed": "L’installation n’a pas abouti :\n\n{error}\n\nVous pouvez relancer ce programme d’installation.",
   "installed_ok": "Étape 1 sur 3 — Installé.\n\nRustFilesPlus Server fonctionne et démarre avec Windows. Le pare-feu Windows le laisse répondre uniquement sur votre réseau local (réseaux privés).",
@@ -178,7 +178,7 @@
  },
  "de": {
   "need_admin": "RustFilesPlus Server braucht Administratorrechte für die Installation.\n\nÖffne es erneut und wähle Ja, wenn Windows fragt.",
-  "welcome": "Willkommen bei RustFilesPlus Server.\n\nDamit durchsucht RustFilesPlus auf einem Mac die NTFS-Festplatten dieses PCs sofort, über dein lokales Netzwerk.\n\nWas es tut: Es liest die Dateitabellen der Festplatten (Namen, Größen und Daten) und beantwortet Suchen gekoppelter Macs.\n\nWas es nie tut: Es schreibt nie auf deine Festplatten, sendet nie den Inhalt einer Datei (Dateien öffnen sich über die Windows-Freigabe, mit deinem Passwort) und verbindet sich nie mit dem Internet.",
+  "welcome": "Willkommen bei RustFilesPlus Server.\n\nDamit durchsucht RustFilesPlus auf einem Mac die NTFS-Festplatten dieses PCs sofort, über dein lokales Netzwerk.\n\nWas es tut: Es liest die Dateitabellen der Festplatten (Namen, Größen und Daten) und beantwortet Suchen gekoppelter Macs.\n\nWas es nie tut: Es schreibt nie auf deine Festplatten, sendet nie den Inhalt einer Datei (Dateien öffnen sich über die Windows-Freigabe, mit deinem Passwort) und verbindet sich nie mit dem Internet.\n\nEine Ausnahme: Eine Datei, deren Namen der Mac über die Freigabe nicht öffnen kann, wird an den gekoppelten Mac gesendet, nur um dort angezeigt zu werden.",
   "installed_choice": "RustFilesPlus Server ist auf diesem PC bereits installiert.\n\nJa: aktualisieren oder reparieren (gekoppelte Macs funktionieren weiter).\nNein: deinstallieren (gekoppelte Macs verlieren den Zugriff).\nAbbrechen: schließen, ohne etwas zu ändern.",
   "install_failed": "Die Installation wurde nicht abgeschlossen:\n\n{error}\n\nDu kannst dieses Installationsprogramm erneut ausführen.",
   "installed_ok": "Schritt 1 von 3 — Installiert.\n\nRustFilesPlus Server läuft und startet mit Windows. Die Windows-Firewall lässt es nur in deinem lokalen Netzwerk antworten (private Netzwerke).",
@@ -203,7 +203,7 @@
  },
  "it": {
   "need_admin": "RustFilesPlus Server ha bisogno dei permessi di amministratore per installarsi.\n\nAprilo di nuovo e scegli Sì quando Windows lo chiede.",
-  "welcome": "Benvenuto in RustFilesPlus Server.\n\nPermette a RustFilesPlus su un Mac di cercare all’istante nei dischi NTFS di questo PC, tramite la tua rete locale.\n\nCosa fa: legge le tabelle dei file dei dischi (nomi, dimensioni e date) e risponde alle ricerche dei Mac associati.\n\nCosa non fa mai: non scrive mai sui tuoi dischi, non invia mai il contenuto di un file (i file si aprono tramite la condivisione di Windows, con la tua password) e non si connette mai a Internet.",
+  "welcome": "Benvenuto in RustFilesPlus Server.\n\nPermette a RustFilesPlus su un Mac di cercare all’istante nei dischi NTFS di questo PC, tramite la tua rete locale.\n\nCosa fa: legge le tabelle dei file dei dischi (nomi, dimensioni e date) e risponde alle ricerche dei Mac associati.\n\nCosa non fa mai: non scrive mai sui tuoi dischi, non invia mai il contenuto di un file (i file si aprono tramite la condivisione di Windows, con la tua password) e non si connette mai a Internet.\n\nUn'eccezione: un file il cui nome il Mac non riesce ad aprire tramite la condivisione viene inviato al Mac abbinato, solo per essere mostrato.",
   "installed_choice": "RustFilesPlus Server è già installato su questo PC.\n\nSì: aggiornarlo o ripararlo (i Mac associati continuano a funzionare).\nNo: disinstallarlo (i Mac associati perdono l’accesso).\nAnnulla: chiudere senza cambiare nulla.",
   "install_failed": "L’installazione non è terminata:\n\n{error}\n\nPuoi eseguire di nuovo questo programma di installazione.",
   "installed_ok": "Passo 1 di 3 — Installato.\n\nRustFilesPlus Server è in funzione e si avvia con Windows. Il Firewall di Windows lo lascia rispondere solo nella tua rete locale (reti private).",
@@ -228,7 +228,7 @@
  },
  "nl": {
   "need_admin": "RustFilesPlus Server heeft beheerdersrechten nodig om te installeren.\n\nOpen het opnieuw en kies Ja als Windows het vraagt.",
-  "welcome": "Welkom bij RustFilesPlus Server.\n\nHiermee doorzoekt RustFilesPlus op een Mac de NTFS-schijven van deze pc meteen, via je lokale netwerk.\n\nWat het doet: het leest de bestandstabellen van de schijven (namen, groottes en datums) en beantwoordt zoekopdrachten van gekoppelde Macs.\n\nWat het nooit doet: het schrijft nooit naar je schijven, verstuurt nooit de inhoud van een bestand (bestanden openen via Windows-delen, met je wachtwoord) en maakt nooit verbinding met internet.",
+  "welcome": "Welkom bij RustFilesPlus Server.\n\nHiermee doorzoekt RustFilesPlus op een Mac de NTFS-schijven van deze pc meteen, via je lokale netwerk.\n\nWat het doet: het leest de bestandstabellen van de schijven (namen, groottes en datums) en beantwoordt zoekopdrachten van gekoppelde Macs.\n\nWat het nooit doet: het schrijft nooit naar je schijven, verstuurt nooit de inhoud van een bestand (bestanden openen via Windows-delen, met je wachtwoord) en maakt nooit verbinding met internet.\n\nEén uitzondering: een bestand waarvan de Mac de naam niet via delen kan openen, wordt naar de gekoppelde Mac gestuurd, alleen om het daar te tonen.",
   "installed_choice": "RustFilesPlus Server is al op deze pc geïnstalleerd.\n\nJa: bijwerken of herstellen (gekoppelde Macs blijven werken).\nNee: verwijderen (gekoppelde Macs verliezen de toegang).\nAnnuleren: sluiten zonder iets te wijzigen.",
   "install_failed": "De installatie is niet voltooid:\n\n{error}\n\nJe kunt dit installatieprogramma opnieuw uitvoeren.",
   "installed_ok": "Stap 1 van 3 — Geïnstalleerd.\n\nRustFilesPlus Server draait en start met Windows. De Windows Firewall laat het alleen op je lokale netwerk antwoorden (privénetwerken).",
@@ -253,7 +253,7 @@
  },
  "af": {
   "need_admin": "RustFilesPlus Server het administrateurtoestemming nodig om te installeer.\n\nMaak dit weer oop en kies Ja wanneer Windows vra.",
-  "welcome": "Welkom by RustFilesPlus Server.\n\nDit laat RustFilesPlus op ’n Mac die NTFS-skywe van hierdie rekenaar oombliklik deursoek, oor jou plaaslike netwerk.\n\nWat dit doen: dit lees die skywe se lêertabelle (name, groottes en datums) en antwoord soektogte van gepaarde Macs.\n\nWat dit nooit doen nie: dit skryf nooit op jou skywe nie, stuur nooit ’n lêer se inhoud nie (lêers maak oop deur Windows-deling, met jou wagwoord) en koppel nooit aan die internet nie.",
+  "welcome": "Welkom by RustFilesPlus Server.\n\nDit laat RustFilesPlus op ’n Mac die NTFS-skywe van hierdie rekenaar oombliklik deursoek, oor jou plaaslike netwerk.\n\nWat dit doen: dit lees die skywe se lêertabelle (name, groottes en datums) en antwoord soektogte van gepaarde Macs.\n\nWat dit nooit doen nie: dit skryf nooit op jou skywe nie, stuur nooit ’n lêer se inhoud nie (lêers maak oop deur Windows-deling, met jou wagwoord) en koppel nooit aan die internet nie.\n\nEen uitsondering: 'n lêer waarvan die Mac die naam nie deur deling kan oopmaak nie, word na die gekoppelde Mac gestuur, net om daar gewys te word.",
   "installed_choice": "RustFilesPlus Server is reeds op hierdie rekenaar geïnstalleer.\n\nJa: dateer op of herstel (gepaarde Macs werk steeds).\nNee: deïnstalleer (gepaarde Macs verloor toegang).\nKanselleer: maak toe sonder om iets te verander.",
   "install_failed": "Die installasie is nie voltooi nie:\n\n{error}\n\nJy kan hierdie installeerder weer laat loop.",
   "installed_ok": "Stap 1 van 3 — Geïnstalleer.\n\nRustFilesPlus Server loop en begin saam met Windows. Die Windows-brandmuur laat dit net op jou plaaslike netwerk antwoord (private netwerke).",
@@ -278,7 +278,7 @@
  },
  "da": {
   "need_admin": "RustFilesPlus Server skal have administratortilladelse for at blive installeret.\n\nÅbn det igen, og vælg Ja, når Windows spørger.",
-  "welcome": "Velkommen til RustFilesPlus Server.\n\nDet lader RustFilesPlus på en Mac søge med det samme på denne pc’s NTFS-diske via dit lokale netværk.\n\nDet gør det: læser diskenes filtabeller (navne, størrelser og datoer) og besvarer søgninger fra parrede Macs.\n\nDet gør det aldrig: skriver aldrig på dine diske, sender aldrig indholdet af en fil (filer åbnes via Windows-deling med din adgangskode) og forbinder sig aldrig til internettet.",
+  "welcome": "Velkommen til RustFilesPlus Server.\n\nDet lader RustFilesPlus på en Mac søge med det samme på denne pc’s NTFS-diske via dit lokale netværk.\n\nDet gør det: læser diskenes filtabeller (navne, størrelser og datoer) og besvarer søgninger fra parrede Macs.\n\nDet gør det aldrig: skriver aldrig på dine diske, sender aldrig indholdet af en fil (filer åbnes via Windows-deling med din adgangskode) og forbinder sig aldrig til internettet.\n\nÉn undtagelse: En fil, hvis navn Mac'en ikke kan åbne via deling, sendes til den parrede Mac, kun for at blive vist der.",
   "installed_choice": "RustFilesPlus Server er allerede installeret på denne pc.\n\nJa: opdater eller reparer (parrede Macs virker stadig).\nNej: afinstaller (parrede Macs mister adgang).\nAnnuller: luk uden at ændre noget.",
   "install_failed": "Installationen blev ikke færdig:\n\n{error}\n\nDu kan køre installationsprogrammet igen.",
   "installed_ok": "Trin 1 af 3 — Installeret.\n\nRustFilesPlus Server kører og starter med Windows. Windows Firewall lader det kun svare på dit lokale netværk (private netværk).",
@@ -303,7 +303,7 @@
  },
  "nb": {
   "need_admin": "RustFilesPlus Server trenger administratortillatelse for å installeres.\n\nÅpne det igjen og velg Ja når Windows spør.",
-  "welcome": "Velkommen til RustFilesPlus Server.\n\nDet lar RustFilesPlus på en Mac søke umiddelbart på NTFS-diskene til denne PC-en, over det lokale nettverket ditt.\n\nDette gjør det: leser diskenes filtabeller (navn, størrelser og datoer) og svarer på søk fra parede Macer.\n\nDette gjør det aldri: skriver aldri til diskene dine, sender aldri innholdet i en fil (filer åpnes via Windows-deling, med passordet ditt) og kobler seg aldri til internett.",
+  "welcome": "Velkommen til RustFilesPlus Server.\n\nDet lar RustFilesPlus på en Mac søke umiddelbart på NTFS-diskene til denne PC-en, over det lokale nettverket ditt.\n\nDette gjør det: leser diskenes filtabeller (navn, størrelser og datoer) og svarer på søk fra parede Macer.\n\nDette gjør det aldri: skriver aldri til diskene dine, sender aldri innholdet i en fil (filer åpnes via Windows-deling, med passordet ditt) og kobler seg aldri til internett.\n\nEtt unntak: En fil med et navn Mac-en ikke kan åpne via deling, sendes til den parede Mac-en, bare for å vises der.",
   "installed_choice": "RustFilesPlus Server er allerede installert på denne PC-en.\n\nJa: oppdater eller reparer (parede Macer fortsetter å virke).\nNei: avinstaller (parede Macer mister tilgangen).\nAvbryt: lukk uten å endre noe.",
   "install_failed": "Installasjonen ble ikke fullført:\n\n{error}\n\nDu kan kjøre dette installasjonsprogrammet igjen.",
   "installed_ok": "Trinn 1 av 3 — Installert.\n\nRustFilesPlus Server kjører og starter med Windows. Windows-brannmuren lar det bare svare på det lokale nettverket ditt (private nettverk).",
@@ -328,7 +328,7 @@
  },
  "sv": {
   "need_admin": "RustFilesPlus Server behöver administratörsbehörighet för att installeras.\n\nÖppna det igen och välj Ja när Windows frågar.",
-  "welcome": "Välkommen till RustFilesPlus Server.\n\nDet låter RustFilesPlus på en Mac söka direkt på den här datorns NTFS-diskar, via ditt lokala nätverk.\n\nDet här gör det: läser diskarnas filtabeller (namn, storlekar och datum) och svarar på sökningar från parkopplade Macar.\n\nDet här gör det aldrig: skriver aldrig till dina diskar, skickar aldrig innehållet i en fil (filer öppnas via Windows-delning, med ditt lösenord) och ansluter aldrig till internet.",
+  "welcome": "Välkommen till RustFilesPlus Server.\n\nDet låter RustFilesPlus på en Mac söka direkt på den här datorns NTFS-diskar, via ditt lokala nätverk.\n\nDet här gör det: läser diskarnas filtabeller (namn, storlekar och datum) och svarar på sökningar från parkopplade Macar.\n\nDet här gör det aldrig: skriver aldrig till dina diskar, skickar aldrig innehållet i en fil (filer öppnas via Windows-delning, med ditt lösenord) och ansluter aldrig till internet.\n\nEtt undantag: en fil vars namn Macen inte kan öppna via delning skickas till den parkopplade Macen, bara för att visas där.",
   "installed_choice": "RustFilesPlus Server är redan installerat på den här datorn.\n\nJa: uppdatera eller reparera (parkopplade Macar fortsätter fungera).\nNej: avinstallera (parkopplade Macar förlorar åtkomsten).\nAvbryt: stäng utan att ändra något.",
   "install_failed": "Installationen slutfördes inte:\n\n{error}\n\nDu kan köra installationsprogrammet igen.",
   "installed_ok": "Steg 1 av 3 — Installerat.\n\nRustFilesPlus Server körs och startar med Windows. Windows-brandväggen låter det bara svara på ditt lokala nätverk (privata nätverk).",
@@ -353,7 +353,7 @@
  },
  "fi": {
   "need_admin": "RustFilesPlus Server tarvitsee järjestelmänvalvojan oikeudet asentuakseen.\n\nAvaa se uudelleen ja valitse Kyllä, kun Windows kysyy.",
-  "welcome": "Tervetuloa RustFilesPlus Serveriin.\n\nSen avulla Macin RustFilesPlus hakee heti tämän tietokoneen NTFS-levyiltä lähiverkon kautta.\n\nMitä se tekee: lukee levyjen tiedostotaulut (nimet, koot ja päivämäärät) ja vastaa paritettujen Macien hakuihin.\n\nMitä se ei koskaan tee: ei kirjoita levyillesi, ei lähetä tiedoston sisältöä (tiedostot avautuvat Windowsin jaon kautta salasanallasi) eikä yhdistä internetiin.",
+  "welcome": "Tervetuloa RustFilesPlus Serveriin.\n\nSen avulla Macin RustFilesPlus hakee heti tämän tietokoneen NTFS-levyiltä lähiverkon kautta.\n\nMitä se tekee: lukee levyjen tiedostotaulut (nimet, koot ja päivämäärät) ja vastaa paritettujen Macien hakuihin.\n\nMitä se ei koskaan tee: ei kirjoita levyillesi, ei lähetä tiedoston sisältöä (tiedostot avautuvat Windowsin jaon kautta salasanallasi) eikä yhdistä internetiin.\n\nYksi poikkeus: tiedosto, jonka nimeä Mac ei voi avata jaon kautta, lähetetään paritetulle Macille vain näytettäväksi.",
   "installed_choice": "RustFilesPlus Server on jo asennettu tähän tietokoneeseen.\n\nKyllä: päivitä tai korjaa (paritetut Macit toimivat edelleen).\nEi: poista asennus (paritetut Macit menettävät pääsyn).\nPeruuta: sulje muuttamatta mitään.",
   "install_failed": "Asennus ei valmistunut:\n\n{error}\n\nVoit suorittaa tämän asennusohjelman uudelleen.",
   "installed_ok": "Vaihe 1/3 — Asennettu.\n\nRustFilesPlus Server on käynnissä ja käynnistyy Windowsin kanssa. Windowsin palomuuri päästää sen vastaamaan vain lähiverkossasi (yksityiset verkot).",
@@ -378,7 +378,7 @@
  },
  "ca": {
   "need_admin": "El RustFilesPlus Server necessita permís d’administrador per instal·lar-se.\n\nObre’l de nou i tria Sí quan el Windows ho demani.",
-  "welcome": "Benvingut al RustFilesPlus Server.\n\nPermet que el RustFilesPlus d’un Mac cerqui a l’instant als discos NTFS d’aquest PC, per la teva xarxa local.\n\nQuè fa: llegeix les taules de fitxers dels discos (noms, mides i dates) i respon les cerques dels Mac vinculats.\n\nQuè no fa mai: no escriu mai als teus discos, no envia mai el contingut d’un fitxer (els fitxers s’obren per la compartició del Windows, amb la teva contrasenya) i no es connecta mai a Internet.",
+  "welcome": "Benvingut al RustFilesPlus Server.\n\nPermet que el RustFilesPlus d’un Mac cerqui a l’instant als discos NTFS d’aquest PC, per la teva xarxa local.\n\nQuè fa: llegeix les taules de fitxers dels discos (noms, mides i dates) i respon les cerques dels Mac vinculats.\n\nQuè no fa mai: no escriu mai als teus discos, no envia mai el contingut d’un fitxer (els fitxers s’obren per la compartició del Windows, amb la teva contrasenya) i no es connecta mai a Internet.\n\nUna excepció: un fitxer amb un nom que el Mac no pot obrir per la compartició s'envia al Mac aparellat, només per mostrar-lo.",
   "installed_choice": "El RustFilesPlus Server ja està instal·lat en aquest PC.\n\nSí: actualitzar-lo o reparar-lo (els Mac vinculats segueixen funcionant).\nNo: desinstal·lar-lo (els Mac vinculats perden l’accés).\nCancel·la: tancar sense canviar res.",
   "install_failed": "La instal·lació no ha acabat:\n\n{error}\n\nPots tornar a executar aquest instal·lador.",
   "installed_ok": "Pas 1 de 3 — Instal·lat.\n\nEl RustFilesPlus Server funciona i s’inicia amb el Windows. El tallafoc del Windows el deixa respondre només a la teva xarxa local (xarxes privades).",
@@ -403,7 +403,7 @@
  },
  "pl": {
   "need_admin": "RustFilesPlus Server potrzebuje uprawnień administratora do instalacji.\n\nOtwórz go ponownie i wybierz Tak, gdy Windows zapyta.",
-  "welcome": "Witaj w RustFilesPlus Server.\n\nPozwala RustFilesPlus na Macu błyskawicznie przeszukiwać dyski NTFS tego komputera przez sieć lokalną.\n\nCo robi: odczytuje tabele plików dysków (nazwy, rozmiary i daty) i odpowiada na wyszukiwania sparowanych Maców.\n\nCzego nigdy nie robi: nigdy nie zapisuje na dyskach, nigdy nie wysyła zawartości pliku (pliki otwierają się przez udostępnianie Windows, z Twoim hasłem) i nigdy nie łączy się z internetem.",
+  "welcome": "Witaj w RustFilesPlus Server.\n\nPozwala RustFilesPlus na Macu błyskawicznie przeszukiwać dyski NTFS tego komputera przez sieć lokalną.\n\nCo robi: odczytuje tabele plików dysków (nazwy, rozmiary i daty) i odpowiada na wyszukiwania sparowanych Maców.\n\nCzego nigdy nie robi: nigdy nie zapisuje na dyskach, nigdy nie wysyła zawartości pliku (pliki otwierają się przez udostępnianie Windows, z Twoim hasłem) i nigdy nie łączy się z internetem.\n\nJeden wyjątek: plik, którego nazwy Mac nie może otworzyć przez udostępnianie, jest wysyłany do sparowanego Maca tylko po to, by go tam pokazać.",
   "installed_choice": "RustFilesPlus Server jest już zainstalowany na tym komputerze.\n\nTak: zaktualizuj lub napraw (sparowane Maki działają dalej).\nNie: odinstaluj (sparowane Maki tracą dostęp).\nAnuluj: zamknij bez zmian.",
   "install_failed": "Instalacja nie została ukończona:\n\n{error}\n\nMożesz ponownie uruchomić ten instalator.",
   "installed_ok": "Krok 1 z 3 — Zainstalowano.\n\nRustFilesPlus Server działa i uruchamia się z Windows. Zapora Windows pozwala mu odpowiadać tylko w sieci lokalnej (sieci prywatne).",
@@ -428,7 +428,7 @@
  },
  "cs": {
   "need_admin": "RustFilesPlus Server potřebuje k instalaci oprávnění správce.\n\nOtevřete ho znovu a zvolte Ano, až se Windows zeptá.",
-  "welcome": "Vítejte v RustFilesPlus Server.\n\nUmožní RustFilesPlus na Macu okamžitě prohledávat disky NTFS tohoto počítače přes místní síť.\n\nCo dělá: čte tabulky souborů disků (názvy, velikosti a data) a odpovídá na hledání spárovaných Maců.\n\nCo nikdy nedělá: nikdy nezapisuje na vaše disky, nikdy neposílá obsah souboru (soubory se otevírají přes sdílení Windows s vaším heslem) a nikdy se nepřipojuje k internetu.",
+  "welcome": "Vítejte v RustFilesPlus Server.\n\nUmožní RustFilesPlus na Macu okamžitě prohledávat disky NTFS tohoto počítače přes místní síť.\n\nCo dělá: čte tabulky souborů disků (názvy, velikosti a data) a odpovídá na hledání spárovaných Maců.\n\nCo nikdy nedělá: nikdy nezapisuje na vaše disky, nikdy neposílá obsah souboru (soubory se otevírají přes sdílení Windows s vaším heslem) a nikdy se nepřipojuje k internetu.\n\nJedna výjimka: soubor, jehož název Mac nedokáže přes sdílení otevřít, se pošle spárovanému Macu, jen aby se tam zobrazil.",
   "installed_choice": "RustFilesPlus Server je na tomto počítači už nainstalován.\n\nAno: aktualizovat nebo opravit (spárované Macy fungují dál).\nNe: odinstalovat (spárované Macy ztratí přístup).\nStorno: zavřít beze změn.",
   "install_failed": "Instalace nebyla dokončena:\n\n{error}\n\nTento instalátor můžete spustit znovu.",
   "installed_ok": "Krok 1 ze 3 — Nainstalováno.\n\nRustFilesPlus Server běží a spouští se s Windows. Brána Windows Firewall mu dovolí odpovídat jen v místní síti (soukromé sítě).",
@@ -453,7 +453,7 @@
  },
  "sk": {
   "need_admin": "RustFilesPlus Server potrebuje na inštaláciu oprávnenie správcu.\n\nOtvorte ho znova a zvoľte Áno, keď sa Windows opýta.",
-  "welcome": "Vitajte v RustFilesPlus Server.\n\nUmožní RustFilesPlus na Macu okamžite prehľadávať disky NTFS tohto počítača cez miestnu sieť.\n\nČo robí: číta tabuľky súborov diskov (názvy, veľkosti a dátumy) a odpovedá na vyhľadávania spárovaných Macov.\n\nČo nikdy nerobí: nikdy nezapisuje na vaše disky, nikdy neposiela obsah súboru (súbory sa otvárajú cez zdieľanie Windows s vaším heslom) a nikdy sa nepripája na internet.",
+  "welcome": "Vitajte v RustFilesPlus Server.\n\nUmožní RustFilesPlus na Macu okamžite prehľadávať disky NTFS tohto počítača cez miestnu sieť.\n\nČo robí: číta tabuľky súborov diskov (názvy, veľkosti a dátumy) a odpovedá na vyhľadávania spárovaných Macov.\n\nČo nikdy nerobí: nikdy nezapisuje na vaše disky, nikdy neposiela obsah súboru (súbory sa otvárajú cez zdieľanie Windows s vaším heslom) a nikdy sa nepripája na internet.\n\nJedna výnimka: súbor, ktorého názov Mac nedokáže otvoriť cez zdieľanie, sa pošle spárovanému Macu, len aby sa tam zobrazil.",
   "installed_choice": "RustFilesPlus Server je na tomto počítači už nainštalovaný.\n\nÁno: aktualizovať alebo opraviť (spárované Macy fungujú ďalej).\nNie: odinštalovať (spárované Macy stratia prístup).\nZrušiť: zavrieť bez zmien.",
   "install_failed": "Inštalácia sa nedokončila:\n\n{error}\n\nTento inštalátor môžete spustiť znova.",
   "installed_ok": "Krok 1 z 3 — Nainštalované.\n\nRustFilesPlus Server beží a spúšťa sa s Windows. Brána Windows Firewall mu dovolí odpovedať len v miestnej sieti (súkromné siete).",
@@ -478,7 +478,7 @@
  },
  "hu": {
   "need_admin": "A RustFilesPlus Server telepítéséhez rendszergazdai engedély kell.\n\nNyissa meg újra, és válassza az Igen lehetőséget, amikor a Windows kérdezi.",
-  "welcome": "Üdvözli a RustFilesPlus Server.\n\nLehetővé teszi, hogy a Macen futó RustFilesPlus azonnal keressen a PC NTFS-lemezein a helyi hálózaton át.\n\nMit csinál: beolvassa a lemezek fájltábláit (nevek, méretek és dátumok), és válaszol a párosított Macek kereséseire.\n\nMit nem csinál soha: soha nem ír a lemezekre, soha nem küldi el egy fájl tartalmát (a fájlok a Windows-megosztáson nyílnak meg, az Ön jelszavával), és soha nem csatlakozik az internethez.",
+  "welcome": "Üdvözli a RustFilesPlus Server.\n\nLehetővé teszi, hogy a Macen futó RustFilesPlus azonnal keressen a PC NTFS-lemezein a helyi hálózaton át.\n\nMit csinál: beolvassa a lemezek fájltábláit (nevek, méretek és dátumok), és válaszol a párosított Macek kereséseire.\n\nMit nem csinál soha: soha nem ír a lemezekre, soha nem küldi el egy fájl tartalmát (a fájlok a Windows-megosztáson nyílnak meg, az Ön jelszavával), és soha nem csatlakozik az internethez.\n\nEgy kivétel: az a fájl, amelynek nevét a Mac nem tudja megnyitni a megosztáson át, a párosított Macre kerül, csak megjelenítésre.",
   "installed_choice": "A RustFilesPlus Server már telepítve van ezen a PC-n.\n\nIgen: frissítés vagy javítás (a párosított Macek tovább működnek).\nNem: eltávolítás (a párosított Macek elvesztik a hozzáférést).\nMégse: bezárás változtatás nélkül.",
   "install_failed": "A telepítés nem fejeződött be:\n\n{error}\n\nÚjra futtathatja ezt a telepítőt.",
   "installed_ok": "1/3. lépés — Telepítve.\n\nA RustFilesPlus Server fut, és a Windowszal indul. A Windows tűzfal csak a helyi hálózaton engedi válaszolni (magánhálózatok).",
@@ -503,7 +503,7 @@
  },
  "ro": {
   "need_admin": "RustFilesPlus Server are nevoie de permisiune de administrator pentru instalare.\n\nDeschide-l din nou și alege Da când Windows întreabă.",
-  "welcome": "Bun venit în RustFilesPlus Server.\n\nPermite ca RustFilesPlus de pe un Mac să caute instantaneu pe discurile NTFS ale acestui PC, prin rețeaua locală.\n\nCe face: citește tabelele de fișiere ale discurilor (nume, dimensiuni și date) și răspunde căutărilor Mac-urilor asociate.\n\nCe nu face niciodată: nu scrie niciodată pe discuri, nu trimite niciodată conținutul unui fișier (fișierele se deschid prin partajarea Windows, cu parola ta) și nu se conectează niciodată la internet.",
+  "welcome": "Bun venit în RustFilesPlus Server.\n\nPermite ca RustFilesPlus de pe un Mac să caute instantaneu pe discurile NTFS ale acestui PC, prin rețeaua locală.\n\nCe face: citește tabelele de fișiere ale discurilor (nume, dimensiuni și date) și răspunde căutărilor Mac-urilor asociate.\n\nCe nu face niciodată: nu scrie niciodată pe discuri, nu trimite niciodată conținutul unui fișier (fișierele se deschid prin partajarea Windows, cu parola ta) și nu se conectează niciodată la internet.\n\nO excepție: un fișier al cărui nume Mac-ul nu îl poate deschide prin partajare este trimis la Mac-ul asociat, doar pentru a fi afișat.",
   "installed_choice": "RustFilesPlus Server este deja instalat pe acest PC.\n\nDa: actualizează sau repară (Mac-urile asociate funcționează în continuare).\nNu: dezinstalează (Mac-urile asociate pierd accesul).\nAnulare: închide fără nicio modificare.",
   "install_failed": "Instalarea nu s-a încheiat:\n\n{error}\n\nPoți rula din nou acest program de instalare.",
   "installed_ok": "Pasul 1 din 3 — Instalat.\n\nRustFilesPlus Server rulează și pornește cu Windows. Paravanul de protecție Windows îl lasă să răspundă doar în rețeaua locală (rețele private).",
@@ -528,7 +528,7 @@
  },
  "hr": {
   "need_admin": "RustFilesPlus Server treba administratorsko dopuštenje za instalaciju.\n\nOtvorite ga ponovno i odaberite Da kad Windows pita.",
-  "welcome": "Dobro došli u RustFilesPlus Server.\n\nOmogućuje da RustFilesPlus na Macu trenutačno pretražuje NTFS diskove ovog računala putem lokalne mreže.\n\nŠto radi: čita tablice datoteka diskova (nazive, veličine i datume) i odgovara na pretraživanja uparenih Macova.\n\nŠto nikad ne radi: nikad ne piše na vaše diskove, nikad ne šalje sadržaj datoteke (datoteke se otvaraju putem Windows dijeljenja, s vašom lozinkom) i nikad se ne spaja na internet.",
+  "welcome": "Dobro došli u RustFilesPlus Server.\n\nOmogućuje da RustFilesPlus na Macu trenutačno pretražuje NTFS diskove ovog računala putem lokalne mreže.\n\nŠto radi: čita tablice datoteka diskova (nazive, veličine i datume) i odgovara na pretraživanja uparenih Macova.\n\nŠto nikad ne radi: nikad ne piše na vaše diskove, nikad ne šalje sadržaj datoteke (datoteke se otvaraju putem Windows dijeljenja, s vašom lozinkom) i nikad se ne spaja na internet.\n\nJedna iznimka: datoteka čiji naziv Mac ne može otvoriti putem dijeljenja šalje se uparenom Macu, samo za prikaz.",
   "installed_choice": "RustFilesPlus Server već je instaliran na ovom računalu.\n\nDa: ažuriraj ili popravi (upareni Macovi i dalje rade).\nNe: deinstaliraj (upareni Macovi gube pristup).\nOdustani: zatvori bez promjena.",
   "install_failed": "Instalacija nije dovršena:\n\n{error}\n\nOvaj instalacijski program možete pokrenuti ponovno.",
   "installed_ok": "Korak 1 od 3 — Instalirano.\n\nRustFilesPlus Server radi i pokreće se s Windowsima. Vatrozid sustava Windows dopušta mu odgovarati samo u lokalnoj mreži (privatne mreže).",
@@ -553,7 +553,7 @@
  },
  "sr": {
   "need_admin": "RustFilesPlus Server-у је потребна администраторска дозвола за инсталацију.\n\nОтворите га поново и изаберите Да када Windows пита.",
-  "welcome": "Добро дошли у RustFilesPlus Server.\n\nОмогућава да RustFilesPlus на Mac-у тренутно претражује NTFS дискове овог рачунара преко локалне мреже.\n\nШта ради: чита табеле датотека дискова (називе, величине и датуме) и одговара на претраге упарених Mac рачунара.\n\nШта никад не ради: никад не пише на ваше дискове, никад не шаље садржај датотеке (датотеке се отварају преко Windows дељења, са вашом лозинком) и никад се не повезује на интернет.",
+  "welcome": "Добро дошли у RustFilesPlus Server.\n\nОмогућава да RustFilesPlus на Mac-у тренутно претражује NTFS дискове овог рачунара преко локалне мреже.\n\nШта ради: чита табеле датотека дискова (називе, величине и датуме) и одговара на претраге упарених Mac рачунара.\n\nШта никад не ради: никад не пише на ваше дискове, никад не шаље садржај датотеке (датотеке се отварају преко Windows дељења, са вашом лозинком) и никад се не повезује на интернет.\n\nЈедан изузетак: датотека чије име Mac не може да отвори преко дељења шаље се упареном Mac-у, само ради приказа.",
   "installed_choice": "RustFilesPlus Server је већ инсталиран на овом рачунару.\n\nДа: ажурирај или поправи (упарени Mac рачунари и даље раде).\nНе: деинсталирај (упарени Mac рачунари губе приступ).\nОткажи: затвори без промена.",
   "install_failed": "Инсталација није довршена:\n\n{error}\n\nОвај инсталациони програм можете поново покренути.",
   "installed_ok": "Корак 1 од 3 — Инсталирано.\n\nRustFilesPlus Server ради и покреће се са Windows-ом. Windows заштитни зид му дозвољава да одговара само у локалној мрежи (приватне мреже).",
@@ -578,7 +578,7 @@
  },
  "bg": {
   "need_admin": "RustFilesPlus Server се нуждае от администраторско разрешение, за да се инсталира.\n\nОтворете го отново и изберете Да, когато Windows попита.",
-  "welcome": "Добре дошли в RustFilesPlus Server.\n\nПозволява на RustFilesPlus на Mac да търси мигновено в NTFS дисковете на този компютър през локалната мрежа.\n\nКакво прави: чете файловите таблици на дисковете (имена, размери и дати) и отговаря на търсенията на сдвоените Mac.\n\nКакво никога не прави: никога не записва на дисковете, никога не изпраща съдържанието на файл (файловете се отварят чрез споделяне в Windows, с вашата парола) и никога не се свързва с интернет.",
+  "welcome": "Добре дошли в RustFilesPlus Server.\n\nПозволява на RustFilesPlus на Mac да търси мигновено в NTFS дисковете на този компютър през локалната мрежа.\n\nКакво прави: чете файловите таблици на дисковете (имена, размери и дати) и отговаря на търсенията на сдвоените Mac.\n\nКакво никога не прави: никога не записва на дисковете, никога не изпраща съдържанието на файл (файловете се отварят чрез споделяне в Windows, с вашата парола) и никога не се свързва с интернет.\n\nЕдно изключение: файл, чието име Mac не може да отвори през споделянето, се изпраща до сдвоения Mac само за показване.",
   "installed_choice": "RustFilesPlus Server вече е инсталиран на този компютър.\n\nДа: актуализиране или поправка (сдвоените Mac продължават да работят).\nНе: деинсталиране (сдвоените Mac губят достъп).\nОтказ: затваряне без промени.",
   "install_failed": "Инсталирането не завърши:\n\n{error}\n\nМожете да стартирате тази инсталационна програма отново.",
   "installed_ok": "Стъпка 1 от 3 — Инсталирано.\n\nRustFilesPlus Server работи и се стартира с Windows. Защитната стена на Windows му позволява да отговаря само в локалната мрежа (частни мрежи).",
@@ -603,7 +603,7 @@
  },
  "ru": {
   "need_admin": "Для установки RustFilesPlus Server нужны права администратора.\n\nОткройте его снова и выберите «Да», когда Windows спросит.",
-  "welcome": "Добро пожаловать в RustFilesPlus Server.\n\nОн позволяет RustFilesPlus на Mac мгновенно искать на NTFS-дисках этого компьютера через локальную сеть.\n\nЧто он делает: читает таблицы файлов дисков (имена, размеры и даты) и отвечает на поиски сопряжённых Mac.\n\nЧего он никогда не делает: никогда не пишет на ваши диски, никогда не отправляет содержимое файлов (файлы открываются через общий доступ Windows, с вашим паролем) и никогда не подключается к интернету.",
+  "welcome": "Добро пожаловать в RustFilesPlus Server.\n\nОн позволяет RustFilesPlus на Mac мгновенно искать на NTFS-дисках этого компьютера через локальную сеть.\n\nЧто он делает: читает таблицы файлов дисков (имена, размеры и даты) и отвечает на поиски сопряжённых Mac.\n\nЧего он никогда не делает: никогда не пишет на ваши диски, никогда не отправляет содержимое файлов (файлы открываются через общий доступ Windows, с вашим паролем) и никогда не подключается к интернету.\n\nОдно исключение: файл, имя которого Mac не может открыть через общий доступ, отправляется на сопряжённый Mac только для показа.",
   "installed_choice": "RustFilesPlus Server уже установлен на этом компьютере.\n\nДа: обновить или исправить (сопряжённые Mac продолжат работать).\nНет: удалить (сопряжённые Mac потеряют доступ).\nОтмена: закрыть без изменений.",
   "install_failed": "Установка не завершилась:\n\n{error}\n\nВы можете запустить этот установщик снова.",
   "installed_ok": "Шаг 1 из 3 — Установлено.\n\nRustFilesPlus Server работает и запускается вместе с Windows. Брандмауэр Windows разрешает ему отвечать только в локальной сети (частные сети).",
@@ -628,7 +628,7 @@
  },
  "uk": {
   "need_admin": "Для встановлення RustFilesPlus Server потрібні права адміністратора.\n\nВідкрийте його знову й виберіть «Так», коли Windows запитає.",
-  "welcome": "Вітаємо в RustFilesPlus Server.\n\nВін дає RustFilesPlus на Mac миттєво шукати на NTFS-дисках цього комп’ютера через локальну мережу.\n\nЩо він робить: читає таблиці файлів дисків (назви, розміри й дати) і відповідає на пошуки спарених Mac.\n\nЧого він ніколи не робить: ніколи не записує на ваші диски, ніколи не надсилає вміст файлу (файли відкриваються через спільний доступ Windows, з вашим паролем) і ніколи не підключається до інтернету.",
+  "welcome": "Вітаємо в RustFilesPlus Server.\n\nВін дає RustFilesPlus на Mac миттєво шукати на NTFS-дисках цього комп’ютера через локальну мережу.\n\nЩо він робить: читає таблиці файлів дисків (назви, розміри й дати) і відповідає на пошуки спарених Mac.\n\nЧого він ніколи не робить: ніколи не записує на ваші диски, ніколи не надсилає вміст файлу (файли відкриваються через спільний доступ Windows, з вашим паролем) і ніколи не підключається до інтернету.\n\nОдин виняток: файл, ім’я якого Mac не може відкрити через спільний доступ, надсилається на спарений Mac лише для показу.",
   "installed_choice": "RustFilesPlus Server уже встановлено на цьому комп’ютері.\n\nТак: оновити або відновити (спарені Mac і далі працюють).\nНі: видалити (спарені Mac втрачають доступ).\nСкасувати: закрити без змін.",
   "install_failed": "Встановлення не завершилося:\n\n{error}\n\nВи можете знову запустити цей інсталятор.",
   "installed_ok": "Крок 1 з 3 — Встановлено.\n\nRustFilesPlus Server працює й запускається разом із Windows. Брандмауер Windows дозволяє йому відповідати лише в локальній мережі (приватні мережі).",
@@ -653,7 +653,7 @@
  },
  "be": {
   "need_admin": "Для ўсталявання RustFilesPlus Server патрэбныя правы адміністратара.\n\nАдкрыйце яго зноў і выберыце «Так», калі Windows спытае.",
-  "welcome": "Вітаем у RustFilesPlus Server.\n\nЁн дазваляе RustFilesPlus на Mac імгненна шукаць на NTFS-дысках гэтага камп’ютара праз лакальную сетку.\n\nШто ён робіць: чытае табліцы файлаў дыскаў (назвы, памеры і даты) і адказвае на пошукі спалучаных Mac.\n\nЧаго ён ніколі не робіць: ніколі не запісвае на вашы дыскі, ніколі не адпраўляе змесціва файла (файлы адкрываюцца праз агульны доступ Windows, з вашым паролем) і ніколі не падключаецца да інтэрнэту.",
+  "welcome": "Вітаем у RustFilesPlus Server.\n\nЁн дазваляе RustFilesPlus на Mac імгненна шукаць на NTFS-дысках гэтага камп’ютара праз лакальную сетку.\n\nШто ён робіць: чытае табліцы файлаў дыскаў (назвы, памеры і даты) і адказвае на пошукі спалучаных Mac.\n\nЧаго ён ніколі не робіць: ніколі не запісвае на вашы дыскі, ніколі не адпраўляе змесціва файла (файлы адкрываюцца праз агульны доступ Windows, з вашым паролем) і ніколі не падключаецца да інтэрнэту.\n\nАдно выключэнне: файл, імя якога Mac не можа адкрыць праз агульны доступ, адпраўляецца на спалучаны Mac толькі для паказу.",
   "installed_choice": "RustFilesPlus Server ужо ўсталяваны на гэтым камп’ютары.\n\nТак: абнавіць або выправіць (спалучаныя Mac працуюць далей).\nНе: выдаліць (спалучаныя Mac губляюць доступ).\nСкасаваць: закрыць без змен.",
   "install_failed": "Усталяванне не завяршылася:\n\n{error}\n\nВы можаце зноў запусціць гэты ўсталёўшчык.",
   "installed_ok": "Крок 1 з 3 — Усталявана.\n\nRustFilesPlus Server працуе і запускаецца разам з Windows. Брандмаўэр Windows дазваляе яму адказваць толькі ў лакальнай сетцы (прыватныя сеткі).",
@@ -678,7 +678,7 @@
  },
  "el": {
   "need_admin": "Το RustFilesPlus Server χρειάζεται άδεια διαχειριστή για να εγκατασταθεί.\n\nΑνοίξτε το ξανά και επιλέξτε Ναι όταν ρωτήσουν τα Windows.",
-  "welcome": "Καλώς ορίσατε στο RustFilesPlus Server.\n\nΕπιτρέπει στο RustFilesPlus σε Mac να αναζητά αμέσως στους δίσκους NTFS αυτού του υπολογιστή, μέσω του τοπικού δικτύου.\n\nΤι κάνει: διαβάζει τους πίνακες αρχείων των δίσκων (ονόματα, μεγέθη και ημερομηνίες) και απαντά στις αναζητήσεις των συζευγμένων Mac.\n\nΤι δεν κάνει ποτέ: δεν γράφει ποτέ στους δίσκους σας, δεν στέλνει ποτέ το περιεχόμενο ενός αρχείου (τα αρχεία ανοίγουν μέσω της κοινής χρήσης των Windows, με τον κωδικό σας) και δεν συνδέεται ποτέ στο διαδίκτυο.",
+  "welcome": "Καλώς ορίσατε στο RustFilesPlus Server.\n\nΕπιτρέπει στο RustFilesPlus σε Mac να αναζητά αμέσως στους δίσκους NTFS αυτού του υπολογιστή, μέσω του τοπικού δικτύου.\n\nΤι κάνει: διαβάζει τους πίνακες αρχείων των δίσκων (ονόματα, μεγέθη και ημερομηνίες) και απαντά στις αναζητήσεις των συζευγμένων Mac.\n\nΤι δεν κάνει ποτέ: δεν γράφει ποτέ στους δίσκους σας, δεν στέλνει ποτέ το περιεχόμενο ενός αρχείου (τα αρχεία ανοίγουν μέσω της κοινής χρήσης των Windows, με τον κωδικό σας) και δεν συνδέεται ποτέ στο διαδίκτυο.\n\nΜία εξαίρεση: ένα αρχείο που το Mac δεν μπορεί να ανοίξει μέσω κοινής χρήσης λόγω του ονόματός του στέλνεται στο συζευγμένο Mac, μόνο για προβολή.",
   "installed_choice": "Το RustFilesPlus Server είναι ήδη εγκατεστημένο σε αυτόν τον υπολογιστή.\n\nΝαι: ενημέρωση ή επιδιόρθωση (τα συζευγμένα Mac συνεχίζουν να λειτουργούν).\nΌχι: απεγκατάσταση (τα συζευγμένα Mac χάνουν την πρόσβαση).\nΆκυρο: κλείσιμο χωρίς αλλαγές.",
   "install_failed": "Η εγκατάσταση δεν ολοκληρώθηκε:\n\n{error}\n\nΜπορείτε να εκτελέσετε ξανά αυτό το πρόγραμμα εγκατάστασης.",
   "installed_ok": "Βήμα 1 από 3 — Εγκαταστάθηκε.\n\nΤο RustFilesPlus Server εκτελείται και ξεκινά με τα Windows. Το τείχος προστασίας των Windows το αφήνει να απαντά μόνο στο τοπικό σας δίκτυο (ιδιωτικά δίκτυα).",
@@ -703,7 +703,7 @@
  },
  "tr": {
   "need_admin": "RustFilesPlus Server’ın yüklenmesi için yönetici izni gerekir.\n\nYeniden açın ve Windows sorduğunda Evet’i seçin.",
-  "welcome": "RustFilesPlus Server’a hoş geldiniz.\n\nMac’teki RustFilesPlus’ın bu bilgisayarın NTFS disklerinde yerel ağ üzerinden anında arama yapmasını sağlar.\n\nNe yapar: disklerin dosya tablolarını (adlar, boyutlar ve tarihler) okur ve eşleştirilmiş Mac’lerin aramalarını yanıtlar.\n\nAsla ne yapmaz: disklerinize asla yazmaz, bir dosyanın içeriğini asla göndermez (dosyalar Windows paylaşımıyla, parolanızla açılır) ve internete asla bağlanmaz.",
+  "welcome": "RustFilesPlus Server’a hoş geldiniz.\n\nMac’teki RustFilesPlus’ın bu bilgisayarın NTFS disklerinde yerel ağ üzerinden anında arama yapmasını sağlar.\n\nNe yapar: disklerin dosya tablolarını (adlar, boyutlar ve tarihler) okur ve eşleştirilmiş Mac’lerin aramalarını yanıtlar.\n\nAsla ne yapmaz: disklerinize asla yazmaz, bir dosyanın içeriğini asla göndermez (dosyalar Windows paylaşımıyla, parolanızla açılır) ve internete asla bağlanmaz.\n\nTek istisna: Mac'in adını paylaşım üzerinden açamadığı bir dosya, yalnızca orada gösterilmek üzere eşleştirilmiş Mac'e gönderilir.",
   "installed_choice": "RustFilesPlus Server bu bilgisayarda zaten yüklü.\n\nEvet: güncelle veya onar (eşleştirilmiş Mac’ler çalışmaya devam eder).\nHayır: kaldır (eşleştirilmiş Mac’ler erişimi kaybeder).\nİptal: hiçbir şeyi değiştirmeden kapat.",
   "install_failed": "Yükleme tamamlanmadı:\n\n{error}\n\nBu yükleyiciyi yeniden çalıştırabilirsiniz.",
   "installed_ok": "Adım 1/3 — Yüklendi.\n\nRustFilesPlus Server çalışıyor ve Windows ile başlıyor. Windows Güvenlik Duvarı yalnızca yerel ağınızda (özel ağlar) yanıt vermesine izin verir.",
@@ -728,7 +728,7 @@
  },
  "lt": {
   "need_admin": "RustFilesPlus Server diegimui reikia administratoriaus leidimo.\n\nAtidarykite jį dar kartą ir pasirinkite Taip, kai Windows paklaus.",
-  "welcome": "Sveiki atvykę į RustFilesPlus Server.\n\nJis leidžia RustFilesPlus „Mac“ kompiuteryje akimirksniu ieškoti šio kompiuterio NTFS diskuose per vietinį tinklą.\n\nKą jis daro: skaito diskų failų lenteles (pavadinimus, dydžius ir datas) ir atsako į susietų „Mac“ paieškas.\n\nKo jis niekada nedaro: niekada nerašo į jūsų diskus, niekada nesiunčia failo turinio (failai atsidaro per Windows bendrinimą, su jūsų slaptažodžiu) ir niekada nesijungia prie interneto.",
+  "welcome": "Sveiki atvykę į RustFilesPlus Server.\n\nJis leidžia RustFilesPlus „Mac“ kompiuteryje akimirksniu ieškoti šio kompiuterio NTFS diskuose per vietinį tinklą.\n\nKą jis daro: skaito diskų failų lenteles (pavadinimus, dydžius ir datas) ir atsako į susietų „Mac“ paieškas.\n\nKo jis niekada nedaro: niekada nerašo į jūsų diskus, niekada nesiunčia failo turinio (failai atsidaro per Windows bendrinimą, su jūsų slaptažodžiu) ir niekada nesijungia prie interneto.\n\nViena išimtis: failas, kurio pavadinimo „Mac“ negali atidaryti per bendrinimą, siunčiamas susietam „Mac“ tik parodyti.",
   "installed_choice": "RustFilesPlus Server jau įdiegtas šiame kompiuteryje.\n\nTaip: atnaujinti arba pataisyti (susieti „Mac“ toliau veikia).\nNe: pašalinti (susieti „Mac“ praranda prieigą).\nAtšaukti: uždaryti nieko nekeičiant.",
   "install_failed": "Diegimas nebaigtas:\n\n{error}\n\nGalite paleisti šią diegimo programą dar kartą.",
   "installed_ok": "1 žingsnis iš 3 — Įdiegta.\n\nRustFilesPlus Server veikia ir paleidžiamas su Windows. Windows užkarda leidžia jam atsakyti tik vietiniame tinkle (privatūs tinklai).",
@@ -753,7 +753,7 @@
  },
  "lv": {
   "need_admin": "RustFilesPlus Server instalēšanai nepieciešama administratora atļauja.\n\nAtveriet to vēlreiz un izvēlieties Jā, kad Windows jautā.",
-  "welcome": "Laipni lūdzam RustFilesPlus Server.\n\nTas ļauj RustFilesPlus Mac datorā uzreiz meklēt šī datora NTFS diskos caur lokālo tīklu.\n\nKo tas dara: nolasa disku failu tabulas (nosaukumus, izmērus un datumus) un atbild uz savienoto Mac meklējumiem.\n\nKo tas nekad nedara: nekad neraksta jūsu diskos, nekad nesūta faila saturu (faili atveras caur Windows koplietošanu ar jūsu paroli) un nekad nepieslēdzas internetam.",
+  "welcome": "Laipni lūdzam RustFilesPlus Server.\n\nTas ļauj RustFilesPlus Mac datorā uzreiz meklēt šī datora NTFS diskos caur lokālo tīklu.\n\nKo tas dara: nolasa disku failu tabulas (nosaukumus, izmērus un datumus) un atbild uz savienoto Mac meklējumiem.\n\nKo tas nekad nedara: nekad neraksta jūsu diskos, nekad nesūta faila saturu (faili atveras caur Windows koplietošanu ar jūsu paroli) un nekad nepieslēdzas internetam.\n\nViens izņēmums: fails, kura nosaukumu Mac nevar atvērt, izmantojot koplietošanu, tiek nosūtīts sapārotajam Mac tikai parādīšanai.",
   "installed_choice": "RustFilesPlus Server jau ir instalēts šajā datorā.\n\nJā: atjaunināt vai labot (savienotie Mac turpina strādāt).\nNē: atinstalēt (savienotie Mac zaudē piekļuvi).\nAtcelt: aizvērt bez izmaiņām.",
   "install_failed": "Instalēšana netika pabeigta:\n\n{error}\n\nVarat palaist šo instalētāju vēlreiz.",
   "installed_ok": "1. darbība no 3 — Instalēts.\n\nRustFilesPlus Server darbojas un startē kopā ar Windows. Windows ugunsmūris ļauj tam atbildēt tikai lokālajā tīklā (privātie tīkli).",
@@ -778,7 +778,7 @@
  },
  "sq": {
   "need_admin": "RustFilesPlus Server ka nevojë për leje administratori për t’u instaluar.\n\nHape sërish dhe zgjidh Po kur të pyesë Windows.",
-  "welcome": "Mirë se vjen në RustFilesPlus Server.\n\nI lejon RustFilesPlus në një Mac të kërkojë menjëherë në disqet NTFS të këtij kompjuteri, përmes rrjetit lokal.\n\nÇfarë bën: lexon tabelat e skedarëve të disqeve (emrat, madhësitë dhe datat) dhe u përgjigjet kërkimeve të Mac-ëve të çiftuar.\n\nÇfarë nuk bën kurrë: nuk shkruan kurrë në disqet e tua, nuk dërgon kurrë përmbajtjen e një skedari (skedarët hapen përmes ndarjes së Windows, me fjalëkalimin tënd) dhe nuk lidhet kurrë me internetin.",
+  "welcome": "Mirë se vjen në RustFilesPlus Server.\n\nI lejon RustFilesPlus në një Mac të kërkojë menjëherë në disqet NTFS të këtij kompjuteri, përmes rrjetit lokal.\n\nÇfarë bën: lexon tabelat e skedarëve të disqeve (emrat, madhësitë dhe datat) dhe u përgjigjet kërkimeve të Mac-ëve të çiftuar.\n\nÇfarë nuk bën kurrë: nuk shkruan kurrë në disqet e tua, nuk dërgon kurrë përmbajtjen e një skedari (skedarët hapen përmes ndarjes së Windows, me fjalëkalimin tënd) dhe nuk lidhet kurrë me internetin.\n\nNjë përjashtim: një skedar, emrin e të cilit Mac-u nuk mund ta hapë përmes ndarjes, i dërgohet Mac-ut të çiftuar, vetëm për t'u shfaqur.",
   "installed_choice": "RustFilesPlus Server është tashmë i instaluar në këtë kompjuter.\n\nPo: përditëso ose riparo (Mac-ët e çiftuar vazhdojnë të punojnë).\nJo: çinstalo (Mac-ët e çiftuar humbasin qasjen).\nAnulo: mbyll pa ndryshuar asgjë.",
   "install_failed": "Instalimi nuk përfundoi:\n\n{error}\n\nMund ta ekzekutosh sërish këtë instalues.",
   "installed_ok": "Hapi 1 nga 3 — I instaluar.\n\nRustFilesPlus Server po punon dhe niset me Windows. Muri mbrojtës i Windows e lejon të përgjigjet vetëm në rrjetin tënd lokal (rrjete private).",
@@ -803,7 +803,7 @@
  },
  "id": {
   "need_admin": "RustFilesPlus Server memerlukan izin administrator untuk dipasang.\n\nBuka lagi dan pilih Ya saat Windows bertanya.",
-  "welcome": "Selamat datang di RustFilesPlus Server.\n\nIni memungkinkan RustFilesPlus di Mac mencari seketika di disk NTFS PC ini, melalui jaringan lokal Anda.\n\nYang dilakukannya: membaca tabel file disk (nama, ukuran, dan tanggal) dan menjawab pencarian dari Mac yang dipasangkan.\n\nYang tidak pernah dilakukannya: tidak pernah menulis ke disk Anda, tidak pernah mengirim isi file (file dibuka melalui berbagi Windows, dengan kata sandi Anda), dan tidak pernah tersambung ke internet.",
+  "welcome": "Selamat datang di RustFilesPlus Server.\n\nIni memungkinkan RustFilesPlus di Mac mencari seketika di disk NTFS PC ini, melalui jaringan lokal Anda.\n\nYang dilakukannya: membaca tabel file disk (nama, ukuran, dan tanggal) dan menjawab pencarian dari Mac yang dipasangkan.\n\nYang tidak pernah dilakukannya: tidak pernah menulis ke disk Anda, tidak pernah mengirim isi file (file dibuka melalui berbagi Windows, dengan kata sandi Anda), dan tidak pernah tersambung ke internet.\n\nSatu pengecualian: file yang namanya tidak dapat dibuka Mac melalui berbagi dikirim ke Mac yang dipasangkan, hanya untuk ditampilkan.",
   "installed_choice": "RustFilesPlus Server sudah terpasang di PC ini.\n\nYa: perbarui atau perbaiki (Mac yang dipasangkan tetap berfungsi).\nTidak: copot (Mac yang dipasangkan kehilangan akses).\nBatal: tutup tanpa mengubah apa pun.",
   "install_failed": "Pemasangan tidak selesai:\n\n{error}\n\nAnda dapat menjalankan pemasang ini lagi.",
   "installed_ok": "Langkah 1 dari 3 — Terpasang.\n\nRustFilesPlus Server sedang berjalan dan mulai bersama Windows. Windows Firewall hanya mengizinkannya menjawab di jaringan lokal Anda (jaringan pribadi).",
@@ -828,7 +828,7 @@
  },
  "ms": {
   "need_admin": "RustFilesPlus Server memerlukan kebenaran pentadbir untuk dipasang.\n\nBuka semula dan pilih Ya apabila Windows bertanya.",
-  "welcome": "Selamat datang ke RustFilesPlus Server.\n\nIa membolehkan RustFilesPlus pada Mac mencari serta-merta dalam cakera NTFS PC ini, melalui rangkaian setempat anda.\n\nApa yang dilakukannya: membaca jadual fail cakera (nama, saiz dan tarikh) dan menjawab carian daripada Mac yang dipasangkan.\n\nApa yang tidak pernah dilakukannya: tidak pernah menulis pada cakera anda, tidak pernah menghantar kandungan fail (fail dibuka melalui perkongsian Windows, dengan kata laluan anda) dan tidak pernah bersambung ke internet.",
+  "welcome": "Selamat datang ke RustFilesPlus Server.\n\nIa membolehkan RustFilesPlus pada Mac mencari serta-merta dalam cakera NTFS PC ini, melalui rangkaian setempat anda.\n\nApa yang dilakukannya: membaca jadual fail cakera (nama, saiz dan tarikh) dan menjawab carian daripada Mac yang dipasangkan.\n\nApa yang tidak pernah dilakukannya: tidak pernah menulis pada cakera anda, tidak pernah menghantar kandungan fail (fail dibuka melalui perkongsian Windows, dengan kata laluan anda) dan tidak pernah bersambung ke internet.\n\nSatu pengecualian: fail yang namanya tidak dapat dibuka oleh Mac melalui perkongsian dihantar ke Mac yang dipasangkan, hanya untuk dipaparkan.",
   "installed_choice": "RustFilesPlus Server sudah dipasang pada PC ini.\n\nYa: kemas kini atau baiki (Mac yang dipasangkan terus berfungsi).\nTidak: nyahpasang (Mac yang dipasangkan hilang akses).\nBatal: tutup tanpa mengubah apa-apa.",
   "install_failed": "Pemasangan tidak selesai:\n\n{error}\n\nAnda boleh menjalankan pemasang ini semula.",
   "installed_ok": "Langkah 1 daripada 3 — Dipasang.\n\nRustFilesPlus Server sedang berjalan dan bermula bersama Windows. Windows Firewall hanya membenarkannya menjawab dalam rangkaian setempat anda (rangkaian peribadi).",
@@ -853,7 +853,7 @@
  },
  "fil": {
   "need_admin": "Kailangan ng RustFilesPlus Server ng pahintulot ng administrator para ma-install.\n\nBuksan ito muli at piliin ang Yes kapag nagtanong ang Windows.",
-  "welcome": "Maligayang pagdating sa RustFilesPlus Server.\n\nHinahayaan nito ang RustFilesPlus sa isang Mac na maghanap agad sa mga NTFS disk ng PC na ito, sa iyong lokal na network.\n\nAng ginagawa nito: binabasa ang mga file table ng mga disk (mga pangalan, laki at petsa) at sinasagot ang mga paghahanap ng mga naka-pair na Mac.\n\nAng hindi nito kailanman ginagawa: hindi kailanman sumusulat sa iyong mga disk, hindi kailanman nagpapadala ng laman ng file (bumubukas ang mga file sa pamamagitan ng Windows sharing, gamit ang iyong password) at hindi kailanman kumokonekta sa internet.",
+  "welcome": "Maligayang pagdating sa RustFilesPlus Server.\n\nHinahayaan nito ang RustFilesPlus sa isang Mac na maghanap agad sa mga NTFS disk ng PC na ito, sa iyong lokal na network.\n\nAng ginagawa nito: binabasa ang mga file table ng mga disk (mga pangalan, laki at petsa) at sinasagot ang mga paghahanap ng mga naka-pair na Mac.\n\nAng hindi nito kailanman ginagawa: hindi kailanman sumusulat sa iyong mga disk, hindi kailanman nagpapadala ng laman ng file (bumubukas ang mga file sa pamamagitan ng Windows sharing, gamit ang iyong password) at hindi kailanman kumokonekta sa internet.\n\nIsang pagbubukod: ang file na hindi mabuksan ng Mac sa sharing dahil sa pangalan nito ay ipinapadala sa ipinares na Mac, para lang maipakita roon.",
   "installed_choice": "Naka-install na ang RustFilesPlus Server sa PC na ito.\n\nYes: i-update o ayusin (patuloy na gumagana ang mga naka-pair na Mac).\nNo: i-uninstall (mawawalan ng access ang mga naka-pair na Mac).\nCancel: isara nang walang binabago.",
   "install_failed": "Hindi natapos ang pag-install:\n\n{error}\n\nMaaari mong patakbuhin muli ang installer na ito.",
   "installed_ok": "Hakbang 1 ng 3 — Naka-install.\n\nTumatakbo ang RustFilesPlus Server at nagsisimula kasama ng Windows. Pinapayagan lang ito ng Windows Firewall na sumagot sa iyong lokal na network (mga pribadong network).",
@@ -878,7 +878,7 @@
  },
  "vi": {
   "need_admin": "RustFilesPlus Server cần quyền quản trị để cài đặt.\n\nHãy mở lại và chọn Có khi Windows hỏi.",
-  "welcome": "Chào mừng đến với RustFilesPlus Server.\n\nNó cho phép RustFilesPlus trên máy Mac tìm kiếm tức thì trong các ổ NTFS của PC này qua mạng cục bộ.\n\nNó làm gì: đọc bảng tệp của các ổ (tên, kích thước và ngày) và trả lời các tìm kiếm từ những máy Mac đã ghép đôi.\n\nNó không bao giờ làm gì: không bao giờ ghi vào ổ của bạn, không bao giờ gửi nội dung tệp (tệp được mở qua chia sẻ của Windows, bằng mật khẩu của bạn) và không bao giờ kết nối internet.",
+  "welcome": "Chào mừng đến với RustFilesPlus Server.\n\nNó cho phép RustFilesPlus trên máy Mac tìm kiếm tức thì trong các ổ NTFS của PC này qua mạng cục bộ.\n\nNó làm gì: đọc bảng tệp của các ổ (tên, kích thước và ngày) và trả lời các tìm kiếm từ những máy Mac đã ghép đôi.\n\nNó không bao giờ làm gì: không bao giờ ghi vào ổ của bạn, không bao giờ gửi nội dung tệp (tệp được mở qua chia sẻ của Windows, bằng mật khẩu của bạn) và không bao giờ kết nối internet.\n\nMột ngoại lệ: tệp có tên mà Mac không thể mở qua chia sẻ sẽ được gửi đến Mac đã ghép nối, chỉ để hiển thị.",
   "installed_choice": "RustFilesPlus Server đã được cài đặt trên PC này.\n\nCó: cập nhật hoặc sửa chữa (các máy Mac đã ghép đôi vẫn hoạt động).\nKhông: gỡ cài đặt (các máy Mac đã ghép đôi mất quyền truy cập).\nHủy: đóng mà không thay đổi gì.",
   "install_failed": "Quá trình cài đặt chưa hoàn tất:\n\n{error}\n\nBạn có thể chạy lại trình cài đặt này.",
   "installed_ok": "Bước 1/3 — Đã cài đặt.\n\nRustFilesPlus Server đang chạy và khởi động cùng Windows. Tường lửa Windows chỉ cho phép nó trả lời trong mạng cục bộ (mạng riêng).",
@@ -903,7 +903,7 @@
  },
  "th": {
   "need_admin": "RustFilesPlus Server ต้องได้รับสิทธิ์ผู้ดูแลระบบจึงจะติดตั้งได้\n\nเปิดอีกครั้งแล้วเลือก ใช่ เมื่อ Windows ถาม",
-  "welcome": "ยินดีต้อนรับสู่ RustFilesPlus Server\n\nช่วยให้ RustFilesPlus บน Mac ค้นหาในดิสก์ NTFS ของพีซีเครื่องนี้ได้ทันทีผ่านเครือข่ายภายในของคุณ\n\nสิ่งที่ทำ: อ่านตารางไฟล์ของดิสก์ (ชื่อ ขนาด และวันที่) และตอบการค้นหาจาก Mac ที่จับคู่ไว้\n\nสิ่งที่ไม่เคยทำ: ไม่เคยเขียนลงดิสก์ของคุณ ไม่เคยส่งเนื้อหาของไฟล์ (ไฟล์เปิดผ่านการแชร์ของ Windows ด้วยรหัสผ่านของคุณ) และไม่เคยเชื่อมต่ออินเทอร์เน็ต",
+  "welcome": "ยินดีต้อนรับสู่ RustFilesPlus Server\n\nช่วยให้ RustFilesPlus บน Mac ค้นหาในดิสก์ NTFS ของพีซีเครื่องนี้ได้ทันทีผ่านเครือข่ายภายในของคุณ\n\nสิ่งที่ทำ: อ่านตารางไฟล์ของดิสก์ (ชื่อ ขนาด และวันที่) และตอบการค้นหาจาก Mac ที่จับคู่ไว้\n\nสิ่งที่ไม่เคยทำ: ไม่เคยเขียนลงดิสก์ของคุณ ไม่เคยส่งเนื้อหาของไฟล์ (ไฟล์เปิดผ่านการแชร์ของ Windows ด้วยรหัสผ่านของคุณ) และไม่เคยเชื่อมต่ออินเทอร์เน็ต\n\nมีข้อยกเว้นหนึ่งข้อ: ไฟล์ที่ Mac เปิดชื่อผ่านการแชร์ไม่ได้จะถูกส่งไปยัง Mac ที่จับคู่ไว้ เพื่อแสดงเท่านั้น",
   "installed_choice": "RustFilesPlus Server ติดตั้งอยู่ในพีซีเครื่องนี้แล้ว\n\nใช่: อัปเดตหรือซ่อมแซม (Mac ที่จับคู่ยังใช้งานได้)\nไม่ใช่: ถอนการติดตั้ง (Mac ที่จับคู่จะเสียสิทธิ์เข้าถึง)\nยกเลิก: ปิดโดยไม่เปลี่ยนแปลงอะไร",
   "install_failed": "การติดตั้งไม่เสร็จสมบูรณ์:\n\n{error}\n\nคุณสามารถเรียกใช้ตัวติดตั้งนี้อีกครั้งได้",
   "installed_ok": "ขั้นตอนที่ 1 จาก 3 — ติดตั้งแล้ว\n\nRustFilesPlus Server กำลังทำงานและเริ่มพร้อม Windows ไฟร์วอลล์ของ Windows อนุญาตให้ตอบเฉพาะในเครือข่ายภายในของคุณ (เครือข่ายส่วนตัว)",
@@ -928,7 +928,7 @@
  },
  "km": {
   "need_admin": "RustFilesPlus Server ត្រូវការសិទ្ធិអ្នកគ្រប់គ្រងដើម្បីដំឡើង។\n\nបើកវាម្ដងទៀត ហើយជ្រើស Yes នៅពេល Windows សួរ។",
-  "welcome": "សូមស្វាគមន៍មកកាន់ RustFilesPlus Server។\n\nវាអនុញ្ញាតឱ្យ RustFilesPlus លើ Mac ស្វែងរកភ្លាមៗក្នុងឌីស NTFS របស់ PC នេះ តាមបណ្ដាញមូលដ្ឋានរបស់អ្នក។\n\nអ្វីដែលវាធ្វើ៖ អានតារាងឯកសាររបស់ឌីស (ឈ្មោះ ទំហំ និងកាលបរិច្ឆេទ) ហើយឆ្លើយការស្វែងរករបស់ Mac ដែលបានផ្គូផ្គង។\n\nអ្វីដែលវាមិនធ្វើទាល់តែសោះ៖ មិនសរសេរលើឌីសរបស់អ្នក មិនផ្ញើខ្លឹមសារឯកសារ (ឯកសារបើកតាមការចែករំលែករបស់ Windows ដោយពាក្យសម្ងាត់របស់អ្នក) ហើយមិនភ្ជាប់អ៊ីនធឺណិតឡើយ។",
+  "welcome": "សូមស្វាគមន៍មកកាន់ RustFilesPlus Server។\n\nវាអនុញ្ញាតឱ្យ RustFilesPlus លើ Mac ស្វែងរកភ្លាមៗក្នុងឌីស NTFS របស់ PC នេះ តាមបណ្ដាញមូលដ្ឋានរបស់អ្នក។\n\nអ្វីដែលវាធ្វើ៖ អានតារាងឯកសាររបស់ឌីស (ឈ្មោះ ទំហំ និងកាលបរិច្ឆេទ) ហើយឆ្លើយការស្វែងរករបស់ Mac ដែលបានផ្គូផ្គង។\n\nអ្វីដែលវាមិនធ្វើទាល់តែសោះ៖ មិនសរសេរលើឌីសរបស់អ្នក មិនផ្ញើខ្លឹមសារឯកសារ (ឯកសារបើកតាមការចែករំលែករបស់ Windows ដោយពាក្យសម្ងាត់របស់អ្នក) ហើយមិនភ្ជាប់អ៊ីនធឺណិតឡើយ។\n\nករណីលើកលែងមួយ៖ ឯកសារដែល Mac មិនអាចបើកឈ្មោះតាមការចែករំលែក ត្រូវផ្ញើទៅ Mac ដែលបានផ្គូផ្គង សម្រាប់តែបង្ហាញប៉ុណ្ណោះ។",
   "installed_choice": "RustFilesPlus Server ត្រូវបានដំឡើងរួចហើយលើ PC នេះ។\n\nYes៖ ធ្វើបច្ចុប្បន្នភាព ឬជួសជុល (Mac ដែលបានផ្គូផ្គងនៅតែដំណើរការ)។\nNo៖ លុបការដំឡើង (Mac ដែលបានផ្គូផ្គងបាត់បង់សិទ្ធិចូល)។\nCancel៖ បិទដោយមិនផ្លាស់ប្ដូរអ្វី។",
   "install_failed": "ការដំឡើងមិនបានបញ្ចប់៖\n\n{error}\n\nអ្នកអាចដំណើរការកម្មវិធីដំឡើងនេះម្ដងទៀត។",
   "installed_ok": "ជំហាន 1 នៃ 3 — បានដំឡើង។\n\nRustFilesPlus Server កំពុងដំណើរការ ហើយចាប់ផ្ដើមជាមួយ Windows។ ជញ្ជាំងភ្លើង Windows អនុញ្ញាតឱ្យវាឆ្លើយតែក្នុងបណ្ដាញមូលដ្ឋានរបស់អ្នក (បណ្ដាញឯកជន)។",
@@ -953,7 +953,7 @@
  },
  "ja": {
   "need_admin": "RustFilesPlus Server のインストールには管理者の許可が必要です。\n\nもう一度開き、Windows に尋ねられたら［はい］を選んでください。",
-  "welcome": "RustFilesPlus Server へようこそ。\n\nMac の RustFilesPlus が、ローカルネットワーク経由でこの PC の NTFS ディスクを即座に検索できるようになります。\n\nすること：ディスクのファイル表（名前、サイズ、日付）を読み取り、ペアリングした Mac からの検索に答えます。\n\n決してしないこと：ディスクに書き込まず、ファイルの内容を送らず（ファイルは Windows の共有からあなたのパスワードで開きます）、インターネットにも接続しません。",
+  "welcome": "RustFilesPlus Server へようこそ。\n\nMac の RustFilesPlus が、ローカルネットワーク経由でこの PC の NTFS ディスクを即座に検索できるようになります。\n\nすること：ディスクのファイル表（名前、サイズ、日付）を読み取り、ペアリングした Mac からの検索に答えます。\n\n決してしないこと：ディスクに書き込まず、ファイルの内容を送らず（ファイルは Windows の共有からあなたのパスワードで開きます）、インターネットにも接続しません。\n\n例外が1つあります。Macが共有経由で名前を開けないファイルは、表示するためだけにペアリング済みのMacへ送信されます。",
   "installed_choice": "RustFilesPlus Server はこの PC に既にインストールされています。\n\nはい：更新または修復（ペアリングした Mac はそのまま使えます）。\nいいえ：アンインストール（ペアリングした Mac は使えなくなります）。\nキャンセル：何も変えずに閉じます。",
   "install_failed": "インストールが完了しませんでした：\n\n{error}\n\nこのインストーラーをもう一度実行できます。",
   "installed_ok": "手順 1/3 — インストール完了。\n\nRustFilesPlus Server は動作中で、Windows と一緒に起動します。Windows ファイアウォールはローカルネットワーク（プライベートネットワーク）でのみ応答を許可します。",
@@ -978,7 +978,7 @@
  },
  "ko": {
   "need_admin": "RustFilesPlus Server를 설치하려면 관리자 권한이 필요합니다.\n\n다시 열고 Windows가 물으면 [예]를 선택하세요.",
-  "welcome": "RustFilesPlus Server에 오신 것을 환영합니다.\n\nMac의 RustFilesPlus가 로컬 네트워크를 통해 이 PC의 NTFS 디스크를 즉시 검색할 수 있게 합니다.\n\n하는 일: 디스크의 파일 표(이름, 크기, 날짜)를 읽고 페어링된 Mac의 검색에 응답합니다.\n\n절대 하지 않는 일: 디스크에 쓰지 않고, 파일 내용을 보내지 않으며(파일은 Windows 공유로 사용자 암호를 사용해 열림), 인터넷에 연결하지 않습니다.",
+  "welcome": "RustFilesPlus Server에 오신 것을 환영합니다.\n\nMac의 RustFilesPlus가 로컬 네트워크를 통해 이 PC의 NTFS 디스크를 즉시 검색할 수 있게 합니다.\n\n하는 일: 디스크의 파일 표(이름, 크기, 날짜)를 읽고 페어링된 Mac의 검색에 응답합니다.\n\n절대 하지 않는 일: 디스크에 쓰지 않고, 파일 내용을 보내지 않으며(파일은 Windows 공유로 사용자 암호를 사용해 열림), 인터넷에 연결하지 않습니다.\n\n한 가지 예외: Mac이 공유를 통해 이름을 열 수 없는 파일은 표시 용도로만 페어링된 Mac에 전송됩니다.",
   "installed_choice": "RustFilesPlus Server가 이미 이 PC에 설치되어 있습니다.\n\n예: 업데이트 또는 복구(페어링된 Mac은 계속 작동).\n아니요: 제거(페어링된 Mac은 접근 불가).\n취소: 아무것도 바꾸지 않고 닫기.",
   "install_failed": "설치가 완료되지 않았습니다:\n\n{error}\n\n이 설치 프로그램을 다시 실행할 수 있습니다.",
   "installed_ok": "1/3단계 — 설치됨.\n\nRustFilesPlus Server가 실행 중이며 Windows와 함께 시작됩니다. Windows 방화벽은 로컬 네트워크(개인 네트워크)에서만 응답을 허용합니다.",
@@ -1003,7 +1003,7 @@
  },
  "zh-Hans": {
   "need_admin": "安装 RustFilesPlus Server 需要管理员权限。\n\n请再次打开它，并在 Windows 询问时选择“是”。",
-  "welcome": "欢迎使用 RustFilesPlus Server。\n\n它让 Mac 上的 RustFilesPlus 通过本地网络即时搜索这台电脑的 NTFS 磁盘。\n\n它做什么：读取磁盘的文件表（名称、大小和日期），并回应已配对 Mac 的搜索。\n\n它绝不会做什么：绝不写入你的磁盘，绝不发送文件内容（文件通过 Windows 共享、用你的密码打开），也绝不连接互联网。",
+  "welcome": "欢迎使用 RustFilesPlus Server。\n\n它让 Mac 上的 RustFilesPlus 通过本地网络即时搜索这台电脑的 NTFS 磁盘。\n\n它做什么：读取磁盘的文件表（名称、大小和日期），并回应已配对 Mac 的搜索。\n\n它绝不会做什么：绝不写入你的磁盘，绝不发送文件内容（文件通过 Windows 共享、用你的密码打开），也绝不连接互联网。\n\n有一个例外:Mac 无法通过共享打开其名称的文件会发送到已配对的 Mac,仅用于显示。",
   "installed_choice": "RustFilesPlus Server 已安装在这台电脑上。\n\n是：更新或修复（已配对的 Mac 继续可用）。\n否：卸载（已配对的 Mac 将失去访问）。\n取消：不做任何更改并关闭。",
   "install_failed": "安装未完成：\n\n{error}\n\n你可以再次运行此安装程序。",
   "installed_ok": "第 1 步，共 3 步 — 已安装。\n\nRustFilesPlus Server 正在运行，并随 Windows 启动。Windows 防火墙只允许它在你的本地网络（专用网络）中应答。",
@@ -1028,7 +1028,7 @@
  },
  "zh-Hant": {
   "need_admin": "安裝 RustFilesPlus Server 需要系統管理員權限。\n\n請再次開啟它，並在 Windows 詢問時選擇「是」。",
-  "welcome": "歡迎使用 RustFilesPlus Server。\n\n它讓 Mac 上的 RustFilesPlus 透過區域網路即時搜尋這台電腦的 NTFS 磁碟。\n\n它做什麼：讀取磁碟的檔案表（名稱、大小和日期），並回應已配對 Mac 的搜尋。\n\n它絕不會做什麼：絕不寫入你的磁碟，絕不傳送檔案內容（檔案透過 Windows 共用、以你的密碼開啟），也絕不連上網際網路。",
+  "welcome": "歡迎使用 RustFilesPlus Server。\n\n它讓 Mac 上的 RustFilesPlus 透過區域網路即時搜尋這台電腦的 NTFS 磁碟。\n\n它做什麼：讀取磁碟的檔案表（名稱、大小和日期），並回應已配對 Mac 的搜尋。\n\n它絕不會做什麼：絕不寫入你的磁碟，絕不傳送檔案內容（檔案透過 Windows 共用、以你的密碼開啟），也絕不連上網際網路。\n\n有一個例外:Mac 無法透過共用開啟其名稱的檔案會傳送到已配對的 Mac,僅供顯示。",
   "installed_choice": "RustFilesPlus Server 已安裝在這台電腦上。\n\n是：更新或修復（已配對的 Mac 繼續可用）。\n否：解除安裝（已配對的 Mac 將失去存取）。\n取消：不做任何變更並關閉。",
   "install_failed": "安裝未完成：\n\n{error}\n\n你可以再次執行此安裝程式。",
   "installed_ok": "第 1 步，共 3 步 — 已安裝。\n\nRustFilesPlus Server 正在執行，並隨 Windows 啟動。Windows 防火牆只允許它在你的區域網路（私人網路）中回應。",
@@ -1053,7 +1053,7 @@
  },
  "ar": {
   "need_admin": "يحتاج RustFilesPlus Server إلى إذن المسؤول ليُثبَّت.\n\nافتحه مرة أخرى واختر نعم عندما يسأل Windows.",
-  "welcome": "مرحبًا بك في RustFilesPlus Server.\n\nيتيح لـ RustFilesPlus على جهاز Mac البحث فورًا في أقراص NTFS لهذا الكمبيوتر عبر شبكتك المحلية.\n\nما يفعله: يقرأ جداول ملفات الأقراص (الأسماء والأحجام والتواريخ) ويجيب على عمليات البحث من أجهزة Mac المقترنة.\n\nما لا يفعله أبدًا: لا يكتب أبدًا على أقراصك، ولا يرسل أبدًا محتوى أي ملف (تُفتح الملفات عبر مشاركة Windows بكلمة مرورك)، ولا يتصل أبدًا بالإنترنت.",
+  "welcome": "مرحبًا بك في RustFilesPlus Server.\n\nيتيح لـ RustFilesPlus على جهاز Mac البحث فورًا في أقراص NTFS لهذا الكمبيوتر عبر شبكتك المحلية.\n\nما يفعله: يقرأ جداول ملفات الأقراص (الأسماء والأحجام والتواريخ) ويجيب على عمليات البحث من أجهزة Mac المقترنة.\n\nما لا يفعله أبدًا: لا يكتب أبدًا على أقراصك، ولا يرسل أبدًا محتوى أي ملف (تُفتح الملفات عبر مشاركة Windows بكلمة مرورك)، ولا يتصل أبدًا بالإنترنت.\n\nاستثناء واحد: الملف الذي لا يستطيع Mac فتح اسمه عبر المشاركة يُرسَل إلى جهاز Mac المقترن، لعرضه هناك فقط.",
   "installed_choice": "RustFilesPlus Server مثبَّت بالفعل على هذا الكمبيوتر.\n\nنعم: تحديث أو إصلاح (تواصل أجهزة Mac المقترنة العمل).\nلا: إلغاء التثبيت (تفقد أجهزة Mac المقترنة الوصول).\nإلغاء: إغلاق دون تغيير أي شيء.",
   "install_failed": "لم يكتمل التثبيت:\n\n{error}\n\nيمكنك تشغيل برنامج التثبيت هذا مرة أخرى.",
   "installed_ok": "الخطوة 1 من 3 — تم التثبيت.\n\nRustFilesPlus Server يعمل ويبدأ مع Windows. يسمح له جدار حماية Windows بالرد على شبكتك المحلية فقط (الشبكات الخاصة).",
@@ -1078,7 +1078,7 @@
  },
  "fa": {
   "need_admin": "RustFilesPlus Server برای نصب به اجازهٔ مدیر نیاز دارد.\n\nدوباره بازش کنید و وقتی Windows پرسید «بله» را انتخاب کنید.",
-  "welcome": "به RustFilesPlus Server خوش آمدید.\n\nاین برنامه به RustFilesPlus روی Mac امکان می‌دهد دیسک‌های NTFS این رایانه را از طریق شبکهٔ محلی فوراً جستجو کند.\n\nچه می‌کند: جدول‌های فایل دیسک‌ها (نام، اندازه و تاریخ) را می‌خواند و به جستجوهای Macهای جفت‌شده پاسخ می‌دهد.\n\nهرگز چه نمی‌کند: هرگز روی دیسک‌های شما نمی‌نویسد، هرگز محتوای فایلی را نمی‌فرستد (فایل‌ها از راه اشتراک‌گذاری Windows با گذرواژهٔ شما باز می‌شوند) و هرگز به اینترنت وصل نمی‌شود.",
+  "welcome": "به RustFilesPlus Server خوش آمدید.\n\nاین برنامه به RustFilesPlus روی Mac امکان می‌دهد دیسک‌های NTFS این رایانه را از طریق شبکهٔ محلی فوراً جستجو کند.\n\nچه می‌کند: جدول‌های فایل دیسک‌ها (نام، اندازه و تاریخ) را می‌خواند و به جستجوهای Macهای جفت‌شده پاسخ می‌دهد.\n\nهرگز چه نمی‌کند: هرگز روی دیسک‌های شما نمی‌نویسد، هرگز محتوای فایلی را نمی‌فرستد (فایل‌ها از راه اشتراک‌گذاری Windows با گذرواژهٔ شما باز می‌شوند) و هرگز به اینترنت وصل نمی‌شود.\n\nیک استثنا: فایلی که مک نمی‌تواند نام آن را از راه اشتراک‌گذاری باز کند، فقط برای نمایش به مک جفت‌شده فرستاده می‌شود.",
   "installed_choice": "RustFilesPlus Server از قبل روی این رایانه نصب است.\n\nبله: به‌روزرسانی یا تعمیر (Macهای جفت‌شده همچنان کار می‌کنند).\nخیر: حذف نصب (Macهای جفت‌شده دسترسی را از دست می‌دهند).\nلغو: بستن بدون هیچ تغییری.",
   "install_failed": "نصب کامل نشد:\n\n{error}\n\nمی‌توانید این برنامهٔ نصب را دوباره اجرا کنید.",
   "installed_ok": "گام ۱ از ۳ — نصب شد.\n\nRustFilesPlus Server در حال اجراست و با Windows شروع می‌شود. دیوارهٔ آتش Windows فقط اجازه می‌دهد در شبکهٔ محلی شما (شبکه‌های خصوصی) پاسخ دهد.",
@@ -1103,7 +1103,7 @@
  },
  "he": {
   "need_admin": "RustFilesPlus Server צריך הרשאת מנהל כדי להיות מותקן.\n\nפתחו אותו שוב ובחרו 'כן' כש-Windows שואל.",
-  "welcome": "ברוכים הבאים ל-RustFilesPlus Server.\n\nהוא מאפשר ל-RustFilesPlus ב-Mac לחפש מיד בדיסקי ה-NTFS של המחשב הזה, דרך הרשת המקומית.\n\nמה הוא עושה: קורא את טבלאות הקבצים של הדיסקים (שמות, גדלים ותאריכים) ועונה לחיפושים של מחשבי Mac מצומדים.\n\nמה הוא אף פעם לא עושה: אף פעם לא כותב לדיסקים שלכם, אף פעם לא שולח תוכן של קובץ (קבצים נפתחים דרך השיתוף של Windows, עם הסיסמה שלכם) ואף פעם לא מתחבר לאינטרנט.",
+  "welcome": "ברוכים הבאים ל-RustFilesPlus Server.\n\nהוא מאפשר ל-RustFilesPlus ב-Mac לחפש מיד בדיסקי ה-NTFS של המחשב הזה, דרך הרשת המקומית.\n\nמה הוא עושה: קורא את טבלאות הקבצים של הדיסקים (שמות, גדלים ותאריכים) ועונה לחיפושים של מחשבי Mac מצומדים.\n\nמה הוא אף פעם לא עושה: אף פעם לא כותב לדיסקים שלכם, אף פעם לא שולח תוכן של קובץ (קבצים נפתחים דרך השיתוף של Windows, עם הסיסמה שלכם) ואף פעם לא מתחבר לאינטרנט.\n\nחריג אחד: קובץ שה-Mac אינו יכול לפתוח דרך השיתוף בגלל שמו נשלח ל-Mac המשויך, רק כדי להציגו שם.",
   "installed_choice": "RustFilesPlus Server כבר מותקן במחשב הזה.\n\nכן: לעדכן או לתקן (מחשבי Mac מצומדים ממשיכים לעבוד).\nלא: להסיר (מחשבי Mac מצומדים מאבדים גישה).\nביטול: לסגור בלי לשנות דבר.",
   "install_failed": "ההתקנה לא הסתיימה:\n\n{error}\n\nאפשר להריץ שוב את תוכנית ההתקנה.",
   "installed_ok": "שלב 1 מתוך 3 — הותקן.\n\nRustFilesPlus Server פועל ומופעל עם Windows. חומת האש של Windows מאפשרת לו לענות רק ברשת המקומית (רשתות פרטיות).",
@@ -1128,7 +1128,7 @@
  },
  "hi": {
   "need_admin": "RustFilesPlus Server को इंस्टॉल होने के लिए व्यवस्थापक अनुमति चाहिए।\n\nइसे फिर से खोलें और Windows पूछे तो हाँ चुनें।",
-  "welcome": "RustFilesPlus Server में आपका स्वागत है।\n\nयह Mac पर RustFilesPlus को आपके लोकल नेटवर्क के ज़रिए इस PC की NTFS डिस्क में तुरंत खोजने देता है।\n\nयह क्या करता है: डिस्क की फ़ाइल तालिकाएँ (नाम, आकार और तारीख़ें) पढ़ता है और पेयर किए गए Mac की खोजों का जवाब देता है।\n\nयह कभी क्या नहीं करता: आपकी डिस्क पर कभी नहीं लिखता, किसी फ़ाइल की सामग्री कभी नहीं भेजता (फ़ाइलें Windows शेयरिंग से आपके पासवर्ड के साथ खुलती हैं) और कभी इंटरनेट से नहीं जुड़ता।",
+  "welcome": "RustFilesPlus Server में आपका स्वागत है।\n\nयह Mac पर RustFilesPlus को आपके लोकल नेटवर्क के ज़रिए इस PC की NTFS डिस्क में तुरंत खोजने देता है।\n\nयह क्या करता है: डिस्क की फ़ाइल तालिकाएँ (नाम, आकार और तारीख़ें) पढ़ता है और पेयर किए गए Mac की खोजों का जवाब देता है।\n\nयह कभी क्या नहीं करता: आपकी डिस्क पर कभी नहीं लिखता, किसी फ़ाइल की सामग्री कभी नहीं भेजता (फ़ाइलें Windows शेयरिंग से आपके पासवर्ड के साथ खुलती हैं) और कभी इंटरनेट से नहीं जुड़ता।\n\nएक अपवाद: जिस फ़ाइल का नाम Mac साझाकरण से नहीं खोल सकता, वह युग्मित Mac को केवल दिखाने के लिए भेजी जाती है।",
   "installed_choice": "RustFilesPlus Server इस PC पर पहले से इंस्टॉल है।\n\nहाँ: अपडेट या मरम्मत करें (पेयर किए गए Mac काम करते रहेंगे)।\nनहीं: अनइंस्टॉल करें (पेयर किए गए Mac पहुँच खो देंगे)।\nरद्द करें: कुछ बदले बिना बंद करें।",
   "install_failed": "इंस्टॉलेशन पूरा नहीं हुआ:\n\n{error}\n\nआप यह इंस्टॉलर फिर से चला सकते हैं।",
   "installed_ok": "चरण 1/3 — इंस्टॉल हो गया।\n\nRustFilesPlus Server चल रहा है और Windows के साथ शुरू होता है। Windows फ़ायरवॉल इसे सिर्फ़ आपके लोकल नेटवर्क (निजी नेटवर्क) पर जवाब देने देता है।",
@@ -1153,7 +1153,7 @@
  },
  "ta": {
   "need_admin": "RustFilesPlus Server ஐ நிறுவ நிர்வாகி அனுமதி தேவை.\n\nமீண்டும் திறந்து, Windows கேட்கும்போது ஆம் என்பதைத் தேர்ந்தெடுக்கவும்.",
-  "welcome": "RustFilesPlus Server க்கு வரவேற்கிறோம்.\n\nMac இல் உள்ள RustFilesPlus இந்த PC இன் NTFS வட்டுகளில் உங்கள் உள்ளூர் நெட்வொர்க் வழியாக உடனடியாகத் தேட இது உதவுகிறது.\n\nஇது செய்வது: வட்டுகளின் கோப்பு அட்டவணைகளை (பெயர்கள், அளவுகள், தேதிகள்) படித்து, இணைக்கப்பட்ட Mac களின் தேடல்களுக்குப் பதிலளிக்கிறது.\n\nஇது ஒருபோதும் செய்யாதது: உங்கள் வட்டுகளில் எழுதாது, கோப்பின் உள்ளடக்கத்தை அனுப்பாது (கோப்புகள் Windows பகிர்வு வழியாக உங்கள் கடவுச்சொல்லுடன் திறக்கும்), இணையத்துடன் இணைக்காது.",
+  "welcome": "RustFilesPlus Server க்கு வரவேற்கிறோம்.\n\nMac இல் உள்ள RustFilesPlus இந்த PC இன் NTFS வட்டுகளில் உங்கள் உள்ளூர் நெட்வொர்க் வழியாக உடனடியாகத் தேட இது உதவுகிறது.\n\nஇது செய்வது: வட்டுகளின் கோப்பு அட்டவணைகளை (பெயர்கள், அளவுகள், தேதிகள்) படித்து, இணைக்கப்பட்ட Mac களின் தேடல்களுக்குப் பதிலளிக்கிறது.\n\nஇது ஒருபோதும் செய்யாதது: உங்கள் வட்டுகளில் எழுதாது, கோப்பின் உள்ளடக்கத்தை அனுப்பாது (கோப்புகள் Windows பகிர்வு வழியாக உங்கள் கடவுச்சொல்லுடன் திறக்கும்), இணையத்துடன் இணைக்காது.\n\nஒரு விதிவிலக்கு: பகிர்வு வழியாக Mac திறக்க முடியாத பெயருள்ள கோப்பு, இணைக்கப்பட்ட Mac-க்குக் காட்டுவதற்காக மட்டும் அனுப்பப்படும்.",
   "installed_choice": "RustFilesPlus Server ஏற்கனவே இந்த PC இல் நிறுவப்பட்டுள்ளது.\n\nஆம்: புதுப்பி அல்லது சரிசெய் (இணைக்கப்பட்ட Mac கள் தொடர்ந்து இயங்கும்).\nஇல்லை: நிறுவல் நீக்கு (இணைக்கப்பட்ட Mac கள் அணுகலை இழக்கும்).\nரத்துசெய்: எதையும் மாற்றாமல் மூடு.",
   "install_failed": "நிறுவல் முடிவடையவில்லை:\n\n{error}\n\nஇந்த நிறுவியை மீண்டும் இயக்கலாம்.",
   "installed_ok": "படி 1 / 3 — நிறுவப்பட்டது.\n\nRustFilesPlus Server இயங்குகிறது, Windows உடன் தொடங்குகிறது. Windows ஃபயர்வால் உங்கள் உள்ளூர் நெட்வொர்க்கில் (தனிப்பட்ட நெட்வொர்க்குகள்) மட்டும் பதிலளிக்க அனுமதிக்கிறது.",
@@ -1178,7 +1178,7 @@
  },
  "hy": {
   "need_admin": "RustFilesPlus Server-ի տեղադրման համար անհրաժեշտ է ադմինիստրատորի թույլտվություն։\n\nԲացեք այն նորից և ընտրեք Այո, երբ Windows-ը հարցնի։",
-  "welcome": "Բարի գալուստ RustFilesPlus Server։\n\nԱյն թույլ է տալիս Mac-ի RustFilesPlus-ին ակնթարթորեն որոնել այս համակարգչի NTFS սկավառակներում՝ տեղային ցանցով։\n\nԻնչ է անում՝ կարդում է սկավառակների ֆայլային աղյուսակները (անուններ, չափեր և ամսաթվեր) և պատասխանում զուգակցված Mac-երի որոնումներին։\n\nԻնչ երբեք չի անում՝ երբեք չի գրում ձեր սկավառակներին, երբեք չի ուղարկում ֆայլի բովանդակություն (ֆայլերը բացվում են Windows-ի համօգտագործմամբ՝ ձեր գաղտնաբառով) և երբեք չի միանում համացանցին։",
+  "welcome": "Բարի գալուստ RustFilesPlus Server։\n\nԱյն թույլ է տալիս Mac-ի RustFilesPlus-ին ակնթարթորեն որոնել այս համակարգչի NTFS սկավառակներում՝ տեղային ցանցով։\n\nԻնչ է անում՝ կարդում է սկավառակների ֆայլային աղյուսակները (անուններ, չափեր և ամսաթվեր) և պատասխանում զուգակցված Mac-երի որոնումներին։\n\nԻնչ երբեք չի անում՝ երբեք չի գրում ձեր սկավառակներին, երբեք չի ուղարկում ֆայլի բովանդակություն (ֆայլերը բացվում են Windows-ի համօգտագործմամբ՝ ձեր գաղտնաբառով) և երբեք չի միանում համացանցին։\n\nՄեկ բացառություն՝ ֆայլը, որի անունը Mac-ը չի կարող բացել ընդհանուր հասանելիությամբ, ուղարկվում է զուգակցված Mac-ին միայն ցուցադրելու համար։",
   "installed_choice": "RustFilesPlus Server-ն արդեն տեղադրված է այս համակարգչում։\n\nԱյո՝ թարմացնել կամ վերանորոգել (զուգակցված Mac-երը շարունակում են աշխատել)։\nՈչ՝ ապատեղադրել (զուգակցված Mac-երը կորցնում են մուտքը)։\nՉեղարկել՝ փակել առանց փոփոխությունների։",
   "install_failed": "Տեղադրումը չավարտվեց՝\n\n{error}\n\nԿարող եք նորից գործարկել այս տեղադրիչը։",
   "installed_ok": "Քայլ 1/3 — Տեղադրված է։\n\nRustFilesPlus Server-ն աշխատում է և մեկնարկում Windows-ի հետ։ Windows-ի firewall-ը թույլ է տալիս պատասխանել միայն ձեր տեղային ցանցում (մասնավոր ցանցեր)։",
@@ -1203,7 +1203,7 @@
  },
  "ka": {
   "need_admin": "RustFilesPlus Server-ის ინსტალაციისთვის საჭიროა ადმინისტრატორის ნებართვა.\n\nხელახლა გახსენით და აირჩიეთ „დიახ“, როცა Windows იკითხავს.",
-  "welcome": "კეთილი იყოს თქვენი მობრძანება RustFilesPlus Server-ში.\n\nის Mac-ზე RustFilesPlus-ს აძლევს საშუალებას, მყისიერად მოძებნოს ამ კომპიუტერის NTFS დისკებზე ლოკალური ქსელით.\n\nრას აკეთებს: კითხულობს დისკების ფაილების ცხრილებს (სახელები, ზომები და თარიღები) და პასუხობს დაწყვილებული Mac-ების ძიებებს.\n\nრას არ აკეთებს არასოდეს: არასოდეს წერს თქვენს დისკებზე, არასოდეს აგზავნის ფაილის შიგთავსს (ფაილები იხსნება Windows-ის გაზიარებით, თქვენი პაროლით) და არასოდეს უკავშირდება ინტერნეტს.",
+  "welcome": "კეთილი იყოს თქვენი მობრძანება RustFilesPlus Server-ში.\n\nის Mac-ზე RustFilesPlus-ს აძლევს საშუალებას, მყისიერად მოძებნოს ამ კომპიუტერის NTFS დისკებზე ლოკალური ქსელით.\n\nრას აკეთებს: კითხულობს დისკების ფაილების ცხრილებს (სახელები, ზომები და თარიღები) და პასუხობს დაწყვილებული Mac-ების ძიებებს.\n\nრას არ აკეთებს არასოდეს: არასოდეს წერს თქვენს დისკებზე, არასოდეს აგზავნის ფაილის შიგთავსს (ფაილები იხსნება Windows-ის გაზიარებით, თქვენი პაროლით) და არასოდეს უკავშირდება ინტერნეტს.\n\nერთი გამონაკლისი: ფაილი, რომლის სახელსაც Mac გაზიარებით ვერ ხსნის, დაწყვილებულ Mac-ს ეგზავნება მხოლოდ საჩვენებლად.",
   "installed_choice": "RustFilesPlus Server უკვე დაინსტალირებულია ამ კომპიუტერზე.\n\nდიახ: განახლება ან შეკეთება (დაწყვილებული Mac-ები განაგრძობენ მუშაობას).\nარა: დეინსტალაცია (დაწყვილებული Mac-ები კარგავენ წვდომას).\nგაუქმება: დახურვა ცვლილებების გარეშე.",
   "install_failed": "ინსტალაცია არ დასრულდა:\n\n{error}\n\nშეგიძლიათ ხელახლა გაუშვათ ეს ინსტალერი.",
   "installed_ok": "ნაბიჯი 1/3 — დაინსტალირდა.\n\nRustFilesPlus Server მუშაობს და Windows-თან ერთად ირთვება. Windows-ის ბრანდმაუერი მას პასუხის გაცემის უფლებას აძლევს მხოლოდ თქვენს ლოკალურ ქსელში (პირადი ქსელები).",
