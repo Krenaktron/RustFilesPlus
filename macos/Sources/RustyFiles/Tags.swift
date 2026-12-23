@@ -17,13 +17,87 @@ enum TagStore {
     /// coloured tags as this Mac names them.
     static var all: [Tag] {
         get {
-            if let data = UserDefaults.standard.data(forKey: key), let list = try? JSONDecoder().decode([Tag].self, from: data) { return list }
+            if let data = UserDefaults.standard.data(forKey: key), let list = try? JSONDecoder().decode([Tag].self, from: data) { return withUsed(list, own: true) }
             let names = NSWorkspace.shared.fileLabels
-            return names.indices.dropFirst().map { Tag(name: names[$0], color: $0) }
+            return withUsed(names.indices.dropFirst().map { Tag(name: names[$0], color: $0) }, own: false)
         }
         set {
             if let data = try? JSONEncoder().encode(newValue) { UserDefaults.standard.set(data, forKey: key) }
             NotificationCenter.default.post(name: .rfSettingsChanged, object: nil, userInfo: ["key": "tagList"])
+        }
+    }
+
+    // MARK: Krenaktron fork: the tags the files have (owner's report, 2026-12-23: his were "Verde" and "Azul", the app offered
+    // "Green" and "Blue", which no file had)
+
+    /// The tags found on this Mac's files, each with its colour.
+    private static var used: [Tag] = []
+    private static var lookedAt = Date.distantPast
+
+    /// The list with the tags in use: macOS' own names give way to the one the files have in that colour; the others come after.
+    static func withUsed(_ list: [Tag], own: Bool) -> [Tag] { merge(list, used, own: own) }
+
+    nonisolated static func merge(_ list: [Tag], _ used: [Tag], own: Bool) -> [Tag] {
+        var out = list
+        let names = Set(used.map(\.name))
+        if !own {
+            for i in out.indices where !names.contains(out[i].name) {
+                if let t = used.first(where: { u in u.color == out[i].color && !out.contains { $0.name == u.name } }) { out[i] = t }
+            }
+        }
+        return out + used.filter { u in !out.contains { $0.name == u.name } }
+    }
+
+    /// Asks Spotlight which tags the files have, off the main thread; at most once a minute.
+    static func lookForUsed(now: Bool = false) {
+        guard now || Date().timeIntervalSince(lookedAt) > 60 else { return }
+        lookedAt = Date()
+        DispatchQueue.global(qos: .utility).async {
+            let found = usedNow()
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    guard found != used else { return }
+                    used = found
+                    NotificationCenter.default.post(name: .rfSettingsChanged, object: nil, userInfo: ["key": "tagList"])
+                }
+            }
+        }
+    }
+
+    /// The most used first. A colour the files disagree on is the one most of them have.
+    nonisolated private static func usedNow() -> [Tag] {
+        var count: [String: Int] = [:], colours: [String: [Int: Int]] = [:]
+        for path in find("kMDItemUserTags == \"*\"").prefix(20_000) {
+            for (name, c) in TagColors.tags(path) {
+                count[name, default: 0] += 1
+                if c > 0 { colours[name, default: [:]][c, default: 0] += 1 }
+            }
+        }
+        return count.sorted { ($1.value, $0.key) < ($0.value, $1.key) }.map { Tag(name: $0.key, color: colours[$0.key]?.max { $0.value < $1.value }?.key ?? colour(named: $0.key)) }
+    }
+
+    /// A tag kept without its colour whose name is a colour's in some language ("Azul", "Bleu"): macOS made it as one of its own.
+    nonisolated static func colour(named name: String) -> Int { byName[name.lowercased()] ?? 0 }
+
+    nonisolated private static let byName: [String: Int] = {
+        var out: [String: Int] = [:]
+        for (i, english) in ["Gray", "Green", "Purple", "Blue", "Yellow", "Red", "Orange"].enumerated() {
+            out[english.lowercased()] = i + 1
+            for language in Bundle.main.localizations {
+                guard let b = Bundle.main.path(forResource: language, ofType: "lproj").flatMap(Bundle.init(path:)) else { continue }
+                let word = b.localizedString(forKey: english, value: english, table: nil).lowercased()
+                if out[word] == nil { out[word] = i + 1 }
+            }
+        }
+        return out
+    }()
+
+    static func startLooking() {
+        lookForUsed(now: true)
+        NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in MainActor.assumeIsolated { lookForUsed() } }
+        // (Spotlight takes a moment to know of a tag just put)
+        NotificationCenter.default.addObserver(forName: .rfTagsChanged, object: nil, queue: .main) { _ in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { MainActor.assumeIsolated { lookForUsed(now: true) } }
         }
     }
 
@@ -41,10 +115,14 @@ enum TagStore {
 
     /// The files that carry `name`, from Spotlight (only what it indexes).
     nonisolated static func files(tagged name: String) -> [String] {
+        let safe = name.replacingOccurrences(of: "\"", with: "").replacingOccurrences(of: "\\", with: "")
+        return find("kMDItemUserTags == \"\(safe)\"")
+    }
+
+    nonisolated private static func find(_ query: String) -> [String] {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/usr/bin/mdfind")
-        let safe = name.replacingOccurrences(of: "\"", with: "").replacingOccurrences(of: "\\", with: "")
-        p.arguments = ["kMDItemUserTags == \"\(safe)\""]
+        p.arguments = [query]
         let out = Pipe()
         p.standardOutput = out
         p.standardError = FileHandle.nullDevice

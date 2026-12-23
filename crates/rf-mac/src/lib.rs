@@ -68,6 +68,8 @@ pub enum SortColumn {
     Created,
     Size,
     Kind,
+    /// Krenaktron fork: the order the items were given in (the Recents: the last opened first); ascending turns it round.
+    Given,
 }
 
 impl From<SortColumn> for SortKey {
@@ -78,6 +80,7 @@ impl From<SortColumn> for SortKey {
             SortColumn::Created => SortKey::Created,
             SortColumn::Size => SortKey::Size,
             SortColumn::Kind => SortKey::Type,
+            SortColumn::Given => SortKey::Name,
         }
     }
 }
@@ -331,6 +334,13 @@ impl Folder {
                     && (query.is_empty() || query.matches(e.shown()))
             })
             .collect();
+        if matches!(column, SortColumn::Given) {
+            if ascending {
+                idx.reverse();
+            }
+            *self.order.write().unwrap() = idx;
+            return;
+        }
         // by size, a folder counts with the size worked out for it; one not counted yet goes
         // last, whichever way the column is sorted (issue 1348: folders stayed in name order)
         let sizes = self.dir_sizes.read().unwrap().clone();

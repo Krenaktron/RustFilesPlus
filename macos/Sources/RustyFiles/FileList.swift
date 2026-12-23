@@ -328,6 +328,8 @@ enum ListColumn: String, CaseIterable {
     /// More columns (Windows' "More columns…", prop_chooser.rs): the file's own properties,
     /// read from Spotlight.
     case dimensions, duration, artist, album, title, camera
+    /// Krenaktron fork: when it was last opened: only in Recents.
+    case opened
 
     /// The columns that can be turned on or off (Settings › Layout › Details columns).
     static let optional: [ListColumn] = [.modified, .created, .type, .size, .tags, .git, .dimensions, .duration, .artist, .album, .title, .camera]
@@ -352,13 +354,14 @@ enum ListColumn: String, CaseIterable {
         case .album: String(localized: "Album")
         case .title: String(localized: "Title")
         case .camera: String(localized: "Camera")
+        case .opened: String(localized: "Last opened")
         }
     }
 
     var defaultWidth: CGFloat {
         switch self {
         case .name: 320
-        case .modified, .created, .type: 150
+        case .modified, .created, .type, .opened: 150
         case .size: 100
         case .tags: 120
         case .git: 100
@@ -377,6 +380,7 @@ enum ListColumn: String, CaseIterable {
         switch self {
         case .name, .tags, .git, .folder, .status, .dimensions, .duration, .artist, .album, .title, .camera: .name
         case .modified: .modified
+        case .opened: .given
         case .created: .created
         case .type: .kind
         case .size: .size

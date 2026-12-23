@@ -86,6 +86,9 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
     /// The archive and the folder in it, while one is shown.
     private(set) var archive: ArchiveView?
     var sortKey: ListColumn = AppSettings.sortKey
+    /// Krenaktron fork: the order in use when Recents was opened.
+    private var sortBeforeRecents: (ListColumn, Bool)?
+    private var columnsRecents = false
     var ascending = !AppSettings.descending
     var foldersFirst = AppSettings.foldersFirst
     /// Settings › Layout › Group by (or the folder's own, when each folder keeps its layout).
@@ -1004,7 +1007,16 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         displayedFolder = folder
         self.url = url
         self.archive = archive
-        if isGathered != columnsGathered || isCloudFolder != columnsCloud { rebuildColumns() }
+        // Krenaktron fork: Recents opens with the last opened first; the order used before comes back after it
+        let recents = SmartFolder.isRecents(url)
+        if recents, !same {
+            sortBeforeRecents = (sortKey, ascending)
+            sortKey = .opened
+            ascending = false
+        } else if !recents, sortKey == .opened {
+            (sortKey, ascending) = sortBeforeRecents ?? (AppSettings.sortKey, !AppSettings.descending)
+        }
+        if isGathered != columnsGathered || isCloudFolder != columnsCloud || recents != columnsRecents { rebuildColumns() }
         arrange(folder)
         hideSettings()
         loadColumnData(url)
@@ -1365,7 +1377,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         b.sort.action = { [weak self] btn in
             guard let self else { return }
             let m = NSMenu()
-            for col in ListColumn.allCases.filter(\.sortable) {
+            for col in ListColumn.allCases.filter({ $0.sortable && ($0 != .opened || SmartFolder.isRecents(self.url)) }) {
                 let i = NSMenuItem(title: col.title, action: #selector(self.sortMenu(_:)), keyEquivalent: "")
                 i.target = self
                 i.representedObject = col.rawValue
@@ -2472,7 +2484,10 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
     func emptyTrash() {
         let all = TrashBin.everything()
         guard !all.isEmpty, TrashBin.confirmDelete(all, everything: true, in: card.window) else { return }
-        run { try TrashBin.delete(all) } done: { [weak self] in self?.reloadSelecting([]) }
+        run { try TrashBin.delete(all) } done: { [weak self] in
+            if TrashBin.contains(self?.url) { self?.reloadSelecting([]) }
+            FileOps.notifyChanged(TrashBin.places)
+        }
     }
 
     func putBack(_ urls: [URL]) {
@@ -2754,7 +2769,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
             }
         }
         b.sub(String(localized: "Sort"), "arrow-up-down") { m in
-            for col in ListColumn.allCases.filter(\.sortable) {
+            for col in ListColumn.allCases.filter({ $0.sortable && ($0 != .opened || SmartFolder.isRecents(self.url)) }) {
                 m.add(col.title, checked: col == sortKey) { [weak self] in
                     self?.sort(by: col, ascending: col == self?.sortKey ? self?.ascending : col.startsAscending)
                 }
@@ -2927,6 +2942,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
                 cell.text = String(localized: "Available on this device")
             }
         case .modified: cell.text = display.date(item.modifiedMs)
+        case .opened: cell.text = folder.childPath(row: UInt32(row)).flatMap { SmartFolder.openedAt[$0] }.map { display.date($0) } ?? ""
         case .created: cell.text = item.createdMs > 0 ? display.date(item.createdMs) : ""
         case .tags:
             cell.text = tagsByName[tagKey(item.name, row: row)] ?? ""
@@ -3825,8 +3841,9 @@ extension FileListController {
     func rebuildColumns() {
         for c in table.tableColumns { table.removeTableColumn(c) }
         columnsGathered = isGathered
+        columnsRecents = SmartFolder.isRecents(url)
         columnsCloud = isCloudFolder
-        let cols = [ListColumn.name] + (isGathered ? [.folder] : []) + AppSettings.columns + (columnsCloud ? [.status] : [])
+        let cols = [ListColumn.name] + (columnsRecents ? [.opened] : []) + (isGathered ? [.folder] : []) + AppSettings.columns + (columnsCloud ? [.status] : [])
         for (i, col) in cols.enumerated() {
             let c = NSTableColumn(identifier: .init(col.rawValue))
             c.width = col.defaultWidth + (col == .name ? ListGeometry.lead : 0) + (i == cols.count - 1 ? geometry.trail : 0)

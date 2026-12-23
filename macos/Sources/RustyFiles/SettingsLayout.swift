@@ -160,7 +160,7 @@ extension SettingsContent {
             .card(
                 title: String(localized: "Sort by"), detail: nil, icon: "arrow-up-down",
                 control: .choice(
-                    options: ListColumn.allCases.filter(\.sortable).map { ($0.rawValue, $0.title) },
+                    options: ListColumn.allCases.filter { $0.sortable && $0 != .opened }.map { ($0.rawValue, $0.title) },
                     get: { AppSettings.sortKey.rawValue },
                     set: { AppSettings.sortKey = ListColumn(rawValue: $0) ?? .name })),
             .card(

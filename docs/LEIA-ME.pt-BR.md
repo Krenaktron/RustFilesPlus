@@ -27,6 +27,10 @@ estado em que se encontra, sem garantia de qualquer tipo.
   Mac, e cada resultado abre pelo compartilhamento. Passo a passo em [Busca em um PC com Windows](#busca-em-um-pc-com-windows).
 - **Pastas da rede abrem na hora** quando o PC tem o servidor: uma pasta de cerca de 2.500 itens foi de 10,4 s para 37 ms (a lista).
   Clicar e abrir não prende mais a janela.
+- **Os lugares do Finder na barra lateral**: **Recentes** (o último aberto primeiro) e **AirDrop** (soltar arquivos nele envia), abaixo do Home;
+  a **Lixeira** sempre à vista, acima dos Ajustes, com menu próprio (clique direito: esvaziar, Lixeira de cada disco conectado); e as
+  **etiquetas** que os seus arquivos têm de verdade, na língua em que foram criadas. No menu Go: Recents (⇧⌘F), AirDrop (⇧⌘R), iCloud Drive
+  (⇧⌘I), Utilities (⇧⌘U); em File: Empty Trash… (⇧⌘⌫).
 - **Rede na barra lateral**: os computadores que compartilham arquivos e seus compartilhamentos; um clique conecta e abre. Ejetar leva uma
   fração de segundo, e se algum programa estiver usando um arquivo, o aviso diz qual.
 - **Tudo em sincronia com o que está conectado**: ejetou, sai da busca, da lista de discos e da contagem na mesma hora.

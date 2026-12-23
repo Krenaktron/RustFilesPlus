@@ -484,7 +484,9 @@ extension SettingsContent {
         if !hidden.isEmpty {
             rows.append(.list(
                 title: String(localized: "Hidden places"), detail: String(localized: "Places you hid from the sidebar one by one. Remove one from this list to bring it back."), icon: "eye-off",
-                entries: hidden.map { (FileManager.default.displayName(atPath: $0), $0) }, empty: "",
+                entries: hidden.map { p in
+                    p == SidebarView.recentsPlace ? (String(localized: "Recents"), "") : p == SidebarView.airdropPlace ? ("AirDrop", "") : (FileManager.default.displayName(atPath: p), p)
+                }, empty: "",
                 remove: { i in AppSettings.hiddenPlaces.remove(at: i) }, buttons: []))
         }
         if AppSettings.showsSection(.tree) {

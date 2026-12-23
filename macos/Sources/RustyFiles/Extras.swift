@@ -332,6 +332,19 @@ enum TagColors {
         (try? PropertyListSerialization.propertyList(from: data, format: nil)) as? [String] ?? []
     }
 
+    /// The tags of the file at `path`, each with its colour (0: none, or not said).
+    nonisolated static func tags(_ path: String) -> [(String, Int)] {
+        let size = getxattr(path, attribute, nil, 0, 0, XATTR_NOFOLLOW)
+        guard size > 0 else { return [] }
+        var data = Data(count: size)
+        let got = data.withUnsafeMutableBytes { getxattr(path, attribute, $0.baseAddress, size, 0, XATTR_NOFOLLOW) }
+        return got <= 0 ? [] : entries(data.prefix(got)).compactMap { e in
+            let parts = e.split(separator: "\n", omittingEmptySubsequences: false)
+            guard let name = parts.first, !name.isEmpty else { return nil }
+            return (String(name), parts.count > 1 ? Int(parts[1]).flatMap { (1...7).contains($0) ? $0 : nil } ?? 0 : 0)
+        }
+    }
+
     nonisolated static func names(of data: Data) -> [String] {
         entries(data).map { String($0.split(separator: "\n", omittingEmptySubsequences: false).first ?? "") }.filter { !$0.isEmpty }
     }

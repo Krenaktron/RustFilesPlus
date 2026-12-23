@@ -12,8 +12,28 @@ enum TrashBin {
 
     static func contains(_ u: URL?) -> Bool {
         guard let u else { return false }
-        let p = u.standardizedFileURL.path, t = url.standardizedFileURL.path
-        return p == t || p.hasPrefix(t + "/")
+        let p = u.standardizedFileURL.path
+        return places.contains { p == $0.path || p.hasPrefix($0.path + "/") }
+    }
+
+    /// Krenaktron fork: the Trash of this account, and the one each connected disk keeps for its own files, which the Finder shows
+    /// together with it.
+    nonisolated static var places: [URL] { [home] + disks.map(\.trash) }
+    nonisolated private static var home: URL { FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".Trash", isDirectory: true) }
+
+    /// The connected disks with something in their Trash.
+    nonisolated static var disks: [(name: String, trash: URL)] {
+        Mounts.all().filter { $0.isLocal && $0.browsable && $0.path.hasPrefix("/Volumes/") }.compactMap { m in
+            let t = m.url.appendingPathComponent(".Trashes/\(getuid())", isDirectory: true)
+            guard let inside = try? FileManager.default.contentsOfDirectory(atPath: t.path), inside.contains(where: { $0 != ".DS_Store" }) else { return nil }
+            return (m.url.lastPathComponent, t)
+        }
+    }
+
+    /// The disk whose Trash `u` is, for a tab's title.
+    nonisolated static func disk(of u: URL) -> String? {
+        let c = u.standardizedFileURL.pathComponents
+        return c.count == 5 && c[1] == "Volumes" && c[3] == ".Trashes" ? c[2] : nil
     }
 
     static func isTrash(_ u: URL?) -> Bool { u?.standardizedFileURL.path == url.standardizedFileURL.path }
@@ -57,7 +77,8 @@ enum TrashBin {
             ? String(localized: "Empty the Trash?")
             : urls.count == 1 ? String(localized: "Delete “\(urls[0].lastPathComponent)” immediately?")
             : String(localized: "Delete these \(urls.count) items immediately?")
-        alert.informativeText = String(localized: "This can’t be undone.")
+        // (emptying takes the disks' too, as in the Finder: how many go is said)
+        alert.informativeText = (everything ? String(localized: "It holds \(urls.count.formatted()) items, those of the connected disks included.") + " " : "") + String(localized: "This can’t be undone.")
         alert.addButton(withTitle: everything ? String(localized: "Empty Trash") : String(localized: "Delete"))
         alert.addButton(withTitle: String(localized: "Cancel"))
         alert.buttons[0].hasDestructiveAction = true
@@ -77,7 +98,7 @@ enum TrashBin {
     }
 
     nonisolated static func everything() -> [URL] {
-        (try? FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil, options: [])) ?? []
+        places.flatMap { (try? FileManager.default.contentsOfDirectory(at: $0, includingPropertiesForKeys: nil, options: [])) ?? [] }
     }
 
     static func openPrivacySettings() {

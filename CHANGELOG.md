@@ -6,7 +6,26 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 
 ## Unreleased
 
-Nothing yet.
+### Added
+- **Recents** and **AirDrop** in the sidebar, under Home, as in the Finder. Recents lists the documents opened in the last year (Spotlight,
+  at most 1000), the last one first, in any view, with a column *Last opened*. AirDrop opens macOS' own window; files dropped on it are
+  sent. Right-click › *Hide this place* takes either away (Settings › Appearance › Hidden places brings it back).
+- **The Trash has a menu** (right-click): open it here, in a tab or a window, **Empty Trash…**, and the Trash of each connected disk that
+  holds something (a disk keeps the Trash of its own files).
+- Go menu: Recents (⇧⌘F), AirDrop (⇧⌘R), iCloud Drive (⇧⌘I), Utilities (⇧⌘U) and Trash. File menu: Empty Trash… (⇧⌘⌫). The Finder's keys.
+
+### Changed
+- **The Trash is always in sight**, at the bottom of the sidebar over Settings. It was the last row of the list, after the tags, and
+  showed only by scrolling to the end.
+- **Emptying the Trash takes the connected disks' too**, as the Finder does; the question says how many items go.
+
+### Fixed
+- **The tags are the ones the files have.** macOS names its tags in the language they were made in, so a Mac could have files tagged
+  "Verde" and "Azul" while the sidebar, Home and the menus offered only "Green" and "Blue", with 0 items. The tags in use now take the
+  place of the ones with the same colour, and any other tag found on the files is listed after them.
+
+### Tests
+- `PlacesTest.swift` (`RF_PLACES=1`): the places, the Trash in sight, the order of Recents, the tags in use. Nothing is emptied or sent.
 
 ## 1.3.0 (2026-12-23)
 

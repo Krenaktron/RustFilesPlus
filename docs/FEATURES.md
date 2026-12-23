@@ -80,6 +80,15 @@ connect to the internet. Details: [SECURITY.md](../SECURITY.md#rustfilesplus-ser
 | `.psd` in every disk, about 14,000 results | 0.28 s to receive, about 1.3 s on screen |
 | Opening a folder of about 5,000 items on screen | 0.2 s (0.9 s right after the PC starts) |
 
+## The Finder's places in the sidebar
+
+- **Recents**, under Home: the documents opened last, the last one first, with a column *Last opened*. Also Go › Recents (⇧⌘F).
+- **AirDrop**: opens macOS' window; files dropped on it are sent. Also Go › AirDrop (⇧⌘R).
+- **Trash**, always in sight over Settings. Right-click: open, Empty Trash…, and the Trash of each connected disk. Also File › Empty
+  Trash… (⇧⌘⌫), which takes the connected disks' too and says how many items go.
+- **Tags**: the ones your files have, in the language they were made in.
+- Go also has iCloud Drive (⇧⌘I) and Utilities (⇧⌘U).
+
 ## Network computers in the sidebar
 
 The **Network** section, after Drives, lists the computers that share files on the local network (Windows, and the ones announced

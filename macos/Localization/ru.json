@@ -1,4 +1,8 @@
 {
+"Recents": "Недавние",
+"Utilities": "Утилиты",
+"Trash of “%@”": "Корзина диска «%@»",
+"It holds %@ items, those of the connected disks included.": "В ней объектов: %@, включая объекты подключённых дисков.",
 "NTFS disks + network": "Диски NTFS + сеть",
 "This Mac + network": "Этот Mac + сеть",
 "Name · Enter or Search looks on this Mac and the network": "Имя · Return или «Найти» ищет на этом Mac и в сети",

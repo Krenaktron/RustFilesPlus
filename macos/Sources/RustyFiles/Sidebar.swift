@@ -7,7 +7,7 @@ import AppKit
 @MainActor
 final class SidebarView: FlippedView {
     // Krenaktron fork: pinSection and pinSpacer, the Pinned zone's sections and spacers (PinBoard.swift)
-    enum Kind { case home, place, pinned, cloud, drive, tag, tree, downloads, trash, settings, header, pinSection, pinSpacer, network }
+    enum Kind { case home, place, pinned, cloud, drive, tag, tree, downloads, trash, settings, header, pinSection, pinSpacer, network, recents, airdrop }
 
     struct Item {
         let kind: Kind
@@ -175,6 +175,10 @@ final class SidebarView: FlippedView {
         reload()
     }
 
+    /// How the two places without a folder are named among the hidden ones.
+    static let recentsPlace = "rustyfiles:recents", airdropPlace = "rustyfiles:airdrop"
+
+    var onEmptyTrash: (() -> Void)?
     var onSelect: ((Item) -> Void)?
     var onEject: ((URL) -> Void)?
 
@@ -255,7 +259,10 @@ final class SidebarView: FlippedView {
         list.owner = self
         bottom.owner = self
         [scroll, divider, bottom].forEach(addSubview)
-        bottom.items = [Item(kind: .settings, title: String(localized: "Settings"), icon: "settings", url: BrowserTab.settingsURL)]
+        // Krenaktron fork: the Trash is always in sight, over Settings (it was the last row of the list, after the tags, seen only by
+        // scrolling to the end: owner's report, 2026-12-23)
+        bottom.items = [Item(kind: .trash, title: String(localized: "Trash"), icon: "trash", url: TrashBin.url),
+                        Item(kind: .settings, title: String(localized: "Settings"), icon: "settings", url: BrowserTab.settingsURL)]
         bottom.hasLens = false
         reload()
         let center = NSWorkspace.shared.notificationCenter
@@ -321,6 +328,13 @@ final class SidebarView: FlippedView {
     func reload() {
         let fm = FileManager.default
         var items: [Item] = [Item(kind: .home, title: String(localized: "Home"), icon: "house", url: BrowserTab.homeURL)]
+        // Krenaktron fork: the Finder's two other places
+        if !AppSettings.hiddenPlaces.contains(Self.recentsPlace) {
+            items.append(Item(kind: .recents, title: String(localized: "Recents"), icon: "clock", url: SmartFolder.recents))
+        }
+        if !AppSettings.hiddenPlaces.contains(Self.airdropPlace), AirDrop.isThere {
+            items.append(Item(kind: .airdrop, title: "AirDrop", icon: "radio", url: nil))
+        }
 
         func addSection(_ section: AppSettings.SidebarSection, _ title: String, rows: () -> [Item]) {
             let expanded = !AppSettings.isSidebarSectionFolded(section)
@@ -399,9 +413,13 @@ final class SidebarView: FlippedView {
         if HyperDownload.isInstalled {
             items.append(Item(kind: .downloads, title: "HyperDownload", icon: "download", url: BrowserTab.downloadsURL))
         }
-        items.append(Item(kind: .trash, title: String(localized: "Trash"), icon: "trash", url: fm.homeDirectoryForCurrentUser.appendingPathComponent(".Trash")))
         list.items = items
         needsLayout = true
+    }
+
+    static var iCloudDrive: URL? {
+        let u = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Mobile Documents/com~apple~CloudDocs", isDirectory: true)
+        return FileManager.default.fileExists(atPath: u.path) ? u : nil
     }
 
     /// The cloud folders this Mac syncs: iCloud Drive, then each File Provider root under
@@ -410,8 +428,7 @@ final class SidebarView: FlippedView {
         let fm = FileManager.default
         let lib = fm.homeDirectoryForCurrentUser.appendingPathComponent("Library")
         var out: [(String, URL)] = []
-        let icloud = lib.appendingPathComponent("Mobile Documents/com~apple~CloudDocs")
-        if fm.fileExists(atPath: icloud.path) { out.append(("iCloud Drive", icloud)) }
+        if let icloud = iCloudDrive { out.append(("iCloud Drive", icloud)) }
         let roots = ((try? fm.contentsOfDirectory(at: lib.appendingPathComponent("CloudStorage"), includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])) ?? [])
             .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
         let names: [String: String] = ["GoogleDrive": "Google Drive", "OneDrive": "OneDrive", "Dropbox": "Dropbox", "Box": "Box", "pCloudDrive": "pCloud Drive"]
@@ -428,7 +445,7 @@ final class SidebarView: FlippedView {
     override func layout() {
         super.layout()
         // bottom block: divider (mx_2) then Settings in a px_2 py_1 wrapper
-        let bottomH: CGFloat = 4 + 32 + 4
+        let bottomH = bottom.contentHeight
         bottom.frame = NSRect(x: 0, y: bounds.height - bottomH, width: bounds.width, height: bottomH)
         divider.frame = NSRect(x: 8, y: bottom.frame.minY - 1, width: bounds.width - 16, height: 1)
         scroll.frame = NSRect(x: 0, y: 0, width: bounds.width, height: divider.frame.minY)
@@ -445,6 +462,7 @@ final class SidebarView: FlippedView {
         // Krenaktron fork: a pinned file opens in its app; a section folds
         if item.kind == .pinSection, let id = item.pinID { return PinBoard.toggleFold(id) }
         if item.kind == .pinSpacer { return }
+        if item.kind == .airdrop { return AirDrop.open() }
         // Krenaktron fork: a network computer, or a share not mounted yet
         if item.kind == .network, item.url?.isFileURL != true {
             return NetworkPlaces.clicked(item, window: window) { [weak self] in self?.onSelect?(Item(kind: .drive, title: "", icon: "", url: $0)) }
@@ -604,6 +622,11 @@ final class SidebarListView: HoverView {
             dropIndex = urls.isEmpty || items[h].kind == .pinSpacer ? nil : h
             return dropIndex == nil ? [] : .link
         }
+        // Krenaktron fork: files dropped on AirDrop are sent
+        if let h = rowIndex(at: pt), items[h].kind == .airdrop {
+            dropIndex = urls.isEmpty ? nil : h
+            return dropIndex == nil ? [] : .copy
+        }
         dropIndex = index(at: pt).flatMap { dropURL($0) != nil ? $0 : nil }
         // out of an archive: into folders and drives only
         if ArchiveDrag.carries(info) {
@@ -650,6 +673,10 @@ final class SidebarListView: HoverView {
         let urls = FileListController.droppedURLs(sender)
         if let i = dropIndex, items[i].pinHeader {
             PinBoard.add(urls)
+            return true
+        }
+        if let i = dropIndex, items[i].kind == .airdrop {
+            AirDrop.send(urls)
             return true
         }
         if let i = dropIndex, items[i].kind == .pinSection {
@@ -787,7 +814,7 @@ final class SidebarListView: HoverView {
                 Draw.roundedRect(r, radius: Metrics.radiusSmall, fill: p.hover)
             }
             // px_2, icon 16, gap_2, text_sm
-            let iconColor: NSColor = item.tint ?? ((item.kind == .home || item.kind == .place || item.kind == .pinned || item.kind == .cloud) ? p.accent : p.textSecondary)
+            let iconColor: NSColor = item.tint ?? ((item.kind == .home || item.kind == .recents || item.kind == .airdrop || item.kind == .place || item.kind == .pinned || item.kind == .cloud) ? p.accent : p.textSecondary)
             if item.kind == .tag {
                 let dot = NSRect(x: r.minX + 8 + 2, y: r.midY - 6, width: 12, height: 12)
                 if let c = item.color {
@@ -952,6 +979,29 @@ final class SidebarListView: HoverView {
         return NSRect(x: r.minX + 4 + CGFloat(items[i].depth) * 14, y: r.midY - 6, width: 12, height: 12)
     }
 
+    private func finderMenu(_ item: SidebarView.Item, _ owner: SidebarView) -> NSMenu? {
+        guard [.trash, .recents, .airdrop].contains(item.kind) else { return nil }
+        let b = MenuBuilder()
+        b.add(String(localized: "Open"), "square-arrow-out-up-right") { owner.clicked(item) }
+        if let url = item.url {
+            b.add(String(localized: "Open in new tab"), "square-plus") { owner.onOpenInNewTab?(url) }
+            b.add(String(localized: "Open in new window"), "app-window") { owner.onOpenInNewWindow?(url) }
+        }
+        b.separator()
+        if item.kind == .trash {
+            // the Trash of each connected disk that has something in it
+            for d in TrashBin.disks {
+                b.add(String(localized: "Trash of “\(d.name)”"), "hard-drive") { owner.onSelect?(SidebarView.Item(kind: .trash, title: "", icon: "", url: d.trash)) }
+            }
+            b.add(String(localized: "Empty Trash…"), "trash", enabled: !TrashBin.everything().isEmpty) { owner.onEmptyTrash?() }
+        } else {
+            b.add(String(localized: "Hide this place"), "eye-off") {
+                AppSettings.hiddenPlaces.append(item.kind == .recents ? SidebarView.recentsPlace : SidebarView.airdropPlace)
+            }
+        }
+        return b.done()
+    }
+
     /// A place that is a folder (pinned, a drive, Applications, Library) gets the Windows app's
     /// sidebar menu (workspace.rs): open here / in a new tab / in a new window, pin or unpin,
     /// copy the path, Terminal; a drive that can be ejected also offers Eject. Home, Trash and
@@ -963,6 +1013,8 @@ final class SidebarListView: HoverView {
         if let i = index(at: convert(event.locationInWindow, from: nil)), items[i].kind == .network, items[i].url?.isFileURL != true, let owner {
             return NetworkPlaces.menu(items[i], window: window) { [weak owner] in owner?.onSelect?(SidebarView.Item(kind: .drive, title: "", icon: "", url: $0)) }
         }
+        // Krenaktron fork: the Trash's menu (it had none), and the ones of Recents and AirDrop
+        if let i = index(at: convert(event.locationInWindow, from: nil)), let owner, let m = finderMenu(items[i], owner) { return m }
         guard let i = index(at: convert(event.locationInWindow, from: nil)), let url = items[i].url, url.isFileURL,
             items[i].kind != .trash, let owner
         else { return nil }
@@ -997,6 +1049,15 @@ final class SidebarListView: HoverView {
         }
         return b.done()
     }
+}
+
+/// Krenaktron fork: macOS' AirDrop: its window, and sending files with it.
+@MainActor
+enum AirDrop {
+    private static let app = URL(fileURLWithPath: "/System/Library/CoreServices/Finder.app/Contents/Applications/AirDrop.app")
+    static let isThere = FileManager.default.fileExists(atPath: app.path)
+    static func open() { NSWorkspace.shared.open(app) }
+    static func send(_ urls: [URL]) { NSSharingService(named: .sendViaAirDrop)?.perform(withItems: urls) }
 }
 
 /// The pinned folders, kept in the user defaults. The first run pins the usual places.

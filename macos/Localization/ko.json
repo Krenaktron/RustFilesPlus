@@ -1,4 +1,8 @@
 {
+"Recents": "최근 항목",
+"Utilities": "유틸리티",
+"Trash of “%@”": "‘%@’의 휴지통",
+"It holds %@ items, those of the connected disks included.": "연결된 디스크의 항목을 포함하여 %@개 항목이 있습니다.",
 "NTFS disks + network": "NTFS 디스크 + 네트워크",
 "This Mac + network": "이 Mac + 네트워크",
 "Name · Enter or Search looks on this Mac and the network": "이름 · Return 또는 검색으로 이 Mac과 네트워크에서 찾기",

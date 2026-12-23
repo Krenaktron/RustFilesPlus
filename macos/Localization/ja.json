@@ -1,4 +1,8 @@
 {
+"Recents": "最近の項目",
+"Utilities": "ユーティリティ",
+"Trash of “%@”": "“%@”のゴミ箱",
+"It holds %@ items, those of the connected disks included.": "接続中のディスクの分も含めて%@項目あります。",
 "NTFS disks + network": "NTFSディスク + ネットワーク",
 "This Mac + network": "このMac + ネットワーク",
 "Name · Enter or Search looks on this Mac and the network": "名前 · Return か検索で、このMacとネットワークを検索",

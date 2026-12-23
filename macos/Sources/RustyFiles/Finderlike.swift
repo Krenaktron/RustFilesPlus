@@ -18,6 +18,48 @@ enum SmartFolder {
         return URL(fileURLWithPath: p)
     }
 
+    /// Krenaktron fork: the Finder's Recents (owner's report, 2026-12-23: the sidebar lacked it): the documents opened last, the last
+    /// one first. A smart folder without a file of its own.
+    static let recents = url(URL(fileURLWithPath: "/Recents.savedSearch"))
+    static func isRecents(_ url: URL?) -> Bool { url == recents }
+    /// When each was opened, for the column "Last opened".
+    @MainActor static var openedAt: [String: Int64] = [:]
+
+    /// The documents opened in the last year, newest first, at most 1000, as Spotlight knows them. Blocks: off the main thread.
+    static func recentFiles() -> [(path: String, opened: Int64)] {
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/bin/mdfind")
+        // the Finder's own question (its Recents), for this account's files
+        p.arguments = ["-attr", "kMDItemLastUsedDate", "-onlyin", home,
+                       "(kMDItemLastUsedDate >= $time.today(-365)) && ((kMDItemContentTypeTree = public.content) || (kMDItemContentTypeTree = \"com.microsoft.*\"cdw) || (kMDItemContentTypeTree = public.archive))"]
+        let out = Pipe()
+        p.standardOutput = out
+        p.standardError = FileHandle.nullDevice
+        guard (try? p.run()) != nil else { return [] }
+        let text = String(decoding: out.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        p.waitUntilExit()
+        return parseRecents(text, home: home)
+    }
+
+    /// Lines of "/path   kMDItemLastUsedDate = 2026-12-23 17:20:01 +0000". What apps keep in the Library is left out, but for the
+    /// cloud folders, which are there.
+    static func parseRecents(_ text: String, home: String) -> [(path: String, opened: Int64)] {
+        let dates = DateFormatter()
+        dates.locale = Locale(identifier: "en_US_POSIX")
+        dates.dateFormat = "yyyy-MM-dd HH:mm:ss Z"
+        let library = home + "/Library/"
+        var found: [(path: String, opened: Int64)] = []
+        for line in text.split(separator: "\n") {
+            guard let at = line.range(of: "   kMDItemLastUsedDate = ", options: .backwards), let date = dates.date(from: String(line[at.upperBound...])) else { continue }
+            let path = String(line[..<at.lowerBound])
+            if path.hasPrefix(library), !path.hasPrefix(library + "Mobile Documents/"), !path.hasPrefix(library + "CloudStorage/") { continue }
+            if path.contains(".app/") || path.contains("/.Trash/") { continue }
+            found.append((path, Int64(date.timeIntervalSince1970 * 1000)))
+        }
+        return Array(found.sorted { $0.opened > $1.opened }.prefix(1000))
+    }
+
     static func isSmartFolder(_ url: URL) -> Bool { url.pathExtension.lowercased() == "savedsearch" }
 
     /// The files the saved search finds now. Blocks: off the main thread.

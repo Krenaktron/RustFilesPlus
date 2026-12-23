@@ -16,6 +16,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if ProcessInfo.processInfo.environment["RF_TYPING"] != nil { return TypingTest.run() }
         if ProcessInfo.processInfo.environment["RF_SCOPE"] != nil { return ScopeTest.run() }
         if ProcessInfo.processInfo.environment["RF_BOX"] != nil { return SearchBoxTest.run() }
+        if ProcessInfo.processInfo.environment["RF_PLACES"] != nil { return PlacesTest.run() }
         setShowSystemFiles(show: AppSettings.showSystemFiles)
         Updater.start()
         Support.countStart()
@@ -30,6 +31,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NtfsDisks.shared.start()
         NetServers.shared.start() // Krenaktron fork: the disks of network computers
         NetworkPlaces.shared.start() // Krenaktron fork: the network computers in the sidebar
+        TagStore.startLooking() // Krenaktron fork: the tags the files have
         UndoNotice.start()
         // Krenaktron fork: Settings › General › Keep disks awake (KeepAwake.swift)
         DiskKeepAwake.shared.apply()

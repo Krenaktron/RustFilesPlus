@@ -1,4 +1,8 @@
 {
+"Recents": "最近項目",
+"Utilities": "工具程式",
+"Trash of “%@”": "「%@」的垃圾桶",
+"It holds %@ items, those of the connected disks included.": "其中有 %@ 個項目,包含已連接磁碟的項目。",
 "NTFS disks + network": "NTFS 磁碟 + 網路",
 "This Mac + network": "這部 Mac + 網路",
 "Name · Enter or Search looks on this Mac and the network": "名稱 · 按 Return 或「搜尋」在這部 Mac 和網路中尋找",

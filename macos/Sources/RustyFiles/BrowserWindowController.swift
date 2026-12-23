@@ -157,6 +157,7 @@ final class BrowserTab {
         if isHome { return TabInfo(title: String(localized: "Home"), icon: "house") }
         if isDownloads { return TabInfo(title: "HyperDownload", icon: "download") }
         if let tag = tagName { return TabInfo(title: tag, icon: "tag") }
+        if SmartFolder.isRecents(url) { return TabInfo(title: String(localized: "Recents"), icon: "clock") }
         if let s = smartFolder { return TabInfo(title: s.deletingPathExtension().lastPathComponent, icon: "folder-search") }
         if let s = searchSpec { return TabInfo(title: "“\(s.query)”", icon: "search") }
         if let q = instantQuery { return TabInfo(title: "“\(q)”", icon: "zap") }
@@ -164,6 +165,7 @@ final class BrowserTab {
         let fm = FileManager.default
         let home = fm.homeDirectoryForCurrentUser.standardizedFileURL
         if url == home { return TabInfo(title: fm.displayName(atPath: url.path), icon: "house") }
+        if let disk = TrashBin.disk(of: url) { return TabInfo(title: String(localized: "Trash of “\(disk)”"), icon: "trash") }
         if url.lastPathComponent == ".Trash" { return TabInfo(title: String(localized: "Trash"), icon: "trash") }
         // Krenaktron fork: on a network share the path says it; asked of the computer, it held the window for seconds (2026-12-20)
         if let m = Mounts.network(holding: url.path) {
@@ -598,6 +600,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
                 self.navigateTakingKeyboard(to: url, markFirst: opensFolder)
             }
         }
+        sidebar.onEmptyTrash = { [weak self] in self?.list.emptyTrash() }
         sidebar.onEject = { [weak self] url in self?.eject(url) }
         // Krenaktron fork: a pinned file's folder, with it selected
         sidebar.onReveal = { [weak self] url in self?.navigate(to: url.deletingLastPathComponent(), selecting: url.lastPathComponent) }
@@ -1227,7 +1230,11 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
             }
             let began = Date()
             let result: Result<Folder, Error>
-            if let smart = SmartFolder.file(of: url) {
+            if SmartFolder.isRecents(url) {
+                let found = SmartFolder.recentFiles()
+                await MainActor.run { SmartFolder.openedAt = Dictionary(found.map { ($0.path, $0.opened) }, uniquingKeysWith: { a, _ in a }) }
+                result = .success(Folder.gathered(label: url.absoluteString, paths: found.map(\.path), column: .given, ascending: false, foldersFirst: false, showHidden: hidden))
+            } else if let smart = SmartFolder.file(of: url) {
                 let paths = SmartFolder.results(smart)
                 result = .success(Folder.gathered(label: url.absoluteString, paths: paths, column: column, ascending: ascending, foldersFirst: first, showHidden: hidden))
             } else if let tag = TagStore.name(of: url) {
@@ -1706,7 +1713,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
 
     /// A tab showing results gathered from many folders: a search, the instant search, a tag.
     private static func isResults(_ t: BrowserTab) -> Bool {
-        t.instantQuery != nil || t.searchSpec != nil || t.tagName != nil
+        t.instantQuery != nil || t.searchSpec != nil || t.tagName != nil || SmartFolder.isRecents(t.url)
     }
 
     /// A watched folder changed: every pane showing it lists it again in place.
@@ -1747,6 +1754,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
             navBar.omnibar.breadcrumb.segments = [BreadcrumbView.Segment(title: "HyperDownload", url: BrowserTab.downloadsURL)]
         } else if let tag = tab.tagName {
             navBar.omnibar.breadcrumb.segments = [BreadcrumbView.Segment(title: String(localized: "Tags"), url: BrowserTab.homeURL), BreadcrumbView.Segment(title: tag, url: tab.url)]
+        } else if SmartFolder.isRecents(tab.url) {
+            navBar.omnibar.breadcrumb.segments = [BreadcrumbView.Segment(title: String(localized: "Recents"), url: tab.url)]
         } else if let s = tab.smartFolder {
             navBar.omnibar.breadcrumb.segments = BreadcrumbView.segments(for: s.deletingLastPathComponent()) + [BreadcrumbView.Segment(title: s.deletingPathExtension().lastPathComponent, url: tab.url)]
         } else if let r = tab.diskRoot {
@@ -1855,7 +1864,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
         // Settings goes up to Home, as on Windows
         if tab.isSettings || tab.isDownloads { return goHome(sender) }
         if tab.isHome { return }
-        if tab.tagName != nil { return goHome(sender) }
+        if tab.tagName != nil || SmartFolder.isRecents(tab.url) { return goHome(sender) }
         if let s = tab.smartFolder { return navigate(to: s.deletingLastPathComponent(), selecting: s.lastPathComponent) }
         // a search goes up to the folder it searched
         if let s = tab.searchSpec { return navigate(to: s.root) }
@@ -1876,6 +1885,13 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
         ConnectServer.ask(in: window) { [weak self] url in self?.navigate(to: url) }
     }
     @objc func goDownloads(_ sender: Any?) { go(.downloadsDirectory) }
+    // Krenaktron fork: the Finder's other places, with its keys
+    @objc func goRecents(_ sender: Any?) { navigate(to: SmartFolder.recents) }
+    @objc func goAirDrop(_ sender: Any?) { AirDrop.open() }
+    @objc func goTrash(_ sender: Any?) { navigate(to: TrashBin.url) }
+    @objc func goUtilities(_ sender: Any?) { navigate(to: URL(fileURLWithPath: "/System/Applications/Utilities")) }
+    @objc func goICloud(_ sender: Any?) { if let u = SidebarView.iCloudDrive { navigate(to: u) } }
+    @objc func emptyTrash(_ sender: Any?) { list.emptyTrash() }
     @objc func goApplications(_ sender: Any?) { navigate(to: URL(fileURLWithPath: "/Applications")) }
 
     private func go(_ dir: FileManager.SearchPathDirectory) {
@@ -2021,6 +2037,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
         case #selector(openSelection(_:)), #selector(cut(_:)), #selector(BrowserWindowController.copy(_:) as (BrowserWindowController) -> (Any?) -> Void), #selector(moveToTrash(_:)),
             #selector(toggleQuickLook(_:)), #selector(selectNone(_:)):
             return selected
+        case #selector(goICloud(_:)): return SidebarView.iCloudDrive != nil
+        case #selector(emptyTrash(_:)): return !TrashBin.everything().isEmpty
         case #selector(rename(_:)): return !list.selectedNames.isEmpty && (list.archiveIsNil || list.archiveEditable)
         case #selector(addToShelf(_:)): return selected && list.archiveIsNil
         case #selector(toggleDualPane(_:)):

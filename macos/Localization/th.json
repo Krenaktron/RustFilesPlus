@@ -1,4 +1,8 @@
 {
+"Recents": "ล่าสุด",
+"Utilities": "ยูทิลิตี้",
+"Trash of “%@”": "ถังขยะของ “%@”",
+"It holds %@ items, those of the connected disks included.": "มี %@ รายการ รวมรายการของดิสก์ที่เชื่อมต่ออยู่",
 "NTFS disks + network": "ดิสก์ NTFS + เครือข่าย",
 "This Mac + network": "Mac เครื่องนี้ + เครือข่าย",
 "Name · Enter or Search looks on this Mac and the network": "ชื่อ · Return หรือค้นหาจะค้นหาใน Mac เครื่องนี้และเครือข่าย",
