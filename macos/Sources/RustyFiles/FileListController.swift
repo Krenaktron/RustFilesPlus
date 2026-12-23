@@ -354,15 +354,19 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
 
     /// The open folder's parents and the selected folder, in the side columns.
     func updateMillerColumns() {
-        guard viewMode == .columns, let url, url.isFileURL, archive == nil else {
+        let phone = url.flatMap(Phones.place(of:))
+        guard viewMode == .columns, let url, url.isFileURL, archive == nil || phone != nil else {
             (millerLeft + [millerNext]).forEach { $0.show(nil, showHidden: showHidden) }
+            // (in an archive: no parents at the left, but the folder selected is shown)
+            if viewMode == .columns, archive != nil { updateMillerNext() }
             return
         }
         var chain: [(URL, String)] = []
         var child = url
         for _ in 0..<2 {
             let parent = child.deletingLastPathComponent()
-            guard parent.path != child.path else { break }
+            // a phone's own place is the top: nothing is above it
+            guard parent.path != child.path, child.path != phone?.archive.path else { break }
             chain.insert((parent, child.lastPathComponent), at: 0)
             child = parent
         }

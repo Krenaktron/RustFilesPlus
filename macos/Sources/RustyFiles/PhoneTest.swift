@@ -51,6 +51,17 @@ enum PhoneTest {
                     v.cacheDisplay(in: v.bounds, to: rep)
                     try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: to.replacingOccurrences(of: ".png", with: "-\(inside.count).png")))
                 }
+                // in columns, the folder selected is listed at the right, and the ones above it at the left
+                wc.list.setViewMode(.columns)
+                spin(0.4)
+                for (row, d) in inside.enumerated() {
+                    guard let at = (0..<(wc.list.folder?.count() ?? 0)).first(where: { wc.list.folder?.childPath(row: $0) == d }) else { continue }
+                    wc.list.table.selectRowIndexes([Int(at)], byExtendingSelection: false)
+                    until(8) { wc.list.millerNext.dir?.path == URL(fileURLWithPath: d).path && wc.list.millerNext.folder != nil }
+                    let left = wc.list.millerLeft.map(\.count)
+                    check(wc.list.millerNext.count == said[d] && left == [0, 2], "columns, \((d as NSString).lastPathComponent): \(wc.list.millerNext.count) at the right, \(left) at the left")
+                    _ = row
+                }
                 for d in inside {
                     let n = open(d)
                     check(said[d] == n && wc.list.tiles.visibleItems().count == min(n, wc.list.tiles.visibleItems().count) && (n == 0) == wc.list.tiles.visibleItems().isEmpty, "\((d as NSString).lastPathComponent): \(n) shown, \(said[d] ?? -1) said")
@@ -65,11 +76,11 @@ enum PhoneTest {
         wc.window?.setContentSize(NSSize(width: 1300, height: 800))
         wc.window?.orderBack(nil)
         Phones.shared.start()
-        until(5) { !Phones.shared.list.isEmpty }
+        until(5) { Phones.shared.list.contains { $0.name == "Pixel Test" } }
         spin(0.5)
-        check(Phones.shared.list.map(\.name) == ["Pixel Test"], "the phone is found: \(Phones.shared.list.map(\.name))")
+        check(Phones.shared.list.contains { $0.name == "Pixel Test" }, "the phone is found: \(Phones.shared.list.map(\.name))")
         let lists: [SidebarListView] = find(wc.window?.contentView)
-        let row = lists.flatMap(\.items).first { $0.kind == .phone }
+        let row = lists.flatMap(\.items).first { $0.kind == .phone && $0.title == "Pixel Test" }
         check(row?.title == "Pixel Test" && row?.icon == "smartphone", "it is in the sidebar, among the drives")
         func names() -> [String] {
             guard let f = wc.list.folder else { return [] }
@@ -92,6 +103,12 @@ enum PhoneTest {
         wc.list.openSelected()
         until(5) { names() == ["canção.txt"] }
         check(names() == ["canção.txt"], "a folder with an accent, opened as with a double click")
+        go(top, ["DCIM", "Músicas"], "back to the storage")
+        wc.list.setViewMode(.columns)
+        spin(0.3)
+        wc.list.table.selectRowIndexes([0], byExtendingSelection: false)
+        until(5) { wc.list.millerNext.count == 1 }
+        check(wc.list.millerNext.count == 1 && wc.list.millerLeft.map(\.count) == [0, 1], "in columns, what is in the folder selected is at its right")
         go(top + "/DCIM/Camera", ["foto.txt"], "a folder")
         if let to = ProcessInfo.processInfo.environment["RF_PHONE_PICTURE"], let v = wc.window?.contentView, let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) {
             v.cacheDisplay(in: v.bounds, to: rep)

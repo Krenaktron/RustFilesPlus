@@ -27,6 +27,7 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 - **Emptying the Trash takes the connected disks' too**, as the Finder does; the question says how many items go.
 
 ### Fixed
+- In Columns, a folder selected inside an archive said "Empty" at its right; what is in it is shown.
 - **The tags are the ones the files have.** macOS names its tags in the language they were made in, so a Mac could have files tagged
   "Verde" and "Azul" while the sidebar, Home and the menus offered only "Green" and "Blue", with 0 items. The tags in use now take the
   place of the ones with the same colour, and any other tag found on the files is listed after them.

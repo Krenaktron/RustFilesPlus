@@ -28,7 +28,7 @@ final class MillerColumn: NSScrollView {
     var icon: ((FileItem, String) -> NSImage)?
 
     private(set) var dir: URL?
-    private var folder: Folder?
+    private(set) var folder: Folder?
     private var loadID = 0
     private let rows = MillerRows()
 
@@ -59,7 +59,16 @@ final class MillerColumn: NSScrollView {
         guard let dir else { return }
         tagColors = [:]
         Task.detached(priority: .userInitiated) {
-            let f = try? Folder.open(path: dir.path, column: .name, ascending: true, foldersFirst: true, showHidden: showHidden)
+            // Krenaktron fork: a folder in a phone or in an archive is listed by it; on this Mac's disk there is none, and the column
+            // said "Empty" (owner's report, 2026-12-23)
+            let f: Folder?
+            if let place = ArchivePlace.locate(dir) {
+                let archive = await MainActor.run { ArchiveStore.cached(place.archive) }
+                try? archive?.prepare(inner: place.inner)
+                f = archive?.folder(inner: place.inner, column: .name, ascending: true, foldersFirst: true, showHidden: showHidden)
+            } else {
+                f = try? Folder.open(path: dir.path, column: .name, ascending: true, foldersFirst: true, showHidden: showHidden)
+            }
             await MainActor.run { [weak self] in
                 guard let self, self.loadID == id else { return }
                 self.folder = f
