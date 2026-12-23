@@ -249,7 +249,7 @@ final class PreviewPane: FlippedView {
             // only the item stopped at is asked for)
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
                 guard let self, gen == self.generation else { return }
-                ApartFiles.copy(url.path) { [weak self] file in
+                ApartFiles.copy(url.path, max: ApartFiles.previewLimit) { [weak self] file in
                     guard let self, gen == self.generation, let file else { return }
                     self.viewer.load(file, resumeAt: Self.resume?.url == url ? Self.resume?.at : nil)
                     self.viewer.frame = self.visualBox.bounds

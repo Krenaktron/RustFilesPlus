@@ -178,7 +178,7 @@ Requisitos: macOS 26 ou mais novo, Apple Silicon.
 
 O servidor **nunca grava nos seus discos, nunca se conecta à internet e nunca envia um arquivo que o Mac consegue abrir sozinho**.
 A exceção: arquivos com o acento gravado separado da letra (vindos de um Mac antigo) aparecem no Mac, mas o macOS não os abre pela rede. Só
-esses ele envia ao Mac pareado, até 100 MB, para a miniatura e a prévia. Responde só na rede
+esses ele envia ao Mac pareado, para a miniatura (até 100 MB) e a prévia (até 500 MB). Responde só na rede
 local, com conexão criptografada, e cada computador tem a própria chave, que você desliga quando quiser na janela dele. Detalhes em
 [SECURITY.md](../SECURITY.md#rustfilesplus-server-windows) (em inglês).
 

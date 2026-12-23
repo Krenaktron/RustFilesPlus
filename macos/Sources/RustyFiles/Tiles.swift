@@ -78,7 +78,7 @@ final class ThumbnailCache {
         generate(URL(fileURLWithPath: path, isDirectory: false), scale) { cg in
             // Krenaktron fork: a file macOS lists on a Windows share but cannot open (ApartFiles.swift)
             guard cg == nil, ApartFiles.may(path) else { return ThumbnailCache.shared.arrived(cg, key, scale) }
-            ApartFiles.copy(path) { file in
+            ApartFiles.copy(path, max: ApartFiles.thumbnailLimit) { file in
                 guard let file else { return ThumbnailCache.shared.arrived(nil, key, scale) }
                 ThumbnailCache.shared.generate(file, scale) { ThumbnailCache.shared.arrived($0, key, scale) }
             }

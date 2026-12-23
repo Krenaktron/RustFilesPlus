@@ -72,8 +72,8 @@ and answers the Mac over the local network.
 
 **What it never does**: write to your disks (its own files live in its program and data folders), connect to the
 internet, or send a file the Mac can open by itself. The exception: macOS lists but cannot open a file whose name is kept on the Windows
-disk with an accent apart from its letter (files copied there from an old Mac). The server sends such a file to the paired Mac, up to
-100 MB, for its thumbnail and the preview pane only. Details: [SECURITY.md](../SECURITY.md#rustfilesplus-server-windows).
+disk with an accent apart from its letter (files copied there from an old Mac). The server sends such a file to the paired Mac, for
+its thumbnail (up to 100 MB) and the preview pane (up to 500 MB) only. Details: [SECURITY.md](../SECURITY.md#rustfilesplus-server-windows).
 
 | A Windows PC with 4 NTFS disks, about 10 million files and folders; Mac on the same network | Time |
 | --- | --- |
