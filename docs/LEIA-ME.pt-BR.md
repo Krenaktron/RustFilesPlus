@@ -71,6 +71,10 @@ estado em que se encontra, sem garantia de qualquer tipo.
   inteiras, com cabeçalho e fontes, e o texto pode ser selecionado e copiado. Markdown aparece
   formatado, sem as marcas. Vídeos e sons têm player embaixo da imagem com switch de Reprodução
   automática. Mão aberta onde dá para arrastar, mão fechada enquanto arrasta.
+- **Digitar seleciona o item, como no Finder, nas cinco vistas** (antes só em Detalhes e Colunas): "a" vai ao
+  primeiro nome que começa com a, as letras seguintes vão afinando, e cerca de 1,1 s depois da última a próxima
+  letra começa de novo. Maiúsculas e acentos não contam. Ajustes › Arquivos e pastas › **Typing in a folder**
+  escolhe entre isso (padrão) e filtrar a pasta.
 - **Renomear como no Windows e no Finder**: dois cliques lentos no nome renomeiam em todas as vistas
   (antes só em Detalhes); com vários itens selecionados, abrem o **renomear em lote** com todos. Durante a
   edição, **Tab** guarda o nome e passa para o item seguinte, **Shift+Tab** para o anterior; com o ajuste

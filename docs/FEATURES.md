@@ -257,6 +257,10 @@ section moves with its items), and menus on the "Pinned" title, each section, sp
 - **Duplicate shortcuts** card at the top of the Shortcuts page.
 - **Bulk rename with letter counters**: `{a}` (a, b … z, aa, ab) and `{A}`; Start accepts a number or a
   letter ("c" = 3, "aa" = 27).
+- **Typing selects the item, as in the Finder, in the five views** (rustyfiles had it in Details and Columns): "a" selects the
+  first name in alphabetical order that starts with a, the next letters narrow it down, and about 1.1 s after the last one the
+  next letter starts afresh. Capitals and accents do not count. Settings › Files and folders › **Typing in a folder** chooses
+  between this (the default) and filtering the folder.
 - **Slow double click renames in every view** (Details had it; now Tiles, Cards and List too): a click
   on the name of the item already selected starts its rename a moment later. A drag or a quick
   second click (open) cancels it. Settings › Files › Rename with a slow second click.

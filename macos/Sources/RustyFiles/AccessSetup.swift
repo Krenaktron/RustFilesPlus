@@ -159,6 +159,8 @@ final class AccessSetup: NSObject, NSWindowDelegate {
 
     /// At launch: the window, when something needed is missing (and it may open by itself).
     func showIfNeeded() {
+        // a development copy run outside its app has no notifications to ask about: asking ends it (2026-12-23)
+        guard Bundle.main.bundleIdentifier != nil else { return }
         _ = Self.hasFullDiskAccess()
         guard AppSettings.accessSetupAtLaunch, neededMissing else { return }
         show()

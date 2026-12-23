@@ -200,6 +200,8 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         table.gridStyleMask = []
         table.focusRingType = .none
         table.allowsMultipleSelection = true
+        // Krenaktron fork: the five views select by typing the same way (`typeSelect`)
+        table.allowsTypeSelect = false
         table.allowsColumnReordering = false
         // widths are set here (automatic columns, the name takes the rest), never by the table
         table.columnAutoresizingStyle = .noColumnAutoresizing
@@ -724,7 +726,8 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
             let paths = Set(rows.map(gridPath))
             tiles.selectionIndexPaths = paths
             if scrollToFirst, let first = rows.first {
-                tiles.scrollToItems(at: [gridPath(first)], scrollPosition: .nearestHorizontalEdge)
+                // Krenaktron fork: List fills column by column and scrolls sideways: the edge to bring in is a vertical one
+                tiles.scrollToItems(at: [gridPath(first)], scrollPosition: tileLayout.scrollDirection == .horizontal ? .nearestVerticalEdge : .nearestHorizontalEdge)
             }
         }
     }
@@ -3088,11 +3091,6 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
 
     func tableViewSelectionDidChange(_ notification: Notification) { selectionChanged() }
 
-    func tableView(_ tableView: NSTableView, typeSelectStringFor tableColumn: NSTableColumn?, row: Int) -> String? {
-        guard tableColumn?.identifier.rawValue == ListColumn.name.rawValue else { return nil }
-        return folder?.item(row: UInt32(row))?.name
-    }
-
     func tableView(_ tableView: NSTableView, pasteboardWriterForRow row: Int) -> NSPasteboardWriting? {
         dragWriter(row: row)
     }
@@ -3193,6 +3191,8 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         let mods = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
         let chars = event.charactersIgnoringModifiers ?? ""
         switch (chars, mods) {
+        // Krenaktron fork: a space in the middle of a name being typed belongs to it, when some name goes on so
+        case (" ", []) where typeSelect(" "): return true
         case (" ", []): toggleQuickLook()
         case ("\r", []), ("\u{3}", []): openSelected()
         case (String(Character(UnicodeScalar(NSF2FunctionKey)!)), _): beginRename()
@@ -3210,8 +3210,51 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
             guard let text = event.characters, let c = text.unicodeScalars.first, text.unicodeScalars.count == 1,
                 c.value >= 0x21, !(0xF700...0xF8FF).contains(c.value) else { return false }
             onTypeToFilter?(text)
-        default: return false
+        // Krenaktron fork: … › Selects the item whose name starts with those letters, in the five views
+        case _ where mods.subtracting([.shift, .capsLock, .numericPad]).isEmpty && !pageShown && Self.isText(event.characters):
+            _ = typeSelect(event.characters ?? "")
+            return true
+        default:
+            typed = ""
+            return false
         }
+        typed = ""
+        return true
+    }
+
+    // MARK: Krenaktron fork: typing selects the item whose name starts with the letters (crates/rf-mac/src/typeselect.rs)
+
+    /// How long the letters typed wait for the next one, as measured in the Finder (between 1.0 and 1.2 s).
+    static let typingPause: TimeInterval = 1.1
+    /// The letters typed so far, when the last one was typed, and the item they selected.
+    private var typed = ""
+    private var typedAt = Date.distantPast
+    private var typedItem: UInt32?
+
+    private static func isText(_ s: String?) -> Bool {
+        guard let s, let c = s.unicodeScalars.first else { return false }
+        return c.value > 0x20 && c.value != 0x7F && !(0xF700...0xF8FF).contains(c.value)
+    }
+
+    /// A letter typed in the list: what was typed selects its item. The grids never had this and the table only selected
+    /// what matched; one way for the five views. A space counts only in the middle of a name (false: not taken).
+    private func typeSelect(_ letter: String) -> Bool {
+        guard let folder else { return false }
+        let going = !typed.isEmpty && Date().timeIntervalSince(typedAt) < Self.typingPause
+        let skip = foldedRows.map(UInt32.init)
+        if letter == " " {
+            guard going, folder.typeSelect(typed: typed + letter, after: nil, nearest: false, skip: skip) != nil else { return false }
+        }
+        // the same letters again after the pause, their item still the one selected: the next one that starts so
+        let selected = selectedRows.count == 1 ? selectedRows.first.map(UInt32.init) : nil
+        let again = !going && typed == letter && typedItem != nil && selected.map { folder.itemsAt(rows: [$0]).first } == typedItem
+        typed = going ? typed + letter : letter
+        typedAt = Date()
+        guard let row = folder.typeSelect(typed: typed, after: again ? selected : nil, nearest: true, skip: skip) else { return true }
+        typedItem = folder.itemsAt(rows: [row]).first
+        guard selectedRows != IndexSet(integer: Int(row)) else { return true }
+        selectRows(IndexSet(integer: Int(row)), scrollToFirst: true)
+        if viewMode.isGrid { selectionChanged() }
         return true
     }
 
@@ -3832,6 +3875,8 @@ extension FileListController {
             // the grid's sections carry headers only when there are groups
             let size = NSSize(width: 0, height: gridTitles.isEmpty ? 0 : GroupMetrics.header)
             if tileLayout.headerReferenceSize != size { tileLayout.headerReferenceSize = size }
+            // Krenaktron fork: List scrolls sideways without groups and down with them: the card sets it when it lays out
+            if viewMode == .list, (tileLayout.scrollDirection == .horizontal) != listByColumns { card.needsLayout = true }
         }
         guard groupBy != .none, viewMode == .details || grid, let folder else { return }
         var last: String?

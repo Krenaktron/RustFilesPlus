@@ -6,6 +6,23 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 
 ## Unreleased
 
+### Added
+- **Typing selects the item, in the five views.** rustyfiles had this in Details and Columns only; Tiles, Cards and List ignored the
+  letters. One way for all of them now (`crates/rf-mac/src/typeselect.rs`), as the Finder does it, measured on macOS 27 with keys
+  sent to it: letters typed one after the other add up ("a", "an", "ana"…); about 1.1 s after the last one the next letter starts
+  afresh; capitals and accents do not count; when no name starts so, the next one in alphabetical order is selected. The order is
+  the names', whatever the list is sorted by. A space in the middle of a name belongs to it when some name goes on so, else it is
+  Quick Look. Kept from the Mac's own lists: the same letter again after the pause goes to the next name that starts with it.
+  Settings › Files and folders › **Typing in a folder** (rustyfiles') still chooses between this, the default, and filtering.
+
+### Fixed
+- List fills column by column and scrolls sideways: an item selected by the app out of sight is now scrolled to.
+- A development copy run outside its app no longer ends by asking about notifications.
+
+### Tests
+- `TypingTest.swift` (`RF_TYPING=details|columns|tiles|cards|list|groups-…`): real key events in each view, plain and in groups with
+  one folded.
+
 ## 1.2.1 (2026-12-22)
 
 Based on rustyfiles 1.2.1 (`0b490c3`) by Özer Güzel (the two numbers are the same by chance: this one is RustFilesPlus' own).

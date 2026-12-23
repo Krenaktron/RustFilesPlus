@@ -30,6 +30,7 @@ pub mod ntfsindex;
 // Krenaktron fork: the NTFS disks of other computers, through their RustFilesPlus Server
 pub mod netproto;
 pub mod netfolders;
+pub mod typeselect;
 mod netsearch;
 pub use archive::{Archive, ArchiveError, ArchiveFormat, can_make_rar, compress, is_archive, smart_extract_target};
 pub use ferry::{
