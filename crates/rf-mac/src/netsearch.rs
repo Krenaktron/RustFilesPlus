@@ -168,7 +168,7 @@ impl NetServer {
 
     /// The hits of `q` on this server, each with its folder on this Mac. Hits outside every share are left out (the Mac
     /// could not open them), and so is what `x` excludes.
-    pub(crate) fn hits(&self, q: &str, under: Option<&str>, show_hidden: bool, x: &Exclusions) -> Vec<(PathBuf, Entry)> {
+    pub(crate) fn hits(&self, q: &str, under: Option<&str>, subfolders: bool, show_hidden: bool, x: &Exclusions) -> Vec<(PathBuf, Entry)> {
         let searched = {
             let listing = self.listing.lock().unwrap_or_else(|e| e.into_inner());
             let mounts = self.mounts.lock().unwrap_or_else(|e| e.into_inner());
@@ -188,8 +188,9 @@ impl NetServer {
         }) else {
             return Vec::new();
         };
-        let within = seen.iter().map(|s| s.at.clone()).collect();
-        let ask = SearchAsk { q: q.to_string(), hidden: show_hidden, offset: 0, limit: 0, within };
+        let direct = under.is_some() && !subfolders;
+        let within = seen.iter().filter(|s| !direct || !s.led).map(|s| s.at.clone()).collect();
+        let ask = SearchAsk { q: q.to_string(), hidden: show_hidden, offset: 0, limit: 0, within, direct };
         // the server reads the journals of the disks searched first: a file renamed or deleted a moment ago shows as it is now
         let letters: Vec<String> = {
             let mut l: Vec<String> = ask.within.iter().map(|p| p.v.to_ascii_uppercase()).collect();
@@ -217,6 +218,9 @@ impl NetServer {
                 continue;
             }
             if let Some(u) = under {
+                if direct && dir != u {
+                    continue; // a server from before `direct` sends the folders below too
+                }
                 if !(dir == u || (dir.starts_with(u) && dir.as_bytes().get(u.len()) == Some(&b'/'))) {
                     continue;
                 }
@@ -436,7 +440,7 @@ mod tests {
         let words = std::env::var("RFP_WORDS").unwrap_or(".psd|*.mp4".into());
         for q in words.split('|') {
             let t = std::time::Instant::now();
-            let f = crate::ntfsindex::ntfs_search(vec![], vec![s.clone()], q.into(), under.clone(), "x".into(), crate::SortColumn::Name, true, true, false, vec![]);
+            let f = crate::ntfsindex::ntfs_search(vec![], vec![s.clone()], q.into(), under.clone(), std::env::var("RFP_DIRECT").is_err(), "x".into(), crate::SortColumn::Name, true, true, false, vec![]);
             eprintln!("{q}: {} in {:?}", f.count(), t.elapsed());
             // what the Mac can open of what was found: some of the paths, spread over the list
             let n = f.count();

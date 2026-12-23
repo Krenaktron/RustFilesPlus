@@ -317,7 +317,7 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
         NotificationCenter.default.addObserver(forName: .rfSettingsChanged, object: nil, queue: .main) { [weak self] note in
             let key = AppSettings.changedKey(note)
             MainActor.assumeIsolated {
-                guard let self, ["searchBoxAlwaysOpen", "instantLive", "instantInFolder", "searchEverywhere", "import"].contains(key) else { return }
+                guard let self, ["searchBoxAlwaysOpen", "instantLive", "instantScope", "searchScope", "import"].contains(key) else { return }
                 self.showIdleBox()
                 self.refreshHint()
                 self.updateFieldButtons()
@@ -441,11 +441,10 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
         searchArea.isHidden = !open
         clearButton.isHidden = !open || (field.stringValue.isEmpty && shownQuery == nil)
         recentButton.isHidden = !open || !instant
-        // (which disks: only when every disk is searched)
-        disksButton.isHidden = !open || !instant || AppSettings.instantInFolder
+        disksButton.isHidden = !open || !instant
         scopeButton.isHidden = !open
-        scopeButton.icon = inFolder ? "folder" : instant ? "hard-drive" : "monitor"
-        scopeButton.toolTip = scopeTitle(folder: inFolder)
+        scopeButton.icon = scope.icon(instant: instant)
+        scopeButton.toolTip = scope.title(instant: instant)
         goButton.isHidden = !open
         // the kind of the box shown is lit; with the box closed, none
         instantButton.isOn = open && instant
@@ -463,35 +462,33 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
         field.stringValue = shownQuery ?? ""
     }
 
-    /// Krenaktron fork: the search of the box looks in the folder shown (and its subfolders), not everywhere.
-    private var inFolder: Bool { boxKind == .instant ? AppSettings.instantInFolder : !AppSettings.searchEverywhere }
-
-    private func scopeTitle(folder: Bool) -> String {
-        folder ? String(localized: "This folder and its subfolders")
-            : boxKind == .instant ? String(localized: "Every disk") : String(localized: "Everywhere on this Mac")
-    }
+    /// Krenaktron fork: where the search of the box looks.
+    private var scope: SearchScope { boxKind == .instant ? AppSettings.instantScope : AppSettings.searchScope }
 
     private func showScopeMenu(from b: IconButton) {
         let instant = boxKind == .instant
         let menu = NSMenu()
-        for folder in [true, false] {
-            let item = ClosureMenuItem(title: scopeTitle(folder: folder)) { [weak self] in
-                guard let self, folder != self.inFolder else { return }
-                if instant { AppSettings.instantInFolder = folder } else { AppSettings.searchEverywhere = !folder }
+        for s in SearchScope.allCases {
+            let item = ClosureMenuItem(title: s.title(instant: instant)) { [weak self] in
+                guard let self, s != self.scope else { return }
+                if instant { AppSettings.instantScope = s } else { AppSettings.searchScope = s }
                 self.onScope?(instant)
             }
-            item.image = Icons.menu(folder ? "folder" : instant ? "hard-drive" : "monitor")
-            item.state = folder == inFolder ? .on : .off
+            item.image = Icons.menu(s.icon(instant: instant))
+            item.state = s == scope ? .on : .off
             menu.addItem(item)
         }
         menu.popUp(positioning: nil, at: NSPoint(x: 0, y: b.bounds.height + 4), in: b)
     }
 
     private var filterPlaceholder: String {
-        AppSettings.searchEverywhere ? String(localized: "Name · Enter or Search looks everywhere on this Mac")
-            : AppSettings.instantLive
+        switch AppSettings.searchScope {
+        case .all: String(localized: "Name · Enter or Search looks everywhere on this Mac")
+        case .folder: String(localized: "Name · Enter or Search looks in this folder")
+        case .tree: AppSettings.instantLive
             ? String(localized: "Filter by name · Enter searches subfolders")
             : String(localized: "Name · Enter or Search looks in this folder and its subfolders")
+        }
     }
 
     /// ×: clears the box; with results shown it also leaves the search, back to the folder (owner, 2026-12-23).

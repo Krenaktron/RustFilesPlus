@@ -71,12 +71,12 @@ final class InstantSpeedTest {
                 var found = 0
                 for _ in 0..<3 {
                     let t = Date()
-                    let f = ntfsSearch(indexes: p.indexes, servers: p.servers, query: Self.query, under: p.path, label: "", column: .name, ascending: true, foldersFirst: true, showHidden: false, excluded: [])
+                    let f = ntfsSearch(indexes: p.indexes, servers: p.servers, query: Self.query, under: p.path, subfolders: true, label: "", column: .name, ascending: true, foldersFirst: true, showHidden: false, excluded: [])
                     times.append(Date().timeIntervalSince(t) * 1000)
                     found = Int(f.total())
                 }
                 let t = Date()
-                let job = SearchJob.start(root: p.path, query: Self.query, includeHidden: false)
+                let job = SearchJob.start(root: p.path, query: Self.query, includeHidden: false, subfolders: true)
                 while !job.isDone(), Date().timeIntervalSince(t) < Self.limit {
                     if await MainActor.run(body: { InstantSpeedTest.shared.cancelled }) { break }
                     try? await Task.sleep(for: .milliseconds(20))

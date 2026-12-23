@@ -74,24 +74,27 @@ final class BrowserTab {
 
     /// A search (rustyfiles:search?root=…&q=…, Location::Search on Windows): names matching
     /// `query` in `root` and every folder under it.
-    /// Krenaktron fork: `everywhere` looks in the whole Mac; `root` is then the folder it was asked from.
-    static func searchURL(root: URL, query: String, everywhere: Bool = false) -> URL {
+    /// Krenaktron fork: `scope`: only `root` itself, or the whole Mac (`root` is then the folder it was asked from).
+    static func searchURL(root: URL, query: String, scope: SearchScope = .tree) -> URL {
         var c = URLComponents()
         c.scheme = "rustyfiles"
         c.path = "search"
         c.queryItems = [URLQueryItem(name: "root", value: root.path), URLQueryItem(name: "q", value: query)]
-        if everywhere { c.queryItems?.append(URLQueryItem(name: "in", value: "mac")) }
+        if scope != .tree { c.queryItems?.append(URLQueryItem(name: "in", value: scope == .all ? "mac" : "folder")) }
         return c.url!
     }
 
     /// Krenaktron fork: the instant search of NTFS disks (rustyfiles:instant?q=…), from their MFT; `root`: only that folder and
-    /// those under it (…&root=…).
-    static func instantURL(query: String, root: URL? = nil) -> URL {
+    /// those under it (…&root=…), or without them (…&in=folder).
+    static func instantURL(query: String, root: URL? = nil, scope: SearchScope = .tree) -> URL {
         var c = URLComponents()
         c.scheme = "rustyfiles"
         c.path = "instant"
         c.queryItems = [URLQueryItem(name: "q", value: query)]
-        if let root { c.queryItems?.append(URLQueryItem(name: "root", value: root.path)) }
+        if let root, scope != .all {
+            c.queryItems?.append(URLQueryItem(name: "root", value: root.path))
+            if scope == .folder { c.queryItems?.append(URLQueryItem(name: "in", value: "folder")) }
+        }
         return c.url!
     }
 
@@ -99,6 +102,11 @@ final class BrowserTab {
     var instantRoot: URL? {
         guard url.scheme == "rustyfiles", let c = URLComponents(url: url, resolvingAgainstBaseURL: false), c.path == "instant" else { return nil }
         return c.queryItems?.first(where: { $0.name == "root" })?.value.map { URL(fileURLWithPath: $0, isDirectory: true) }
+    }
+
+    /// The instant search looks in the folders below that one too.
+    var instantSubfolders: Bool {
+        URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.contains { $0.name == "in" && $0.value == "folder" } != true
     }
 
     /// Krenaktron fork: "this folder" for a search: the folder shown, the one the results shown were searched in, or the last
@@ -136,11 +144,12 @@ final class BrowserTab {
         return URL(fileURLWithPath: root)
     }
 
-    var searchSpec: (root: URL, query: String, everywhere: Bool)? {
+    var searchSpec: (root: URL, query: String, scope: SearchScope)? {
         guard url.scheme == "rustyfiles", let c = URLComponents(url: url, resolvingAgainstBaseURL: false), c.path == "search",
             let root = c.queryItems?.first(where: { $0.name == "root" })?.value, let q = c.queryItems?.first(where: { $0.name == "q" })?.value
         else { return nil }
-        return (URL(fileURLWithPath: root, isDirectory: true), q, c.queryItems?.first(where: { $0.name == "in" })?.value == "mac")
+        let place = c.queryItems?.first(where: { $0.name == "in" })?.value
+        return (URL(fileURLWithPath: root, isDirectory: true), q, place == "mac" ? .all : place == "folder" ? .folder : .tree)
     }
 
     var info: TabInfo {
@@ -1276,7 +1285,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
     func runSearch(_ query: String) {
         let q = query.trimmingCharacters(in: .whitespaces)
         guard !q.isEmpty else { return }
-        navigate(to: BrowserTab.searchURL(root: tab.folderToSearch, query: q, everywhere: AppSettings.searchEverywhere))
+        navigate(to: BrowserTab.searchURL(root: tab.folderToSearch, query: q, scope: AppSettings.searchScope))
     }
 
     /// Krenaktron fork: the search box looks somewhere else now: the results it shows are searched again there.
@@ -1285,8 +1294,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
             guard let q = tab.instantQuery, !q.isEmpty else { return }
             instantTimer?.cancel()
             showInstant(q)
-        } else if let s = tab.searchSpec, s.everywhere != AppSettings.searchEverywhere {
-            tab.url = BrowserTab.searchURL(root: s.root, query: s.query, everywhere: !s.everywhere)
+        } else if let s = tab.searchSpec, s.scope != AppSettings.searchScope {
+            tab.url = BrowserTab.searchURL(root: s.root, query: s.query, scope: AppSettings.searchScope)
             tab.selection = []
             tab.scrollY = nil
             load(tab)
@@ -1334,7 +1343,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
 
     /// What the box says ⚡ searches: every disk, or the folder shown (or that it cannot).
     private var instantHint: String {
-        guard AppSettings.instantInFolder else { return NtfsDisks.shared.hint }
+        guard AppSettings.instantScope != .all else { return NtfsDisks.shared.hint }
         let folder = tab.folderToSearch
         let name = Mounts.title(folder.path)
         return Self.instantCovers(folder) ? String(localized: "Instant search in “\(name)”")
@@ -1358,7 +1367,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
 
     private func showInstant(_ text: String) {
         let q = text.trimmingCharacters(in: .whitespaces)
-        let url = BrowserTab.instantURL(query: q, root: AppSettings.instantInFolder ? tab.folderToSearch : nil)
+        let url = BrowserTab.instantURL(query: q, root: tab.folderToSearch, scope: AppSettings.instantScope)
         guard url != tab.url else { return }
         if tab.instantQuery == nil {
             guard !q.isEmpty else { return }
@@ -1385,10 +1394,10 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
         let indexes = NtfsDisks.shared.ready
         let servers = NetServers.shared.ready
         let label = t.url.absoluteString
-        let root = t.instantRoot
+        let (root, subfolders) = (t.instantRoot, t.instantSubfolders)
         Task.detached(priority: .userInitiated) {
             let t0 = Date()
-            let f = ntfsSearch(indexes: indexes, servers: servers, query: q, under: root?.path, label: label, column: column, ascending: ascending, foldersFirst: first, showHidden: hidden, excluded: excluded)
+            let f = ntfsSearch(indexes: indexes, servers: servers, query: q, under: root?.path, subfolders: subfolders, label: label, column: column, ascending: ascending, foldersFirst: first, showHidden: hidden, excluded: excluded)
             let ms = Date().timeIntervalSince(t0) * 1000
             await MainActor.run { [weak self] in
                 guard let self, t.loadID == id else { return }
@@ -1427,7 +1436,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
     }
 
     /// Starts the walk and shows what it finds as it finds it (four times a second).
-    private func startSearch(_ t: BrowserTab, _ spec: (root: URL, query: String, everywhere: Bool), id: Int) {
+    private func startSearch(_ t: BrowserTab, _ spec: (root: URL, query: String, scope: SearchScope), id: Int) {
         t.search?.cancel()
         t.searchHits = []
         t.searchDone = false
@@ -1438,7 +1447,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
             let names = TagStore.all.map(\.name)
             let label = t.url.absoluteString
             Task.detached(priority: .userInitiated) {
-                let paths = TagQuery.run(expr, under: spec.everywhere ? "/" : spec.root.path, known: names)
+                let paths = TagQuery.run(expr, under: spec.scope == .all ? "/" : spec.root.path, known: names)
                 let f = Folder.gathered(label: label, paths: paths, column: column, ascending: ascending, foldersFirst: first, showHidden: hidden)
                 await MainActor.run { [weak self] in
                     guard let self, t.loadID == id else { return }
@@ -1452,11 +1461,11 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
             return
         }
         // Krenaktron fork: everywhere: the startup disk and the disks connected (a share is another computer's: ⚡ searches those)
-        let job = spec.everywhere
+        let job = spec.scope == .all
             ? SearchJob.everywhere(
                 roots: ["/"] + Mounts.all().filter { $0.isLocal && $0.browsable && $0.path.hasPrefix("/Volumes/") }.map(\.path),
                 indexes: NtfsDisks.shared.ready, query: spec.query, includeHidden: pl.showHidden)
-            : SearchJob.start(root: spec.root.path, query: spec.query, includeHidden: pl.showHidden)
+            : SearchJob.start(root: spec.root.path, query: spec.query, includeHidden: pl.showHidden, subfolders: spec.scope != .folder)
         t.search = job
         if t.folder == nil || t.searchHits.isEmpty {
             t.cancelLoadingDelay()
@@ -1745,7 +1754,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
                 + [BreadcrumbView.Segment(title: String(localized: "Instant search: “\(q)”"), url: tab.url)]
         } else if let s = tab.searchSpec {
             // the folder searched, then the search
-            navBar.omnibar.breadcrumb.segments = (s.everywhere ? [BreadcrumbView.Segment(title: String(localized: "Everywhere on this Mac"), url: tab.url)] : BreadcrumbView.segments(for: s.root)) + [BreadcrumbView.Segment(title: String(localized: "Search: “\(s.query)”"), url: tab.url)]
+            navBar.omnibar.breadcrumb.segments = (s.scope == .all ? [BreadcrumbView.Segment(title: String(localized: "Everywhere on this Mac"), url: tab.url)] : BreadcrumbView.segments(for: s.root)) + [BreadcrumbView.Segment(title: String(localized: "Search: “\(s.query)”"), url: tab.url)]
         } else {
             navBar.omnibar.breadcrumb.segments = BreadcrumbView.segments(for: tab.url)
         }
@@ -1763,7 +1772,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
         }
         navBar.omnibar.shownQuery = tab.instantQuery ?? tab.searchSpec?.query
         // Krenaktron fork: ⚡ in this folder: the box says which
-        if AppSettings.instantInFolder { navBar.omnibar.refreshInstantHint() }
+        if AppSettings.instantScope != .all { navBar.omnibar.refreshInstantHint() }
         sidebar.selectedURL = tab.url
     }
 

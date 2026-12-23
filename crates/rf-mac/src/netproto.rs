@@ -106,6 +106,9 @@ pub struct SearchAsk {
     /// server from before this does not know it and still sends everything.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub within: Vec<Place>,
+    /// Only what is straight in those folders, not in the ones below them.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub direct: bool,
 }
 
 /// A folder of a disk: "D:" and "/Projects" ("": the whole disk).

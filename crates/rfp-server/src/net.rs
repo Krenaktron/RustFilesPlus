@@ -405,7 +405,7 @@ fn search(state: &State, a: &SearchAsk, out: &mut impl Write) -> std::io::Result
     for v in volumes.iter().filter(|v| v.present && asked(&v.letter)) {
         if let Some(ix) = &v.index {
             for h in ix.search(&a.q, a.hidden) {
-                if !a.within.is_empty() && !a.within.iter().any(|p| p.holds(&v.letter, &h.dir)) {
+                if !a.within.is_empty() && !a.within.iter().any(|p| p.holds(&v.letter, &h.dir) && (!a.direct || p.d.len() == h.dir.len())) {
                     continue;
                 }
                 if !shown.iter().any(|p| p.holds(&v.letter, &h.dir)) {

@@ -29,9 +29,10 @@ pub struct SearchJob {
 #[uniffi::export]
 impl SearchJob {
     /// Starts looking under `root` for names matching `query`. Hidden items (a leading dot)
-    /// only with `include_hidden`; other disks mounted inside the folder are not walked.
+    /// only with `include_hidden`; other disks mounted inside the folder are not walked. Without `subfolders` only what is
+    /// straight in `root` (Krenaktron fork).
     #[uniffi::constructor]
-    pub fn start(root: String, query: String, include_hidden: bool) -> Arc<Self> {
+    pub fn start(root: String, query: String, include_hidden: bool, subfolders: bool) -> Arc<Self> {
         let job = Arc::new(SearchJob {
             hits: Arc::new(Mutex::new(Vec::new())),
             done: Arc::new(AtomicBool::new(false)),
@@ -44,7 +45,7 @@ impl SearchJob {
             .name("rf-search".into())
             .spawn(move || {
                 let root = Path::new(&root);
-                let w = Walk { q, include_hidden, devs: devices(root), whole: false, hits, cancelled, folders };
+                let w = Walk { q, include_hidden, devs: devices(root), whole: false, deep: subfolders, hits, cancelled, folders };
                 w.walk(root);
                 done.store(true, Ordering::Release);
             })
@@ -73,7 +74,7 @@ impl SearchJob {
                         hits.lock().unwrap().extend(ix.paths(&q, include_hidden));
                     }
                 }
-                let mut w = Walk { q, include_hidden, devs: Vec::new(), whole: true, hits, cancelled, folders };
+                let mut w = Walk { q, include_hidden, devs: Vec::new(), whole: true, deep: true, hits, cancelled, folders };
                 for root in roots.iter().map(Path::new) {
                     let indexed = indexes.iter().any(|ix| Path::new(&ix.mount()) == root);
                     if indexed || root.join("backup_manifest.plist").exists() || root.join("Backups.backupdb").exists() {
@@ -137,6 +138,8 @@ struct Walk {
     devs: Vec<u64>,
     /// Looking everywhere, not in one folder the user is in.
     whole: bool,
+    /// The folders found are walked too.
+    deep: bool,
     hits: Arc<Mutex<Vec<String>>>,
     cancelled: Arc<AtomicBool>,
     folders: Arc<AtomicU64>,
@@ -160,6 +163,9 @@ impl Walk {
             let path = e.path();
             if !self.q.is_empty() && self.q.matches(&name) {
                 found.push(path.display().to_string());
+            }
+            if !self.deep {
+                continue;
             }
             // folders (not links to them, not packages, not other disks) are walked too
             let Ok(ft) = e.file_type() else { continue };
@@ -199,8 +205,8 @@ mod tests {
         for p in ["a/Rapor 2024.pdf", "a/b/rapor-eski.txt", "a/b/notes.md", ".secret/rapor.pdf"] {
             std::fs::write(d.join(p), b"x").unwrap();
         }
-        let run = |q: &str, hidden: bool| {
-            let job = SearchJob::start(d.display().to_string(), q.into(), hidden);
+        let look = |q: &str, hidden: bool, deep: bool| {
+            let job = SearchJob::start(d.display().to_string(), q.into(), hidden, deep);
             while !job.is_done() {
                 std::thread::sleep(std::time::Duration::from_millis(5));
             }
@@ -208,6 +214,11 @@ mod tests {
             names.sort();
             names
         };
+        let run = |q: &str, hidden: bool| look(q, hidden, true);
+        // only the folder itself: a folder in it is found, not looked into
+        std::fs::write(d.join("a-rapor.txt"), b"x").unwrap();
+        assert_eq!(look("a", false, false), ["a", "a-rapor.txt"]);
+        std::fs::remove_file(d.join("a-rapor.txt")).unwrap();
         assert_eq!(run("rapor", false), ["Rapor 2024.pdf", "rapor-eski.txt"]);
         assert_eq!(run("rapor 2024", false), ["Rapor 2024.pdf"]);
         assert_eq!(run("*.pdf", false), ["Rapor 2024.pdf"]);

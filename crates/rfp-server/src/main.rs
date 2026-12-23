@@ -510,7 +510,7 @@ fn client(addr: &str, pairing: &str, words: &str) {
     let t = Instant::now();
     // as the Mac app does: the server reads its journals first (an old server answers ERR: then just the search)
     let _ = c.sync(&std::env::var("RFP_SYNC").map(|v| v.split_whitespace().map(String::from).collect::<Vec<_>>()).unwrap_or_default());
-    match c.search(&net::SearchAsk { q: words.to_string(), hidden: false, offset: 0, limit: 0, within: Vec::new() }) {
+    match c.search(&net::SearchAsk { q: words.to_string(), hidden: false, offset: 0, limit: 0, within: Vec::new(), direct: false }) {
         Ok((total, hits)) => {
             println!("search \"{words}\": {total} hits, {} received, {:.0} ms", hits.len(), t.elapsed().as_secs_f64() * 1000.0)
         }

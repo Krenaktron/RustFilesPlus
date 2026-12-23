@@ -4,6 +4,29 @@ import AppKit
 // searches, the list of them under the search box and the quick choice of disks. Everything is
 // kept in the app's defaults with the other settings, so Settings › Advanced › Export takes it.
 
+/// Krenaktron fork: where a search looks (owner's three choices, 2026-12-23).
+enum SearchScope: String, CaseIterable {
+    /// The folder shown only; it and every folder below it; everything the search reaches.
+    case folder, tree, all
+
+    /// What the magnifier reaches is this Mac; ⚡ also reaches the disks of the network's computers.
+    func title(instant: Bool) -> String {
+        switch self {
+        case .folder: String(localized: "This folder")
+        case .tree: String(localized: "This folder + subfolders")
+        case .all: instant ? String(localized: "All disks + network") : String(localized: "This Mac (no network)")
+        }
+    }
+
+    func icon(instant: Bool) -> String {
+        switch self {
+        case .folder: "folder"
+        case .tree: "folders"
+        case .all: instant ? "hard-drive" : "monitor"
+        }
+    }
+}
+
 extension AppSettings {
     private static var d: UserDefaults { .standard }
 
@@ -57,17 +80,16 @@ extension AppSettings {
         set { d.set(newValue == .filter ? "filter" : "instant", forKey: "searchBoxKind") }
     }
 
-    /// Krenaktron fork: where each search looks, chosen in the search box (the button beside the magnifier) or in Settings.
-    /// ⚡: every disk chosen (off, as it always did) or only the folder shown and its subfolders.
-    static var instantInFolder: Bool {
-        get { d.bool(forKey: "instantInFolder") }
-        set { put(newValue, "instantInFolder") }
+    /// Krenaktron fork: where each search looks, chosen in the search box (the button beside the magnifier) or in Settings. A
+    /// choice made when there were two (before 2026-12-23) is understood.
+    static var instantScope: SearchScope {
+        get { d.string(forKey: "instantScope").flatMap(SearchScope.init) ?? (d.bool(forKey: "instantInFolder") ? .tree : .all) }
+        set { put(newValue.rawValue, "instantScope") }
     }
 
-    /// The magnifier: the folder shown and its subfolders (off, as it always did) or everywhere on this Mac.
-    static var searchEverywhere: Bool {
-        get { d.bool(forKey: "searchEverywhere") }
-        set { put(newValue, "searchEverywhere") }
+    static var searchScope: SearchScope {
+        get { d.string(forKey: "searchScope").flatMap(SearchScope.init) ?? (d.bool(forKey: "searchEverywhere") ? .all : .tree) }
+        set { put(newValue.rawValue, "searchScope") }
     }
 
     /// The last searches, newest first.
@@ -388,14 +410,14 @@ extension SettingsContent {
                 title: String(localized: "The magnifier looks in"),
                 detail: String(localized: "Also chosen in the search box, with the button beside the magnifier."), icon: "search",
                 control: .choice(
-                    options: [("folder", String(localized: "This folder and its subfolders")), ("all", String(localized: "Everywhere on this Mac"))],
-                    get: { AppSettings.searchEverywhere ? "all" : "folder" }, set: { AppSettings.searchEverywhere = $0 == "all" })),
+                    options: SearchScope.allCases.map { ($0.rawValue, $0.title(instant: false)) },
+                    get: { AppSettings.searchScope.rawValue }, set: { AppSettings.searchScope = SearchScope(rawValue: $0) ?? .tree })),
             .card(
                 title: String(localized: "Instant search looks in"),
                 detail: String(localized: "Also chosen in the search box, with the button beside the magnifier."), icon: "zap",
                 control: .choice(
-                    options: [("all", String(localized: "Every disk")), ("folder", String(localized: "This folder and its subfolders"))],
-                    get: { AppSettings.instantInFolder ? "folder" : "all" }, set: { AppSettings.instantInFolder = $0 == "folder" })),
+                    options: SearchScope.allCases.map { ($0.rawValue, $0.title(instant: true)) },
+                    get: { AppSettings.instantScope.rawValue }, set: { AppSettings.instantScope = SearchScope(rawValue: $0) ?? .all })),
             .card(
                 title: String(localized: "Search as you type"),
                 detail: String(localized: "Off: the results come with Enter or the Search button. Also for the folder filter."), icon: "zap",

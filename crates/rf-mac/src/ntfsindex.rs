@@ -457,7 +457,7 @@ impl NtfsIndex {
         Ok(())
     }
 
-    /// Where the disk is mounted ("/Volumes/HD 6TB NTFS").
+    /// Where the disk is mounted ("/Volumes/Data").
     pub fn mount(&self) -> String {
         self.mount.display().to_string()
     }
@@ -472,10 +472,10 @@ impl NtfsIndex {
 }
 
 /// Searches every index at once and lists the hits (sizes and dates from the index: the disks are not asked again). `under`
-/// keeps only what is in that folder.
+/// keeps only what is in that folder; without `subfolders`, only what is straight in it.
 #[uniffi::export]
 pub fn ntfs_search(
-    indexes: Vec<Arc<NtfsIndex>>, servers: Vec<Arc<crate::netsearch::NetServer>>, query: String, under: Option<String>,
+    indexes: Vec<Arc<NtfsIndex>>, servers: Vec<Arc<crate::netsearch::NetServer>>, query: String, under: Option<String>, subfolders: bool,
     label: String, column: SortColumn, ascending: bool, folders_first: bool, show_hidden: bool, excluded: Vec<String>,
 ) -> Arc<Folder> {
     let q = NameQuery::parse(&query);
@@ -486,9 +486,12 @@ pub fn ntfs_search(
         // the other computers answer over the network while this Mac's disks are searched here
         let x = Exclusions::parse(&excluded);
         let remote: Vec<(PathBuf, Entry)> = std::thread::scope(|sc| {
-            let asked: Vec<_> = servers.iter().map(|s| sc.spawn(|| s.hits(&query, under, show_hidden, &x))).collect();
+            let asked: Vec<_> = servers.iter().map(|s| sc.spawn(|| s.hits(&query, under, subfolders, show_hidden, &x))).collect();
             for ix in &indexes {
                 for (home, e) in ix.hits_excluding(&q, under, show_hidden, &excluded) {
+                    if !subfolders && under.is_some_and(|u| home.as_os_str() != u) {
+                        continue;
+                    }
                     homes.push(home);
                     entries.push(e);
                 }
@@ -530,7 +533,7 @@ mod tests {
         // the whole search as the app runs it: no cap, sorted by name
         for q in ["*", "a", ".psd"] {
             let t = std::time::Instant::now();
-            let f = ntfs_search(vec![ix.clone()], vec![], q.into(), None, "x".into(), SortColumn::Name, true, true, false, vec![]);
+            let f = ntfs_search(vec![ix.clone()], vec![], q.into(), None, true, "x".into(), SortColumn::Name, true, true, false, vec![]);
             eprintln!("ntfs_search {q:>5}: {} in {:?}", f.count(), t.elapsed());
         }
         let rss = std::process::Command::new("ps").args(["-o", "rss=", "-p", &std::process::id().to_string()]).output().unwrap();

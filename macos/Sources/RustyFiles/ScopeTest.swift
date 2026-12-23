@@ -14,9 +14,17 @@ enum ScopeTest {
         for d in [inside.appendingPathComponent("deeper"), outside] { try? fm.createDirectory(at: d, withIntermediateDirectories: true) }
         try? "x".write(to: inside.appendingPathComponent("deeper/\(word) in.txt"), atomically: true, encoding: .utf8)
         try? "x".write(to: outside.appendingPathComponent("\(word) out.txt"), atomically: true, encoding: .utf8)
-        let kept = (AppSettings.searchEverywhere, AppSettings.instantInFolder, AppSettings.searchBoxKind)
-        AppSettings.searchEverywhere = false
-        AppSettings.instantInFolder = false
+        let kept = (AppSettings.searchScope, AppSettings.instantScope, AppSettings.searchBoxKind)
+        // the choice of two of the version before is understood
+        let d = UserDefaults.standard
+        for k in ["searchScope", "instantScope"] { d.removeObject(forKey: k) }
+        let old = (AppSettings.searchScope, AppSettings.instantScope)
+        d.set(true, forKey: "searchEverywhere")
+        d.set(true, forKey: "instantInFolder")
+        let then = (AppSettings.searchScope, AppSettings.instantScope)
+        for k in ["searchEverywhere", "instantInFolder"] { d.removeObject(forKey: k) }
+        AppSettings.searchScope = .tree
+        AppSettings.instantScope = .all
         AppSettings.searchBoxKind = .filter
 
         func spin(_ s: Double) { RunLoop.main.run(until: Date().addingTimeInterval(s)) }
@@ -44,15 +52,20 @@ enum ScopeTest {
             guard let f = wc.list.folder else { return [] }
             return (0..<f.count()).compactMap { f.item(row: $0)?.name }.filter { $0.contains(word) }.sorted()
         }
-        func scope(everywhere: Bool) { AppSettings.searchEverywhere = everywhere; omni.onScope?(false) }
+        func scope(_ s: SearchScope) { AppSettings.searchScope = s; omni.onScope?(false) }
+        check(old == (.tree, .all) && then == (.all, .tree), "the choices made before are kept")
 
         picture()
-        check(omni.scopeButton.icon == "folder" && !omni.scopeButton.isHidden, "the magnifier looks in this folder at first")
+        check(omni.scopeButton.icon == "folders" && !omni.scopeButton.isHidden, "the magnifier looks in this folder at first")
         wc.runSearch(word + " txt")
         until(5) { names().count == 1 }
         spin(0.6)
         check(names() == ["\(word) in.txt"], "this folder: only what is in it, \(names())")
-        scope(everywhere: true)
+        scope(.folder)
+        until(3) { names().isEmpty }
+        spin(0.6)
+        check(names().isEmpty && omni.scopeButton.icon == "folder", "only this folder: the one in a subfolder is not there, \(names())")
+        scope(.all)
         let t0 = Date()
         until(40) { names().count == 2 }
         print("     everywhere: both found after \(String(format: "%.1f", Date().timeIntervalSince(t0))) s")
@@ -60,7 +73,7 @@ enum ScopeTest {
         check(names() == ["\(word) in.txt", "\(word) out.txt"], "everywhere: the other folder's too, each once, \(names())")
         check(omni.scopeButton.icon == "monitor", "the button shows it")
         picture()
-        scope(everywhere: false)
+        scope(.tree)
         until(5) { names().count == 1 }
         spin(0.6)
         check(names() == ["\(word) in.txt"], "back to this folder: the one the search was asked from")
@@ -69,23 +82,26 @@ enum ScopeTest {
         check(wc.current.path == inside.path, "up goes to the folder searched")
 
         omni.begin(.instant)
-        AppSettings.instantInFolder = true
+        AppSettings.instantScope = .tree
         spin(0.1)
         picture()
-        check(omni.scopeButton.icon == "folder" && omni.disksButton.isHidden, "⚡ in this folder: its button, and no choice of disks")
+        check(omni.scopeButton.icon == "folders" && !omni.disksButton.isHidden, "⚡ in this folder: its button, and the disks still at hand")
         check(omni.instantHint?().contains("inside") == true, "the box says so: \(omni.instantHint?() ?? "-")")
         omni.end()
         if let mft = ProcessInfo.processInfo.environment["RF_SCOPE_MFT"], let ix = try? NtfsIndex.fromMftFile(mount: "/Volumes/TEST", path: mft) {
             func total(_ root: String?) -> [String] {
-                let f = ntfsSearch(indexes: [ix], servers: [], query: ".psd", under: root, label: "x", column: .name, ascending: true, foldersFirst: true, showHidden: false, excluded: [])
+                let f = ntfsSearch(indexes: [ix], servers: [], query: ".psd", under: root, subfolders: true, label: "x", column: .name, ascending: true, foldersFirst: true, showHidden: false, excluded: [])
                 return (0..<f.count()).compactMap { f.childPath(row: $0) }
             }
             let all = total(nil)
             let one = all.lazy.compactMap { p -> String? in let c = p.split(separator: "/"); return c.count > 4 ? "/" + c.prefix(3).joined(separator: "/") : nil }.first ?? ""
             let some = total(one)
+            let straight = ntfsSearch(indexes: [ix], servers: [], query: "*", under: one, subfolders: false, label: "x", column: .name, ascending: true, foldersFirst: true, showHidden: false, excluded: [])
+            let below = (0..<straight.count()).compactMap { straight.childPath(row: $0) }
+            check(!below.isEmpty && below.allSatisfy { ($0 as NSString).deletingLastPathComponent == one }, "⚡ in only one folder: \(below.count) items, all straight in it")
             check(!some.isEmpty && some.count < all.count && some.count == all.filter { $0.hasPrefix(one + "/") }.count, "⚡ in one folder: \(some.count) of \(all.count)")
         }
-        (AppSettings.searchEverywhere, AppSettings.instantInFolder, AppSettings.searchBoxKind) = kept
+        (AppSettings.searchScope, AppSettings.instantScope, AppSettings.searchBoxKind) = kept
         try? fm.removeItem(at: base)
         print(failed == 0 ? "ALL PASSED" : "\(failed) FAILED")
         exit(failed == 0 ? 0 : 1)
