@@ -65,7 +65,7 @@ and answers the Mac over the local network.
 - **Only what is connected**: eject a share and it leaves the results, the disk list and the count at once.
 - **Folders open at once.** macOS asks for every item of a network folder apart; the server sends the whole list, live from the
   disk. A folder of about 2,500 items: from 10.4 s to 37 ms for the list. Item counts and Finder tags come the same way.
-- **Always up to date**: the server follows each disk's change journal every 3 s, and reads it at once before a search.
+- **Always up to date**: the server follows each disk's change journal every minute, and reads it at once before a search.
 - **Keeps the PC's disks awake**, if you turn it on per disk in its window: a 4 KB read now and then, nothing written.
 - Its **window on the PC** (Start menu › RustFilesPlus Server): state, disks, the Mac's address with Copy, the computers with
   access, each with its own Disconnect, update and uninstall.

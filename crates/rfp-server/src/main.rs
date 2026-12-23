@@ -295,8 +295,8 @@ fn client_pair(addr: &str, share: &str, mount: &str) {
 
 /// Keeps one volume's index: from the index kept last time (searchable at once), brought up to date through the change
 /// journal; the whole MFT is read only when there is no kept index or the journal cannot say what changed (it was reset, or
-/// wrapped while the server was off). Then the journal is followed every 3 s for the life of the server: a file created,
-/// renamed, moved or deleted is found in seconds. The index and the journal position are kept again every 5 minutes of
+/// wrapped while the server was off). Then the journal is followed every minute, and at once before a search, for the life of the server: a file created,
+/// renamed, moved or deleted is found by the next search. The index and the journal position are kept again every 4 hours of
 /// changes and after each whole read. Ends when the disk went away (`No`), or once read when it has no journal (`Once`).
 #[cfg(windows)]
 fn follow(state: &net::State, i: usize, letter: String, serial: u32) -> disks::Followed {
@@ -391,7 +391,7 @@ fn follow(state: &net::State, i: usize, letter: String, serial: u32) -> disks::F
                 changes(&vol, &boot, at)
             })?;
             let n = list.len();
-            // nothing changed: the index stays as it is (no work every 3 s on an idle disk)
+            // nothing changed: the index stays as it is (no work on an idle disk)
             if n == 0 {
                 return Some((0, now, t));
             }
@@ -457,7 +457,7 @@ fn follow(state: &net::State, i: usize, letter: String, serial: u32) -> disks::F
                 }
             }
         }
-        if changed_since_kept > 0 && kept_at.elapsed() > Duration::from_secs(300) {
+        if changed_since_kept > 0 && kept_at.elapsed() > KEEP_EVERY {
             keep(pos);
             kept_at = Instant::now();
             changed_since_kept = 0;
@@ -471,10 +471,20 @@ fn follow(state: &net::State, i: usize, letter: String, serial: u32) -> disks::F
         if vol.is_none() || boot.is_none() {
             return disks::Followed::Once;
         }
-        // 3 s, or at once when a Mac asks for a sync (it waits for this turn to be done)
-        turn = state.sync.rest(i, turn, Duration::from_secs(3));
+        // a minute, or at once when a Mac asks for a sync, as it does before each search (it waits for this turn to be done)
+        turn = state.sync.rest(i, turn, LOOK_EVERY);
     }
 }
+
+/// How often a disk's kept index is written again. It is the whole list (100 to 200 MB a disk): written every five minutes, four busy
+/// disks were 1.7 GB in 20 minutes (measured 2026-12-23). An older one costs nothing: at the start the journal says what changed since.
+#[cfg_attr(not(windows), allow(dead_code))]
+const KEEP_EVERY: std::time::Duration = std::time::Duration::from_secs(4 * 3600);
+
+/// How often a disk's journal is looked at when no Mac asks. Each look with changes makes the list anew: every 3 s, the system disk
+/// alone kept 15% of a core busy.
+#[cfg_attr(not(windows), allow(dead_code))]
+const LOOK_EVERY: std::time::Duration = std::time::Duration::from_secs(60);
 
 /// Waits `time`, or less when `there` stops being true (the disk went away).
 #[cfg(windows)]

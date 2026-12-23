@@ -84,7 +84,7 @@ pub struct State {
 }
 
 /// Krenaktron fork: `SYNC` before a search, so a file renamed a moment ago (through the share, from the Mac's own results)
-/// is found under its new name: without it the search could come before the next look at the journal (every 3 s) and give
+/// is found under its new name: without it the search could come before the next look at the journal (every minute) and give
 /// the old name, which no longer exists. Each disk's thread waits on this instead of sleeping; a SYNC wakes them all.
 pub struct Sync {
     /// How many syncs were asked for, and up to which one each disk has caught up (`u64::MAX`: a disk not followed).

@@ -24,6 +24,9 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 - Go menu: Recents (⇧⌘F), AirDrop (⇧⌘R), iCloud Drive (⇧⌘I), Utilities (⇧⌘U) and Trash. File menu: Empty Trash… (⇧⌘⌫). The Finder's keys.
 
 ### Changed
+- **The server on the PC writes and works much less.** It wrote its whole list of each disk again every five minutes when anything had
+  changed (measured: 1.7 GB in 20 minutes with four busy disks); now every four hours. It looks at what changed every minute, not every
+  three seconds, and at once before each search, so a search is as up to date as before.
 - **The Trash is always in sight**, at the bottom of the sidebar over Settings. It was the last row of the list, after the tags, and
   showed only by scrolling to the end.
 - **Emptying the Trash takes the connected disks' too**, as the Finder does; the question says how many items go.
