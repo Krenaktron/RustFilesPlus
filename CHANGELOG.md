@@ -6,6 +6,12 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 
 ## Unreleased
 
+## 1.2.1 (2026-12-22)
+
+Based on rustyfiles 1.2.1 (`0b490c3`) by Özer Güzel (the two numbers are the same by chance: this one is RustFilesPlus' own).
+Corrections in the Mac app only. **RustFilesPlus Server did not change**: it stays at 1.2.0, the same file is attached to this
+release, and a PC that has it needs nothing.
+
 ### Fixed
 - **Tiles of a folder no longer stay on screen over the next ones.** In Tiles, Cards and List some pictures could stay in place
   whatever folder was opened after, drawn over its files. macOS' grid sometimes lets go of a tile's item and leaves its picture
@@ -16,6 +22,15 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
   the grid counted one column too many (a quarter of a point was enough), fell back to one less and spread them out; the columns
   then changed while scrolling.
 - After a drag, only the dragged tiles are shown again, not every tile the grid keeps aside.
+- The programs no longer carry the path of the folder they were built in (`macos/build.sh`).
+
+### Docs
+- `docs/RELEASING.md`: a version that does not touch the server keeps the server's number and attaches the same file.
+
+### Not tried
+- What makes macOS' grid leave a picture behind never happened in the tests, so the correction was tried by causing the same state
+  on purpose (5 pictures without an item, all taken away), not by the original trigger.
+- Dragging with the mouse after the change to the end of a drag: tried by the test, not by hand.
 
 ## 1.2.0 (2026-12-20)
 

@@ -24,7 +24,9 @@ The same steps, in the same order, every time. Two promises stand behind them:
 4. **Translations.** Every new text in all 48 languages (`macos/tools/fork-l10n/`); the build prints
    no "no translation".
 5. **Version.** `macos/VERSION`, RustFilesPlus Server's (`crates/rfp-server/Cargo.toml` and `.lock`, `windows/rfp-server.rc` and
-   `make-res.sh`; the same number as the app), the README and LEIA-ME badges and download names.
+   `make-res.sh`; the same number as the app), the README and LEIA-ME badges and download names. If nothing under `crates/` that the
+   server uses changed since its last version, the server is not rebuilt: it keeps its number, the same `.exe` (same SHA-256) is
+   attached to the new release, and the notes say so.
 6. **Build and try.** `bash macos/build.sh release && bash macos/install.sh --release` (without
    `--release`, a build of a version already published is named `RustFilesPlus-<version>-dev.dmg`). Check that the installed
    app shows the new version, that `codesign -d -r-` still prints the same designated requirement
@@ -99,7 +101,9 @@ Os mesmos passos, na mesma ordem, toda vez. Dois compromissos:
    tabelas *Menus and Settings at a glance* / *Onde fica cada coisa* atualizadas.
 4. **Traduções.** Todo texto novo nas 48 línguas; o build não mostra nenhum "no translation".
 5. **Versão.** `macos/VERSION`, a do RustFilesPlus Server (`crates/rfp-server/Cargo.toml` e `.lock`, `windows/rfp-server.rc` e
-   `make-res.sh`; o mesmo número do app), os selos e nomes de download do README e do LEIA-ME.
+   `make-res.sh`; o mesmo número do app), os selos e nomes de download do README e do LEIA-ME. Se nada em `crates/` que o servidor usa
+   mudou desde a última versão dele, o servidor não é recompilado: mantém o número, o mesmo `.exe` (mesmo SHA-256) é anexado à
+   Release nova, e as notas dizem isso.
 6. **Compilar e testar.** `bash macos/build.sh release && bash macos/install.sh --release` (sem
    `--release`, o build de uma versão já publicada se chama `RustFilesPlus-<versão>-dev.dmg`). Conferir a versão
    instalada, o mesmo requisito de assinatura (as permissões continuam valendo) e cada mudança no

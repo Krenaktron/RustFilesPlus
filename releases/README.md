@@ -14,6 +14,7 @@ source (see the [README](../README.md#build-it-yourself)).
 
 | Version | Date | Based on | DMG | VirusTotal |
 | --- | --- | --- | --- | --- |
+| 1.2.1 | 2026-12-22 | rustyfiles 1.2.1 (`0b490c3`) | [RustFilesPlus-1.2.1.dmg](https://github.com/Krenaktron/RustFilesPlus/releases/tag/v1.2.1), with the unchanged RustFilesPlus Server 1.2.0 ([SHA-256](1.2.1/SHA256.txt)) | pending |
 | 1.2.0 | 2026-12-20 | rustyfiles 1.2.1 (`0b490c3`) | [RustFilesPlus-1.2.0.dmg and RustFilesPlus Server](https://github.com/Krenaktron/RustFilesPlus/releases/tag/v1.2.0) ([SHA-256](1.2.0/SHA256.txt)) | pending |
 | 1.1.0 | 2026-12-15 | rustyfiles 1.2.1 (`0b490c3`) | [RustFilesPlus-1.1.0.dmg](https://github.com/Krenaktron/RustFilesPlus/releases/tag/v1.1.0) ([SHA-256](1.1.0/SHA256.txt)) | pending |
 | 1.0.2 | 2026-12-13 | rustyfiles 1.2.1 (`0b490c3`) | [RustFilesPlus-1.0.2.dmg](https://github.com/Krenaktron/RustFilesPlus/releases/tag/v1.0.2) ([SHA-256](1.0.2/SHA256.txt)) | pending |

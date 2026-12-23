@@ -12,7 +12,7 @@
 ![license](https://img.shields.io/badge/license-MIT-2b2b2b)
 ![platform](https://img.shields.io/badge/platform-macOS%2026%2B-2b2b2b)
 ![arch](https://img.shields.io/badge/Apple%20silicon-arm64-2b2b2b)
-![version](https://img.shields.io/badge/version-1.2.0-2b2b2b)
+![version](https://img.shields.io/badge/version-1.2.1-2b2b2b)
 ![based on](https://img.shields.io/badge/based%20on-rustyfiles%201.2.1-2b2b2b)
 ![ntfs](https://img.shields.io/badge/NTFS-read--only-2b2b2b)
 [![support](https://img.shields.io/badge/support-Patreon-2b2b2b)](https://www.patreon.com/krenaktron)
@@ -26,7 +26,7 @@ RustFilesPlus is a **fork of [rustyfiles](https://github.com/gelenmedya/rustyfil
 fast Rust + Swift/AppKit file manager and adds what a designer who lives on big external drives
 missed every single day.
 
-> **Download:** [RustFilesPlus 1.2.0 for macOS](https://github.com/Krenaktron/RustFilesPlus/releases/latest) ·
+> **Download:** [RustFilesPlus 1.2.1 for macOS](https://github.com/Krenaktron/RustFilesPlus/releases/latest) ·
 > **For a Windows PC on your network:** RustFilesPlus Server, on the same page ([how](#search-the-disks-of-a-windows-pc-too)) ·
 > **Português:** [docs/LEIA-ME.pt-BR.md](docs/LEIA-ME.pt-BR.md) ·
 > **Read first:** [DISCLAIMER.md](DISCLAIMER.md) (provided as is, without warranty)
