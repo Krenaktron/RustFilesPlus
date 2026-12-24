@@ -1,87 +1,139 @@
 import AppKit
 import ApplicationServices
+import Carbon.HIToolbox
 
 /// Krenaktron fork (owner, 2026-12-23): files cut here and pasted in the Finder with ⌘V are moved, not copied. The Finder has no Cut: its
-/// ⌘V always copies and its ⌥⌘V moves, and nothing on the pasteboard changes that. While something cut here waits to be pasted, and
-/// only then, a ⌘V pressed in the Finder is handed to it as ⌥⌘V: the Finder does the move, asks about names taken and undoes it (⌘Z).
-/// Needs macOS' Accessibility permission; off until chosen (Settings › Files and folders).
+/// ⌘V always copies and its ⌥⌘V ("Move Item Here") moves, and nothing on the pasteboard changes that. While something cut here waits to be
+/// pasted and the Finder is in front, and only then, ⌘V is a hot key of this app, which chooses that command in the Finder's own menu:
+/// the Finder does the move, asks about names taken and undoes it (⌘Z).
+///
+/// No key is listened to: macOS only says that the hot key was pressed. (Changing the key on its way to the Finder worked with the
+/// permission to control the whole Mac, but macOS 27 lets a person allow the Finder alone, and then neither the keys pressed there nor
+/// keys sent to it get through; its menu does.) Off until chosen (Settings › Files and folders).
+@MainActor
 enum FinderPaste {
-    private static let lock = NSLock()
-    /// The pasteboard change the cut made; nil: nothing waits, and no key is looked at.
-    nonisolated(unsafe) private static var waiting: Int?
-    nonisolated(unsafe) private static var handed = false
-    nonisolated(unsafe) private static var tap: CFMachPort?
+    nonisolated private static let signature = OSType(0x5246_5056) // "RFPV"
+    private static let finder = "com.apple.finder"
+    /// The pasteboard change the cut made; nil: nothing waits.
+    private static var waiting: Int?
+    /// Whether a move was asked of the Finder since the cut.
+    private(set) static var wasHanded = false
+    private static var hotKey: EventHotKeyRef?
+    private static var watching = false
+    private static let queue = DispatchQueue(label: "rf.finder-paste", qos: .userInteractive)
 
-    /// Whether a paste was handed to the Finder since the cut.
-    static var wasHanded: Bool { lock.withLock { handed } }
-
-    /// Asks for the permission, with macOS' own window, when it is not given yet.
-    @MainActor
+    /// Takes the person to the place where macOS gives the permission (its own question does not always show), with the app at hand.
     static func askPermission() {
-        _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
+        guard !AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary) else { return }
+        NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL])
+        if let pane = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") { NSWorkspace.shared.open(pane) }
     }
 
     /// Something was cut (`change`: the pasteboard's), or nothing waits any more.
-    @MainActor
     static func wait(for change: Int?) {
-        let on = change != nil && AppSettings.finderPasteMoves && AXIsProcessTrusted()
-        lock.withLock {
-            waiting = on ? change : nil
-            handed = false
+        waiting = change != nil && AppSettings.finderPasteMoves && AXIsProcessTrusted() ? change : nil
+        wasHanded = false
+        if waiting != nil && !watching {
+            watching = true
+            listen()
         }
-        if on && tap == nil { listen() }
-        if let tap { CGEvent.tapEnable(tap: tap, enable: on) }
+        frontChanged()
     }
 
-    /// The keys are seen on a thread of their own: a busy window must never hold up what is typed anywhere on the Mac.
-    @MainActor
     private static func listen() {
-        guard let port = CGEvent.tapCreate(
-            tap: .cgSessionEventTap, place: .headInsertEventTap, options: .defaultTap, eventsOfInterest: CGEventMask(1 << CGEventType.keyDown.rawValue),
-            callback: { _, type, event, _ in
-                FinderPaste.seen(type, event)
-                return Unmanaged.passUnretained(event)
-            }, userInfo: nil)
-        else { return }
-        tap = port
-        nonisolated(unsafe) let source = CFMachPortCreateRunLoopSource(nil, port, 0)
-        let thread = Thread {
-            CFRunLoopAddSource(CFRunLoopGetCurrent(), source, .commonModes)
-            CFRunLoopRun()
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { frontChanged() }
         }
-        thread.name = "rf-finder-paste"
-        thread.qualityOfService = .userInteractive
-        thread.start()
+        var pressed = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
+        InstallEventHandler(GetEventDispatcherTarget(), { _, event, _ in
+            // (the app's other global shortcut, Finderlike.swift, goes on to its own handler)
+            var id = EventHotKeyID()
+            GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID), nil, MemoryLayout<EventHotKeyID>.size, nil, &id)
+            guard id.signature == FinderPaste.signature else { return OSStatus(eventNotHandledErr) }
+            MainActor.assumeIsolated { FinderPaste.pressed() }
+            return noErr
+        }, 1, &pressed, nil, nil)
     }
 
-    private static func seen(_ type: CGEventType, _ event: CGEvent) {
-        guard let change = lock.withLock({ waiting }) else { return }
-        // macOS turns a listener off when it was slow once
-        if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
-            if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
-            return
+    /// ⌘V is this app's only while it has something to do with it: at any other time, and in any other app, it is not touched.
+    private static func frontChanged() {
+        let front = NSWorkspace.shared.frontmostApplication
+        guard waiting != nil, front?.bundleIdentifier == finder, let pid = front?.processIdentifier else { return release() }
+        guard hotKey == nil else { return }
+        // taken only when the Finder's menu can be reached: a ⌘V taken and not answered would be a key that does nothing
+        queue.async {
+            let reached = paste(in: pid, moving: true) != nil
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    guard reached, waiting != nil, hotKey == nil, let key = keyCode(of: "v"),
+                        NSWorkspace.shared.frontmostApplication?.processIdentifier == pid
+                    else { return }
+                    RegisterEventHotKey(key, UInt32(cmdKey), EventHotKeyID(signature: signature, id: 1), GetEventDispatcherTarget(), 0, &hotKey)
+                }
+            }
         }
-        guard type == .keyDown, event.flags.intersection([.maskCommand, .maskShift, .maskControl, .maskAlternate]) == .maskCommand else { return }
-        var length = 0
-        var typed = [UniChar](repeating: 0, count: 4)
-        event.keyboardGetUnicodeString(maxStringLength: 4, actualStringLength: &length, unicodeString: &typed)
+    }
+
+    private static func release() {
+        if let hotKey { UnregisterEventHotKey(hotKey) }
+        hotKey = nil
+    }
+
+    private static func pressed() {
+        guard let front = NSWorkspace.shared.frontmostApplication, front.bundleIdentifier == finder else { return release() }
         // (what was copied since, in any app, is copied by the Finder as always)
-        guard length == 1, typed[0] == 0x76 || typed[0] == 0x56, NSPasteboard.general.changeCount == change,
-            let finder = NSWorkspace.shared.frontmostApplication, finder.bundleIdentifier == "com.apple.finder", !writing(in: finder.processIdentifier)
-        else { return }
-        event.flags.insert(.maskAlternate)
-        lock.withLock { handed = true }
+        let ours = waiting != nil && waiting == NSPasteboard.general.changeCount
+        if ours { wasHanded = true }
+        let pid = front.processIdentifier
+        queue.async {
+            // text pasted in a name or in the search field is just pasted
+            let moving = ours && !writing(in: pid)
+            guard let item = paste(in: pid, moving: moving) ?? paste(in: pid, moving: false) else { return }
+            AXUIElementPerformAction(item, "AXPress" as CFString)
+        }
     }
 
-    /// Whether text is being typed there (a name, the search field): that ⌘V is left alone, and so is one of which nothing is known.
-    private static func writing(in pid: pid_t) -> Bool {
+    nonisolated private static func get(_ e: AXUIElement, _ name: String) -> CFTypeRef? {
+        var v: CFTypeRef?
+        return AXUIElementCopyAttributeValue(e, name as CFString, &v) == .success ? v : nil
+    }
+
+    /// The Finder's Paste, or its Move Item Here: known by their keys (⌘V, ⌥⌘V), whatever the language.
+    nonisolated private static func paste(in pid: pid_t, moving: Bool) -> AXUIElement? {
         let app = AXUIElementCreateApplication(pid)
-        AXUIElementSetMessagingTimeout(app, 0.2)
-        var focused: CFTypeRef?, role: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(app, "AXFocusedUIElement" as CFString, &focused) == .success, let focused, CFGetTypeID(focused) == AXUIElementGetTypeID() else { return true }
-        let element = focused as! AXUIElement
-        AXUIElementSetMessagingTimeout(element, 0.2)
-        guard AXUIElementCopyAttributeValue(element, "AXRole" as CFString, &role) == .success, let role = role as? String else { return true }
-        return ["AXTextField", "AXTextArea", "AXComboBox"].contains(role)
+        AXUIElementSetMessagingTimeout(app, 1)
+        guard let bar = get(app, "AXMenuBar"), CFGetTypeID(bar) == AXUIElementGetTypeID() else { return nil }
+        for top in get(bar as! AXUIElement, "AXChildren") as? [AXUIElement] ?? [] {
+            for menu in get(top, "AXChildren") as? [AXUIElement] ?? [] {
+                for item in get(menu, "AXChildren") as? [AXUIElement] ?? []
+                where (get(item, "AXMenuItemCmdChar") as? String)?.uppercased() == "V" && get(item, "AXMenuItemCmdModifiers") as? Int == (moving ? 2 : 0) {
+                    return item
+                }
+            }
+        }
+        return nil
+    }
+
+    /// Whether text is being typed there.
+    nonisolated private static func writing(in pid: pid_t) -> Bool {
+        let app = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(app, 1)
+        guard let focused = get(app, "AXFocusedUIElement"), CFGetTypeID(focused) == AXUIElementGetTypeID() else { return false }
+        return ["AXTextField", "AXTextArea", "AXComboBox"].contains(get(focused as! AXUIElement, "AXRole") as? String ?? "")
+    }
+
+    /// The key that types `letter` on the keyboard in use (not everywhere where it is on an American one).
+    private static func keyCode(of letter: String) -> UInt32? {
+        guard let source = TISCopyCurrentASCIICapableKeyboardLayoutInputSource()?.takeRetainedValue(), let raw = TISGetInputSourceProperty(source, kTISPropertyUnicodeKeyLayoutData) else { return nil }
+        let data = Unmanaged<CFData>.fromOpaque(raw).takeUnretainedValue() as Data
+        return data.withUnsafeBytes { bytes in
+            guard let layout = bytes.bindMemory(to: UCKeyboardLayout.self).baseAddress else { return nil }
+            return (0..<UInt16(51)).first { code in
+                var dead: UInt32 = 0, length = 0
+                var typed = [UniChar](repeating: 0, count: 4)
+                UCKeyTranslate(layout, code, UInt16(kUCKeyActionDown), 0, UInt32(LMGetKbdType()), OptionBits(kUCKeyTranslateNoDeadKeysBit), &dead, 4, &length, &typed)
+                return String(utf16CodeUnits: typed, count: length) == letter
+            }.map(UInt32.init)
+        }
     }
 }

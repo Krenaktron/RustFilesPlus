@@ -55,8 +55,8 @@ stands) and `CHANGES /dev/rdiskNsM …` (the MFT records of the files changed si
 never a file's contents.
 
 **Pasting in the Finder** (not in a release yet, off by default): with *Pasting in the Finder moves what was cut here* on, and the Accessibility
-permission given, the app sees the keys pressed while files cut in it wait to be pasted, to turn a ⌘V in the Finder into ⌥⌘V. The rest of the
-time it does not listen. No key is kept, written or sent.
+permission given, ⌘V is a hot key of the app while files cut in it wait to be pasted and the Finder is in front; it chooses *Move Item Here* in
+the Finder's menu. The permission is needed for the Finder only. The app never sees what is typed.
 
 **Android phones** (not in a release yet): spoken to over USB from the app itself, without privileges, only when you click the phone. To
 take it, the app ends macOS' camera service (`ptpcamerad`, a process of your own account that macOS starts again by itself). Files are

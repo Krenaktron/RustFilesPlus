@@ -313,8 +313,8 @@ section moves with its items), and menus on the "Pinned" title, each section, sp
   second click (open) cancels it. Settings › Files › Rename with a slow second click.
 - **Cut here, paste in the Finder: moved.** The Finder has no Cut: its ⌘V always copies and its ⌥⌘V moves. With Settings › Files and folders ›
   **Pasting in the Finder moves what was cut here** (off by default), ⌘V in the Finder moves the files cut in RustFilesPlus. The Finder does the
-  move: it asks about names already taken, and its ⌘Z undoes it. macOS asks once for the **Accessibility** permission, needed to see that one key:
-  RustFilesPlus looks at keys only while something cut waits to be pasted, and keeps none. *Paste* in the Finder's menu still copies.
+  move: it asks about names already taken, and its ⌘Z undoes it. macOS asks once for the **Accessibility** permission; choose **the Finder only**,
+  with *Always Allow*: RustFilesPlus just chooses *Move Item Here* in the Finder's menu, and sees no key. *Paste* in the menu still copies.
 - **Slow click in a selection of several opens Bulk rename** for all of them (the selection is kept).
 - **Rename one item after another, as in Explorer**: while renaming, **Tab** keeps the name and goes
   on renaming the next item, **Shift+Tab** the previous one. With Settings › Files › **Tap Option to go
