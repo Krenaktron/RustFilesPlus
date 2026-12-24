@@ -17,6 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if ProcessInfo.processInfo.environment["RF_SCOPE"] != nil { return ScopeTest.run() }
         if ProcessInfo.processInfo.environment["RF_BOX"] != nil { return SearchBoxTest.run() }
         if ProcessInfo.processInfo.environment["RF_PLACES"] != nil { return PlacesTest.run() }
+        if ProcessInfo.processInfo.environment["RF_CUT"] != nil { return CutTest.run() }
         if ProcessInfo.processInfo.environment["RF_PHONE_TEST"] != nil { return PhoneTest.run() }
         setShowSystemFiles(show: AppSettings.showSystemFiles)
         Updater.start()

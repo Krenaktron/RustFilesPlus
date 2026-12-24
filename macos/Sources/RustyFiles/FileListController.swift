@@ -3467,12 +3467,16 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
 
     /// A cut was made, pasted or replaced: the rows shown fade or come back.
     @objc func cutChanged() {
+        // Krenaktron fork: the selection stays (owner, 2026-12-23): making the tiles anew took it away
         if viewMode.isGrid {
-            OpLog.gridDid = "tiles drawn again (cut or paste)"
-            tiles.reloadItems(at: tiles.indexPathsForVisibleItems())
+            for case let item as TileItem in tiles.visibleItems() {
+                guard let at = tiles.indexPath(for: item), let entry = displayedFolder?.item(row: UInt32(gridRow(at))) else { continue }
+                item.tile.alphaValue = entry.hidden || Clipboard.isCut(item.path) ? 0.6 : 1
+            }
         } else if table.numberOfRows > 0 {
-            let rows = table.rows(in: table.visibleRect)
+            let rows = table.rows(in: table.visibleRect), selected = table.selectedRowIndexes
             table.reloadData(forRowIndexes: IndexSet(integersIn: rows.location..<rows.location + rows.length), columnIndexes: IndexSet(integersIn: 0..<table.numberOfColumns))
+            if table.selectedRowIndexes != selected { table.selectRowIndexes(selected, byExtendingSelection: false) }
         }
         millerLeft.forEach { $0.needsDisplay = true; $0.documentView?.needsDisplay = true }
         millerNext.documentView?.needsDisplay = true

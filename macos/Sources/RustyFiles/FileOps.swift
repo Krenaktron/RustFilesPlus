@@ -170,7 +170,12 @@ enum Clipboard {
         cutChangeCount = cut ? pb.changeCount : nil
         setCut(cut ? Set(urls.map(\.path)) : [])
         FinderPaste.wait(for: cutChangeCount)
-        guard cut else { return }
+        guard cut, let change = cutChangeCount else { return }
+        // Krenaktron fork: pasted by another program, wherever (CutWatch.swift)
+        arrivals?.stop()
+        arrivals = CutWatch(cutPaths) {
+            DispatchQueue.main.async { MainActor.assumeIsolated { pasted(change) } }
+        }
         // the pasteboard says nothing when another app writes to it; look once a second (one
         // timer: a second Cut must not leave the first one running)
         watch?.invalidate()
@@ -179,14 +184,29 @@ enum Clipboard {
                 if cutChangeCount != NSPasteboard.general.changeCount {
                     cutChangeCount = nil
                     setCut([])
-                } else if FinderPaste.wasHanded {
-                    dropMoved()
+                } else {
+                    // (coming back to the app too: a move to a place whose arrivals macOS does not tell of)
+                    let back = NSApp.isActive && !wasActive
+                    if back || FinderPaste.wasHanded { dropMoved() }
                 }
+                wasActive = NSApp.isActive
             }
         }
     }
 
+    private static var arrivals: CutWatch?
+    private static var wasActive = true
     private static var looking = false
+
+    /// Krenaktron fork: another program pasted what was cut here. It is used up, as by a paste of our own: the files stop being shown as cut
+    /// and their folders are looked at again, whether they were moved away or only copied (the Finder's ⌘V copies).
+    private static func pasted(_ change: Int) {
+        guard change == cutChangeCount, !cutPaths.isEmpty else { return }
+        let folders = Set(cutPaths.map { ($0 as NSString).deletingLastPathComponent })
+        cutChangeCount = nil
+        setCut([])
+        NotificationCenter.default.post(name: .rfFoldersChanged, object: folders)
+    }
 
     /// Krenaktron fork: the Finder is moving what was cut (FinderPaste.swift): what left its folder is no longer waiting. Looked at in the
     /// background: the files may be on a share.
@@ -211,7 +231,13 @@ enum Clipboard {
     }
 
     private static func setCut(_ paths: Set<String>) {
-        if paths.isEmpty { watch?.invalidate(); watch = nil; FinderPaste.wait(for: nil) }
+        if paths.isEmpty {
+            watch?.invalidate()
+            watch = nil
+            arrivals?.stop()
+            arrivals = nil
+            FinderPaste.wait(for: nil)
+        }
         guard paths != cutPaths else { return }
         cutPaths = paths
         NotificationCenter.default.post(name: .rfCutChanged, object: nil)

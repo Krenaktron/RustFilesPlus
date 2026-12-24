@@ -31,6 +31,9 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 - Go menu: Recents (⇧⌘F), AirDrop (⇧⌘R), iCloud Drive (⇧⌘I), Utilities (⇧⌘U) and Trash. File menu: Empty Trash… (⇧⌘⌫). The Finder's keys.
 
 ### Changed
+- **Files cut here stop being shown as cut once another program pastes them**, wherever, and their folder is looked at again: they stayed
+  faded for ever. No setting nor permission: while a cut waits, the app listens to macOS' own notices of new files (`CutWatch.swift`).
+- **Cutting keeps the selection** in Tiles, Cards and List.
 - **The server on the PC writes and works much less.** It wrote its whole list of each disk again every five minutes when anything had
   changed (measured: 1.7 GB in 20 minutes with four busy disks); now every four hours. It looks at what changed every minute, not every
   three seconds, and at once before each search, so a search is as up to date as before.
