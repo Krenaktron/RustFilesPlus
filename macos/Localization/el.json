@@ -1,4 +1,6 @@
 {
+"Pasting in the Finder moves what was cut here": "Η επικόλληση στο Finder μετακινεί ό,τι αποκόπηκε εδώ",
+"⌘V in the Finder moves the files cut in RustFilesPlus, as ⌥⌘V does there; when this is off, the Finder copies them. macOS asks once for the Accessibility permission.": "Το ⌘V στο Finder μετακινεί τα αρχεία που αποκόπηκαν στο RustFilesPlus, όπως εκεί το ⌥⌘V· όταν είναι ανενεργό, το Finder τα αντιγράφει. Το macOS ζητά μία φορά την άδεια Προσβασιμότητας.",
 "“%@” stopped answering. Unplug it, plug it in again and choose “File transfer”.": "Το «%@» σταμάτησε να απαντά. Αποσυνδέστε το, συνδέστε το ξανά και επιλέξτε «Μεταφορά αρχείων».",
 "Copy to…": "Αντιγραφή σε…",
 "Copying from “%@”": "Αντιγραφή από «%@»",

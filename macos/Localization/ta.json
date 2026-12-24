@@ -1,4 +1,6 @@
 {
+"Pasting in the Finder moves what was cut here": "Finder-இல் ஒட்டுவது இங்கு வெட்டியதை நகர்த்தும்",
+"⌘V in the Finder moves the files cut in RustFilesPlus, as ⌥⌘V does there; when this is off, the Finder copies them. macOS asks once for the Accessibility permission.": "Finder-இல் ⌘V, RustFilesPlus-இல் வெட்டிய கோப்புகளை அங்குள்ள ⌥⌘V போல நகர்த்தும்; இது அணைக்கப்பட்டிருந்தால் Finder அவற்றை நகலெடுக்கும். macOS ஒருமுறை அணுகல்தன்மை அனுமதியைக் கேட்கும்.",
 "“%@” stopped answering. Unplug it, plug it in again and choose “File transfer”.": "“%@” பதிலளிப்பதை நிறுத்திவிட்டது. துண்டித்து, மீண்டும் இணைத்து, “கோப்புப் பரிமாற்றம்” என்பதைத் தேர்ந்தெடுக்கவும்.",
 "Copy to…": "இங்கு நகலெடு…",
 "Copying from “%@”": "“%@” இலிருந்து நகலெடுக்கிறது",

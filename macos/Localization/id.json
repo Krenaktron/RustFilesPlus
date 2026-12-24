@@ -1,4 +1,6 @@
 {
+"Pasting in the Finder moves what was cut here": "Menempel di Finder memindahkan yang dipotong di sini",
+"⌘V in the Finder moves the files cut in RustFilesPlus, as ⌥⌘V does there; when this is off, the Finder copies them. macOS asks once for the Accessibility permission.": "⌘V di Finder memindahkan file yang dipotong di RustFilesPlus, seperti ⌥⌘V di sana; jika ini mati, Finder menyalinnya. macOS sekali meminta izin Aksesibilitas.",
 "“%@” stopped answering. Unplug it, plug it in again and choose “File transfer”.": "“%@” berhenti merespons. Cabut, colokkan lagi, lalu pilih “Transfer file”.",
 "Copy to…": "Salin ke…",
 "Copying from “%@”": "Menyalin dari “%@”",

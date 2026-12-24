@@ -1,4 +1,6 @@
 {
+"Pasting in the Finder moves what was cut here": "Finder-ում տեղադրելը տեղափոխում է այստեղ կտրվածը",
+"⌘V in the Finder moves the files cut in RustFilesPlus, as ⌥⌘V does there; when this is off, the Finder copies them. macOS asks once for the Accessibility permission.": "⌘V-ն Finder-ում տեղափոխում է RustFilesPlus-ում կտրված ֆայլերը, ինչպես այնտեղ ⌥⌘V-ն. երբ անջատված է, Finder-ը պատճենում է դրանք։ macOS-ը մեկ անգամ խնդրում է Մատչելիության թույլտվությունը։",
 "“%@” stopped answering. Unplug it, plug it in again and choose “File transfer”.": "«%@»-ն այլևս չի պատասխանում։ Անջատեք, նորից միացրեք և ընտրեք «Ֆայլերի փոխանցում»։",
 "Copy to…": "Պատճենել…",
 "Copying from “%@”": "Պատճենում «%@»-ից",

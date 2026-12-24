@@ -1,4 +1,6 @@
 {
+"Pasting in the Finder moves what was cut here": "Wklejenie w Finderze przenosi to, co tu wycięto",
+"⌘V in the Finder moves the files cut in RustFilesPlus, as ⌥⌘V does there; when this is off, the Finder copies them. macOS asks once for the Accessibility permission.": "⌘V w Finderze przenosi pliki wycięte w RustFilesPlus, tak jak tam ⌥⌘V; gdy to wyłączone, Finder je kopiuje. macOS raz poprosi o uprawnienie Dostępność.",
 "“%@” stopped answering. Unplug it, plug it in again and choose “File transfer”.": "„%@” przestał odpowiadać. Odłącz go, podłącz ponownie i wybierz „Przesyłanie plików”.",
 "Copy to…": "Kopiuj do…",
 "Copying from “%@”": "Kopiowanie z „%@”",

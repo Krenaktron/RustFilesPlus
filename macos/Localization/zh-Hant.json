@@ -1,4 +1,6 @@
 {
+"Pasting in the Finder moves what was cut here": "在 Finder 貼上時移動在此剪下的項目",
+"⌘V in the Finder moves the files cut in RustFilesPlus, as ⌥⌘V does there; when this is off, the Finder copies them. macOS asks once for the Accessibility permission.": "在 Finder 按 ⌘V 會移動在 RustFilesPlus 剪下的檔案,與其中的 ⌥⌘V 相同;關閉時,Finder 會拷貝它們。macOS 會要求一次「輔助使用」權限。",
 "“%@” stopped answering. Unplug it, plug it in again and choose “File transfer”.": "「%@」已停止回應。請拔下後重新連接,並選擇「檔案傳輸」。",
 "Copy to…": "拷貝到…",
 "Copying from “%@”": "正在從「%@」拷貝",

@@ -1,4 +1,6 @@
 {
+"Pasting in the Finder moves what was cut here": "Įklijavimas „Finder“ perkelia tai, kas čia iškirpta",
+"⌘V in the Finder moves the files cut in RustFilesPlus, as ⌥⌘V does there; when this is off, the Finder copies them. macOS asks once for the Accessibility permission.": "⌘V programoje „Finder“ perkelia „RustFilesPlus“ iškirptus failus, kaip ten ⌥⌘V; kai išjungta, „Finder“ juos kopijuoja. „macOS“ vieną kartą prašo pritaikymo neįgaliesiems leidimo.",
 "“%@” stopped answering. Unplug it, plug it in again and choose “File transfer”.": "„%@“ nebeatsako. Atjunkite, vėl prijunkite ir pasirinkite „Failų perkėlimas“.",
 "Copy to…": "Kopijuoti į…",
 "Copying from “%@”": "Kopijuojama iš „%@“",

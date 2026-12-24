@@ -1,4 +1,6 @@
 {
+"Pasting in the Finder moves what was cut here": "Pasting in the Finder moves what was cut here",
+"⌘V in the Finder moves the files cut in RustFilesPlus, as ⌥⌘V does there; when this is off, the Finder copies them. macOS asks once for the Accessibility permission.": "⌘V in the Finder moves the files cut in RustFilesPlus, as ⌥⌘V does there; when this is off, the Finder copies them. macOS asks once for the Accessibility permission.",
 "“%@” stopped answering. Unplug it, plug it in again and choose “File transfer”.": "“%@” stopped answering. Unplug it, plug it in again and choose “File transfer”.",
 "Copy to…": "Copy to…",
 "Copying from “%@”": "Copying from “%@”",

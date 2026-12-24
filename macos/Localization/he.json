@@ -1,4 +1,6 @@
 {
+"Pasting in the Finder moves what was cut here": "הדבקה ב-Finder מעבירה את מה שנגזר כאן",
+"⌘V in the Finder moves the files cut in RustFilesPlus, as ⌥⌘V does there; when this is off, the Finder copies them. macOS asks once for the Accessibility permission.": "⌘V ב-Finder מעביר את הקבצים שנגזרו ב-RustFilesPlus, כמו ⌥⌘V שם; כשזה כבוי, ה-Finder מעתיק אותם. macOS מבקש פעם אחת את הרשאת הנגישות.",
 "“%@” stopped answering. Unplug it, plug it in again and choose “File transfer”.": "״%@״ הפסיק להגיב. נתקו אותו, חברו אותו שוב ובחרו ״העברת קבצים״.",
 "Copy to…": "העתקה אל…",
 "Copying from “%@”": "מעתיק מ״%@״",

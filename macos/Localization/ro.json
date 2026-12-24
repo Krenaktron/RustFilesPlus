@@ -1,4 +1,6 @@
 {
+"Pasting in the Finder moves what was cut here": "Lipirea în Finder mută ce s-a decupat aici",
+"⌘V in the Finder moves the files cut in RustFilesPlus, as ⌥⌘V does there; when this is off, the Finder copies them. macOS asks once for the Accessibility permission.": "⌘V în Finder mută fișierele decupate în RustFilesPlus, așa cum face acolo ⌥⌘V; când e dezactivat, Finder le copiază. macOS cere o dată permisiunea Accesibilitate.",
 "“%@” stopped answering. Unplug it, plug it in again and choose “File transfer”.": "„%@” nu mai răspunde. Deconectați-l, conectați-l din nou și alegeți „Transfer de fișiere”.",
 "Copy to…": "Copiază în…",
 "Copying from “%@”": "Se copiază din „%@”",

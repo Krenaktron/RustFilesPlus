@@ -1,4 +1,6 @@
 {
+"Pasting in the Finder moves what was cut here": "Лепљење у Finder-у премешта оно што је овде исечено",
+"⌘V in the Finder moves the files cut in RustFilesPlus, as ⌥⌘V does there; when this is off, the Finder copies them. macOS asks once for the Accessibility permission.": "⌘V у Finder-у премешта датотеке исечене у RustFilesPlus-у, као тамо ⌥⌘V; кад је искључено, Finder их копира. macOS једном тражи дозволу за Приступачност.",
 "“%@” stopped answering. Unplug it, plug it in again and choose “File transfer”.": "„%@“ је престао да одговара. Искључите га, поново прикључите и изаберите „Пренос датотека“.",
 "Copy to…": "Копирај у…",
 "Copying from “%@”": "Копирање са „%@“",

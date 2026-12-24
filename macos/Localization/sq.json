@@ -1,4 +1,6 @@
 {
+"Pasting in the Finder moves what was cut here": "Ngjitja në Finder zhvendos atë që u pre këtu",
+"⌘V in the Finder moves the files cut in RustFilesPlus, as ⌥⌘V does there; when this is off, the Finder copies them. macOS asks once for the Accessibility permission.": "⌘V në Finder zhvendos skedarët e prerë në RustFilesPlus, siç bën atje ⌥⌘V; kur është joaktive, Finder i kopjon. macOS kërkon një herë lejen e Aksesueshmërisë.",
 "“%@” stopped answering. Unplug it, plug it in again and choose “File transfer”.": "“%@” nuk përgjigjet më. Shkëputeni, lidheni sërish dhe zgjidhni “Transferim skedarësh”.",
 "Copy to…": "Kopjo te…",
 "Copying from “%@”": "Po kopjohet nga “%@”",

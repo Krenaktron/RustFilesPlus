@@ -1,4 +1,6 @@
 {
+"Pasting in the Finder moves what was cut here": "Finder में पेस्ट करने से यहाँ काटी गई चीज़ें स्थानांतरित होती हैं",
+"⌘V in the Finder moves the files cut in RustFilesPlus, as ⌥⌘V does there; when this is off, the Finder copies them. macOS asks once for the Accessibility permission.": "Finder में ⌘V, RustFilesPlus में काटी गई फ़ाइलों को स्थानांतरित करता है, जैसे वहाँ ⌥⌘V करता है; यह बंद होने पर Finder उन्हें कॉपी करता है। macOS एक बार ऐक्सेसिबिलिटी की अनुमति माँगता है।",
 "“%@” stopped answering. Unplug it, plug it in again and choose “File transfer”.": "“%@” जवाब नहीं दे रहा। इसे निकालें, फिर से लगाएँ और “फ़ाइल ट्रांसफ़र” चुनें।",
 "Copy to…": "यहाँ कॉपी करें…",
 "Copying from “%@”": "“%@” से कॉपी हो रहा है",

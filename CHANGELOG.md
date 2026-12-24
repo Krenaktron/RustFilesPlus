@@ -7,6 +7,9 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 ## Unreleased
 
 ### Added
+- **Files cut here can be moved with ⌘V in the Finder** (Settings › Files and folders › *Pasting in the Finder moves what was cut here*, off by
+  default; needs the Accessibility permission). The Finder does the move, so it asks about names taken and undoes it. Once they left their
+  folder the files are no longer shown as cut.
 - **Thumbnail and preview of files macOS cannot open on a Windows share.** Names kept there with an accent apart from its letter (files copied
   from an old Mac) are listed, but macOS asks for them in the other form and Windows finds nothing. RustFilesPlus Server now sends such a
   file, of any size, to the paired Mac, to be looked at only (a large one is given up when another item is chosen); opening and copying it still need the PC. It refuses every file the Mac can

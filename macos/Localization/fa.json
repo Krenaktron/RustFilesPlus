@@ -1,4 +1,6 @@
 {
+"Pasting in the Finder moves what was cut here": "چسباندن در Finder آنچه را اینجا بریده شده جابه‌جا می‌کند",
+"⌘V in the Finder moves the files cut in RustFilesPlus, as ⌥⌘V does there; when this is off, the Finder copies them. macOS asks once for the Accessibility permission.": "⌘V در Finder فایل‌های بریده‌شده در RustFilesPlus را جابه‌جا می‌کند، همان‌طور که ⌥⌘V آنجا می‌کند؛ اگر خاموش باشد، Finder آن‌ها را کپی می‌کند. macOS یک بار اجازهٔ دسترس‌پذیری را می‌خواهد.",
 "“%@” stopped answering. Unplug it, plug it in again and choose “File transfer”.": "«%@» دیگر پاسخ نمی‌دهد. آن را جدا کنید، دوباره وصل کنید و «انتقال فایل» را برگزینید.",
 "Copy to…": "کپی در…",
 "Copying from “%@”": "در حال کپی از «%@»",

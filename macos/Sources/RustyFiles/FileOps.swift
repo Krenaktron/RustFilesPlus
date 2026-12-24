@@ -169,6 +169,7 @@ enum Clipboard {
         pb.writeObjects(urls as [NSURL])
         cutChangeCount = cut ? pb.changeCount : nil
         setCut(cut ? Set(urls.map(\.path)) : [])
+        FinderPaste.wait(for: cutChangeCount)
         guard cut else { return }
         // the pasteboard says nothing when another app writes to it; look once a second (one
         // timer: a second Cut must not leave the first one running)
@@ -178,13 +179,39 @@ enum Clipboard {
                 if cutChangeCount != NSPasteboard.general.changeCount {
                     cutChangeCount = nil
                     setCut([])
+                } else if FinderPaste.wasHanded {
+                    dropMoved()
+                }
+            }
+        }
+    }
+
+    private static var looking = false
+
+    /// Krenaktron fork: the Finder is moving what was cut (FinderPaste.swift): what left its folder is no longer waiting. Looked at in the
+    /// background: the files may be on a share.
+    private static func dropMoved() {
+        guard !looking, !cutPaths.isEmpty else { return }
+        looking = true
+        let paths = cutPaths, change = cutChangeCount
+        DispatchQueue.global(qos: .utility).async {
+            let left = paths.filter { p in
+                var s = stat()
+                return lstat(p, &s) == 0
+            }
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    looking = false
+                    guard change == cutChangeCount, paths == cutPaths else { return }
+                    if left.isEmpty { cutChangeCount = nil }
+                    setCut(left)
                 }
             }
         }
     }
 
     private static func setCut(_ paths: Set<String>) {
-        if paths.isEmpty { watch?.invalidate(); watch = nil }
+        if paths.isEmpty { watch?.invalidate(); watch = nil; FinderPaste.wait(for: nil) }
         guard paths != cutPaths else { return }
         cutPaths = paths
         NotificationCenter.default.post(name: .rfCutChanged, object: nil)

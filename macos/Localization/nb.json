@@ -1,4 +1,6 @@
 {
+"Pasting in the Finder moves what was cut here": "Innliming i Finder flytter det som er klippet ut her",
+"⌘V in the Finder moves the files cut in RustFilesPlus, as ⌥⌘V does there; when this is off, the Finder copies them. macOS asks once for the Accessibility permission.": "⌘V i Finder flytter filene som er klippet ut i RustFilesPlus, slik ⌥⌘V gjør der; når dette er av, kopierer Finder dem. macOS ber én gang om tillatelsen Tilgjengelighet.",
 "“%@” stopped answering. Unplug it, plug it in again and choose “File transfer”.": "«%@» svarer ikke lenger. Koble den fra, koble den til igjen og velg «Filoverføring».",
 "Copy to…": "Kopier til…",
 "Copying from “%@”": "Kopierer fra «%@»",

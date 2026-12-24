@@ -99,6 +99,8 @@ estado em que se encontra, sem garantia de qualquer tipo.
   teclas de função (Fn+Esc em muitos teclados): sem isso o Mac não recebe o F2.
 - **⇧⌘A desmarca tudo** (Edit › Deselect All), como no Illustrator e no InDesign. O Go › Applications, que usava essas teclas, foi
   para ⌥⌘A.
+- **Recortar aqui e colar no Finder move**: com o ajuste *Colar no Finder move o que foi recortado aqui* (Ajustes › Arquivos e pastas, vem
+  desligado), o ⌘V do Finder move em vez de copiar. Quem move é o Finder, e o ⌘Z dele desfaz. O macOS pede uma vez a permissão de Acessibilidade.
 - **Renomear como no Windows e no Finder**: dois cliques lentos no nome renomeiam em todas as vistas
   (antes só em Detalhes); com vários itens selecionados, abrem o **renomear em lote** com todos. Durante a
   edição, **Tab** guarda o nome e passa para o item seguinte, **Shift+Tab** para o anterior; com o ajuste

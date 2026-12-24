@@ -1,4 +1,6 @@
 {
+"Pasting in the Finder moves what was cut here": "Ielīmēšana Finder pārvieto šeit izgriezto",
+"⌘V in the Finder moves the files cut in RustFilesPlus, as ⌥⌘V does there; when this is off, the Finder copies them. macOS asks once for the Accessibility permission.": "⌘V programmā Finder pārvieto RustFilesPlus izgrieztos failus, kā tur ⌥⌘V; kad tas ir izslēgts, Finder tos kopē. macOS vienreiz lūdz pieejamības atļauju.",
 "“%@” stopped answering. Unplug it, plug it in again and choose “File transfer”.": "“%@” vairs neatbild. Atvienojiet, pievienojiet vēlreiz un izvēlieties “Failu pārsūtīšana”.",
 "Copy to…": "Kopēt uz…",
 "Copying from “%@”": "Kopē no “%@”",

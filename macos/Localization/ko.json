@@ -1,4 +1,6 @@
 {
+"Pasting in the Finder moves what was cut here": "Finder에서 붙여넣으면 여기서 잘라낸 항목 이동",
+"⌘V in the Finder moves the files cut in RustFilesPlus, as ⌥⌘V does there; when this is off, the Finder copies them. macOS asks once for the Accessibility permission.": "Finder의 ⌘V가 RustFilesPlus에서 잘라낸 파일을 이동합니다(Finder의 ⌥⌘V와 같음). 끄면 Finder가 복사합니다. macOS가 손쉬운 사용 권한을 한 번 요청합니다.",
 "“%@” stopped answering. Unplug it, plug it in again and choose “File transfer”.": "‘%@’이(가) 응답하지 않습니다. 뽑았다가 다시 연결하고 ‘파일 전송’을 선택하세요.",
 "Copy to…": "다음으로 복사…",
 "Copying from “%@”": "‘%@’에서 복사 중",

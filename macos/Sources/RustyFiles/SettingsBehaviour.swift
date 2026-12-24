@@ -81,6 +81,12 @@ extension AppSettings {
         set { store(newValue, "optionTapStep") }
     }
 
+    /// Krenaktron fork: ⌘V in the Finder moves what was cut here (FinderPaste.swift).
+    static var finderPasteMoves: Bool {
+        get { flag("finderPasteMoves", false) }
+        set { store(newValue, "finderPasteMoves") }
+    }
+
     static var slowClickRename: Bool {
         get { flag("slowClickRename", true) }
         set { store(newValue, "slowClickRename") }

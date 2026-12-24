@@ -1,4 +1,6 @@
 {
+"Pasting in the Finder moves what was cut here": "Enganxar al Finder mou el que s'ha retallat aquí",
+"⌘V in the Finder moves the files cut in RustFilesPlus, as ⌥⌘V does there; when this is off, the Finder copies them. macOS asks once for the Accessibility permission.": "⌘V al Finder mou els fitxers retallats a RustFilesPlus, com hi fa ⌥⌘V; si està desactivat, el Finder els copia. El macOS demana un cop el permís d'Accessibilitat.",
 "“%@” stopped answering. Unplug it, plug it in again and choose “File transfer”.": "«%@» ha deixat de respondre. Desconnecteu-lo, torneu-lo a connectar i trieu «Transferència de fitxers».",
 "Copy to…": "Copia a…",
 "Copying from “%@”": "Copiant de «%@»",

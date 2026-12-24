@@ -1,4 +1,6 @@
 {
+"Pasting in the Finder moves what was cut here": "A Finderben beillesztés áthelyezi az itt kivágottakat",
+"⌘V in the Finder moves the files cut in RustFilesPlus, as ⌥⌘V does there; when this is off, the Finder copies them. macOS asks once for the Accessibility permission.": "A ⌘V a Finderben áthelyezi a RustFilesPlusban kivágott fájlokat, ahogy ott a ⌥⌘V; ha ki van kapcsolva, a Finder másolja őket. A macOS egyszer kéri a Kisegítő lehetőségek engedélyt.",
 "“%@” stopped answering. Unplug it, plug it in again and choose “File transfer”.": "„%@” nem válaszol. Húzd ki, csatlakoztasd újra, és válaszd a „Fájlátvitel” lehetőséget.",
 "Copy to…": "Másolás ide…",
 "Copying from “%@”": "Másolás innen: „%@”",
