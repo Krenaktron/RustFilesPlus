@@ -46,7 +46,8 @@ cp target/mac/uniffi-swift/rf_macFFI.h "$SWIFT_SRC/rf_macFFI/include/rf_macFFI.h
 cp target/mac/uniffi-swift/rf_macFFI.modulemap "$SWIFT_SRC/rf_macFFI/include/module.modulemap"
 
 echo "==> Swift app ($CONFIG)"
-swift build --package-path macos -c "$CONFIG" ${SWIFT_ARCH[@]+"${SWIFT_ARCH[@]}"}
+# RF_JOBS=4: fewer cores at once, for a Mac that must stay cool (cargo: CARGO_BUILD_JOBS)
+swift build ${RF_JOBS:+-j "$RF_JOBS"} --package-path macos -c "$CONFIG" ${SWIFT_ARCH[@]+"${SWIFT_ARCH[@]}"}
 BIN="$(swift build --package-path macos -c "$CONFIG" ${SWIFT_ARCH[@]+"${SWIFT_ARCH[@]}"} --show-bin-path)"
 
 echo "==> Bundle"
