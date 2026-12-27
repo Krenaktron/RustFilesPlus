@@ -305,8 +305,12 @@ enum EmbeddedPictures {
 
         /// Up to `count` bytes from `at`; nil past the end.
         func read(_ at: UInt64, _ count: Int) -> Data? {
-            guard at < size, count > 0, (try? handle.seek(toOffset: at)) != nil, let d = try? handle.read(upToCount: count), !d.isEmpty else { return nil }
-            return d
+            guard at < size, count > 0 else { return nil }
+            // (each piece let go when the next one is read, not all of them at the end)
+            return autoreleasepool {
+                guard (try? handle.seek(toOffset: at)) != nil, let d = try? handle.read(upToCount: count), !d.isEmpty else { return nil }
+                return d
+            }
         }
     }
 }
