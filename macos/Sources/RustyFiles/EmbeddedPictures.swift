@@ -9,8 +9,8 @@ enum EmbeddedPictures {
     static func may(_ name: String) -> Bool { makers[(name as NSString).pathExtension.lowercased()] != nil }
 
     /// The picture inside the file; nil when there is none. `large`: the best there is, for the preview pane; else the quickest.
-    static func picture(_ file: URL, large: Bool) -> CGImage? {
-        guard let make = makers[file.pathExtension.lowercased()], let f = Reader(file) else { return nil }
+    static func picture(_ file: URL, large: Bool, wanted: @escaping @Sendable () -> Bool = { true }) -> CGImage? {
+        guard let make = makers[file.pathExtension.lowercased()], let f = Reader(file, wanted: wanted) else { return nil }
         return make(f, large)
     }
 
@@ -119,38 +119,99 @@ enum EmbeddedPictures {
         return nil
     }
 
-    /// The whole picture as last saved, handed to macOS as the plain Photoshop document it would read: the same without layers. The two
-    /// differ in how the length of a packed line is written.
+    /// The whole picture as last saved, made smaller while it is read (a poster has 50,000 points a side: macOS would lay out all of it in
+    /// memory), then handed to macOS as the small plain Photoshop document it knows how to colour.
     private static func flattened(_ f: Reader, _ head: Data, colours: Data?, layers: UInt64) -> CGImage? {
         guard let colours, let channels = head.be16(12).map(Int.init), let high = head.be32(14).map(Int.init), let wide = head.be32(18).map(Int.init),
-              let depth = head.be16(22).map(Int.init), high > 0, wide > 0, high <= 30000, wide <= 30000, channels > 0, channels <= 56,
-              let skip = f.read(layers, 8)?.be64(0) else { return nil }
+              let depth = head.be16(22).map(Int.init), let mode = head.be16(24), high > 0, wide > 0, high <= 300_000, wide <= 300_000, depth == 8 || depth == 16,
+              let skip = f.read(layers, 8)?.be64(0), skip < f.size else { return nil }
+        // the channels that make the colour, and the transparency: not the saved selections
+        let used = min(channels, [1: 1, 2: 1, 3: 3, 4: 4, 8: 1, 9: 3][mode] ?? 0)
+        guard used > 0 else { return nil }
         let at = layers + 8 + skip
         guard let packing = f.read(at, 2)?.be16(0), packing <= 1 else { return nil }
-        var out = Data(head.prefix(26))
-        out[5] = 1
-        out += colours
-        out += Data(count: 8) // no resources, no layers
-        out += [0, UInt8(packing)]
-        if packing == 0 {
-            let size = channels * high * ((wide * depth + 7) / 8)
-            guard size <= 1 << 30, let raw = f.read(at + 2, size), raw.count == size else { return nil }
-            out += raw
-        } else {
-            let lines = channels * high
-            guard let table = f.read(at + 2, lines * 4), table.count == lines * 4 else { return nil }
-            var total = 0
-            var short = Data(capacity: lines * 2)
-            for l in 0..<lines {
-                guard let n = table.be32(l * 4), n <= 0xFFFF else { return nil }
-                total += Int(n)
-                short += [UInt8(n >> 8), UInt8(n & 0xFF)]
+        let line = wide * depth / 8, lines = channels * high
+        // where each line is, and how long
+        var places: [(at: UInt64, count: Int)] = []
+        var end = at + 2
+        if packing == 1 {
+            guard let table = f.read(end, lines * 4), table.count == lines * 4 else { return nil }
+            end += UInt64(table.count)
+            places.reserveCapacity(used * high)
+            table.withUnsafeBytes { t in
+                for l in 0..<(used * high) {
+                    let n = Int(UInt32(bigEndian: t.loadUnaligned(fromByteOffset: l * 4, as: UInt32.self)))
+                    places.append((end, n))
+                    end += UInt64(n)
+                }
             }
-            guard total <= 1 << 30, let raw = f.read(at + 2 + UInt64(lines * 4), total), raw.count == total else { return nil }
-            out += short
-            out += raw
+            guard places.allSatisfy({ $0.count <= line * 2 + 2 }) else { return nil }
+        } else {
+            for _ in 0..<(used * high) {
+                places.append((end, line))
+                end += UInt64(line)
+            }
         }
-        return decode(out)
+        // read from end to end in pieces: jumping from line to line is slower on a hard disk (measured)
+        var piece = Data(), from: UInt64 = 0
+        func packed(_ place: (at: UInt64, count: Int)) -> Data? {
+            if place.at < from || place.at + UInt64(place.count) > from + UInt64(piece.count) {
+                guard f.wanted(), let next = f.read(place.at, max(Int(min(end - place.at, 8 << 20)), place.count)) else { return nil }
+                (piece, from) = (next, place.at)
+            }
+            return piece.slice(Int(place.at - from), place.count)
+        }
+        let step = max((max(wide, high) + 2399) / 2400, 1)
+        let w = wide / step, h = high / step, bytes = depth / 8
+        guard w > 0, h > 0 else { return nil }
+        var out = [UInt8](repeating: 0, count: used * w * h)
+        var plain = [UInt8](repeating: 0, count: line)
+        for c in 0..<used {
+            for y in 0..<h {
+                let place = places[c * high + y * step]
+                guard let packed = packed(place) else { return nil }
+                if packing == 1 { unpack(packed, &plain) } else { packed.copyBytes(to: &plain, count: line) }
+                let row = (c * h + y) * w
+                for x in 0..<w {
+                    // (the first byte of a 16 bit point is the one that counts)
+                    var sum = 0
+                    for i in 0..<step { sum += Int(plain[(x * step + i) * bytes]) }
+                    out[row + x] = UInt8(sum / step)
+                }
+            }
+        }
+        var psd = Data("8BPS".utf8) + [0, 1, 0, 0, 0, 0, 0, 0, 0, UInt8(used)]
+        for n in [UInt32(h), UInt32(w)] { withUnsafeBytes(of: n.bigEndian) { psd += $0 } }
+        psd += [0, 8, UInt8(mode >> 8), UInt8(mode & 0xFF)]
+        psd += colours
+        psd += Data(count: 8 + 2) // no resources, no layers, not packed
+        psd += out
+        return decode(psd)
+    }
+
+    /// One packed line (PackBits).
+    private static func unpack(_ d: Data, _ out: inout [UInt8]) {
+        let room = out.count
+        out.withUnsafeMutableBufferPointer { o in
+            d.withUnsafeBytes { s in
+                var i = 0, at = 0
+                while i < s.count, at < room {
+                    let n = Int(Int8(bitPattern: s[i]))
+                    i += 1
+                    if n >= 0 {
+                        let many = min(n + 1, s.count - i, room - at)
+                        for k in 0..<max(many, 0) { o[at + k] = s[i + k] }
+                        i += n + 1
+                        at += n + 1
+                    } else if n > -128 {
+                        guard i < s.count else { return }
+                        for k in at..<min(at + 1 - n, room) { o[k] = s[i] }
+                        i += 1
+                        at += 1 - n
+                    }
+                }
+            }
+        }
     }
 
     // MARK: CorelDRAW
@@ -233,8 +294,11 @@ enum EmbeddedPictures {
     final class Reader {
         private let handle: FileHandle
         let size: UInt64
+        /// Asked between the pieces of a long read: false gives it up.
+        let wanted: @Sendable () -> Bool
 
-        init?(_ url: URL) {
+        init?(_ url: URL, wanted: @escaping @Sendable () -> Bool = { true }) {
+            self.wanted = wanted
             guard let h = try? FileHandle(forReadingFrom: url), let n = try? h.seekToEnd() else { return nil }
             (handle, size) = (h, n)
         }

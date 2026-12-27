@@ -124,6 +124,8 @@ final class PreviewViewer: FlippedView {
             loadPaged(url, gen: gen)
         } else if Self.markdownTypes.contains(ext) {
             loadText(url, markdown: true, gen: gen)
+        } else if ext == "psb" {
+            loadLarge(url, gen: gen)
         } else if ext == "ai" || type?.conforms(to: .pdf) == true {
             DispatchQueue.global(qos: .userInitiated).async {
                 let doc = PDFDocument(url: url)
@@ -144,6 +146,8 @@ final class PreviewViewer: FlippedView {
     }
 
     private func unload() {
+        looking?.end()
+        looking = nil
         if let o = timeObserver { player?.removeTimeObserver(o) }
         timeObserver = nil
         if let o = endObserver { NotificationCenter.default.removeObserver(o) }
@@ -160,11 +164,45 @@ final class PreviewViewer: FlippedView {
         updateBar()
     }
 
+    /// Krenaktron fork: whether a long read in the background is still wanted.
+    private final class Look: @unchecked Sendable {
+        private let lock = NSLock()
+        private var over = false
+        func end() { lock.withLock { over = true } }
+        var wanted: Bool { lock.withLock { !over } }
+    }
+    private var looking: Look?
+
+    /// Krenaktron fork: a large Photoshop document: the small picture in it at once, then the whole one, which takes some seconds in a
+    /// file of a gigabyte on a share. (Handed such a file, macOS lays out every point of it: gigabytes of memory, and nothing to see.)
+    private func loadLarge(_ url: URL, gen: Int) {
+        let look = Look()
+        looking = look
+        DispatchQueue.global(qos: .userInitiated).async {
+            var any = false
+            for large in [false, true] {
+                guard look.wanted else { return }
+                let cg = EmbeddedPictures.picture(url, large: large, wanted: { look.wanted })
+                any = any || cg != nil
+                let none = large && !any
+                guard cg != nil || none else { continue }
+                DispatchQueue.main.async {
+                    MainActor.assumeIsolated { [weak self] in
+                        guard let self, gen == self.generation else { return }
+                        // (one looked at closely by now is not taken away)
+                        if let cg, !large || self.fitted { self.showPicture(NSImage(cgImage: cg, size: NSSize(width: cg.width, height: cg.height))) }
+                        if none { self.loadThumbnail(url, gen: gen) }
+                    }
+                }
+            }
+        }
+    }
+
     /// A picture: ImageIO first (pictures, Photoshop files), else the picture macOS makes of
     /// the file (Word, Excel, Pages, fonts…), else its icon.
     private func loadPicture(_ url: URL, gen: Int) {
         DispatchQueue.global(qos: .userInitiated).async {
-            // Krenaktron fork: or the one inside the file (EPS, InDesign, PSB, CorelDRAW)
+            // Krenaktron fork: or the one inside the file (EPS, InDesign, CorelDRAW)
             let image = Self.decode(url) ?? EmbeddedPictures.picture(url, large: true).map { NSImage(cgImage: $0, size: NSSize(width: $0.width, height: $0.height)) }
             DispatchQueue.main.async {
                 MainActor.assumeIsolated { [weak self] in

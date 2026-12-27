@@ -9,7 +9,8 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 ### Added
 - **Thumbnail and preview of EPS, InDesign, Photoshop's large documents (PSB) and CorelDRAW files.** macOS makes no picture of them; the
   program that wrote them usually left one inside, and that is shown, read from its place in the file (about 0.1 s on a share, whatever the
-  file's size). A PSB shows its whole flattened picture in the preview pane. Also photos named HEIC that are JPEG, and PDFs named EPS.
+  file's size). A PSB shows its whole flattened picture in the preview pane: a small one
+  at once, the sharp one when it is read (15 s for a poster of 50,000 points a side and 730 MB on a share). Also photos named HEIC that are JPEG, and PDFs named EPS.
   An EPS or a document saved without a preview keeps its icon, as do After Effects projects, ZIP, RAR and MKV.
 - **Files cut here can be moved with ⌘V in the Finder** (Settings › Files and folders › *Pasting in the Finder moves what was cut here*, off by
   default; needs the Accessibility permission). The Finder does the move, so it asks about names taken and undoes it. Once they left their
