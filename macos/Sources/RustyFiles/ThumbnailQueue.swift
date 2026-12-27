@@ -16,6 +16,8 @@ final class ThumbnailQueue {
         var stage: Stage
         var waiting: [(item: () -> TileItem?, done: (NSImage) -> Void)] = []
         var running = false
+        /// Scrolled past by Auto scroll, which is there to have every thumbnail made: done all the same, after what is on screen.
+        var kept = false
         /// Grows when the work is given up: a late "there is none" of the old work says nothing about the file.
         var turn = 0
         var request: QLThumbnailGenerator.Request?
@@ -54,6 +56,7 @@ final class ThumbnailQueue {
             return j
         }()
         job.waiting.removeAll { $0.item() == nil || $0.item() === item }
+        if AutoScroller.shared.isRunning { job.kept = true }
         job.waiting.append(({ [weak item] in item }, done))
         // (the tile is not in the grid yet)
         pump(after: 0.02)
@@ -71,7 +74,7 @@ final class ThumbnailQueue {
     }
 
     private func pump() {
-        for job in jobs where job.items.isEmpty && (!job.running || job.stage == .quickLook) {
+        for job in jobs where job.items.isEmpty && !job.kept && (!job.running || job.stage == .quickLook) {
             giveUp(job)
             remove(job)
         }
@@ -89,6 +92,7 @@ final class ThumbnailQueue {
                 }
             }
             if wanted.count < free { wanted += mine.filter { !$0.running && !seen.contains($0.key) && $0.inGrid } }
+            if wanted.count < free { wanted += mine.filter { !$0.running && !seen.contains($0.key) && !$0.inGrid && $0.kept } }
             for job in wanted.prefix(max(free, 0)) { start(job) }
         }
         // scrolling back brings tiles on screen without asking again: looked at while anything waits

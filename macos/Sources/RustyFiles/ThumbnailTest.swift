@@ -97,6 +97,23 @@ enum ThumbnailTest {
         if let cg = EmbeddedPictures.picture(odd.appendingPathComponent("a.psb"), large: true), let c = NSBitmapImageRep(cgImage: cg).colorAt(x: 30, y: 20) {
             check(cg.width == 60 && cg.height == 40 && c.redComponent > 0.9 && c.greenComponent < 0.1, "the PSB in its own size and colour")
         } else { check(false, "the PSB in its own size and colour") }
+        // Auto scroll: a thumbnail of every file that passed
+        let pass = made("pass", count: 400, side: 1200)
+        open(pass)
+        let speed = UserDefaults.standard.object(forKey: "autoScrollSpeed")
+        UserDefaults.standard.set(4000.0, forKey: "autoScrollSpeed")
+        AutoScroller.shared.start { list.tiles.enclosingScrollView }
+        let clip = list.tiles.enclosingScrollView!.contentView
+        until(20) { clip.bounds.maxY >= list.tiles.frame.height - 1 }
+        AutoScroller.shared.stop()
+        if let speed { UserDefaults.standard.set(speed, forKey: "autoScrollSpeed") } else { UserDefaults.standard.removeObject(forKey: "autoScrollSpeed") }
+        let left = ThumbnailCache.shared.waiting
+        until(40) { ThumbnailCache.shared.waiting == 0 }
+        let f = list.folder!, have = (0..<f.count()).count(where: { r in
+            guard let e = f.item(row: r), let p = f.childPath(row: r) else { return false }
+            return ThumbnailCache.shared.cached(ThumbnailCache.key(p, size: e.size, modifiedMs: e.modifiedMs)) != nil
+        })
+        check(have == Int(f.count()), "auto scroll: \(have) of \(f.count()) files have their picture (\(left) were waiting when it stopped)")
         try? fm.removeItem(at: top)
         print(failed == 0 ? "ALL PASSED" : "\(failed) FAILED")
         exit(failed == 0 ? 0 : 1)

@@ -229,6 +229,15 @@ rustyfiles); without a notice it looked as if folders vanished by themselves.
   project files, pre-renders, dated WIP renders and final deliverables; JPG copies and 1920 px copies
   with `sips`; lists. "Restore sample scripts" brings back only the missing ones.
 
+## Thumbnails
+
+macOS makes them (Quick Look). A few are asked for at a time, **what is on screen first**; what you scrolled past is cancelled, so heavy files
+left behind don't hold up the next folder or search.
+
+**EPS, InDesign, PSB and CorelDRAW**: macOS makes no picture of these. The program that wrote the file usually left one inside; it is read
+from its place in the file and shown in the tile and in the preview pane (a PSB with its whole flattened picture). A file saved without one
+keeps its icon; so do After Effects projects, ZIP, RAR and MKV.
+
 ## Auto scroll (thumbnails, the natural way)
 
 The double-chevron button opens a panel: direction (↑ ↓ ← →), speed from 0.5 to 4000 points per

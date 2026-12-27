@@ -147,6 +147,15 @@ estado em que se encontra, sem garantia de qualquer tipo.
 | **Avançado** | Acessos do sistema, pasta de scripts, Exportar/Importar que também leva a barra de favoritos, o ícone do Dock e os scripts |
 | **Sobre** | A versão do RustFilesPlus e a versão do rustyfiles em que ele se baseia. Krenaktron: GitHub e Patreon, relatar um erro, notas das versões. rustyfiles, o original: estrela, café para o desenvolvedor |
 
+## Miniaturas
+
+O macOS as gera (Quick Look). O app pede poucas por vez, **primeiro as que estão na tela**; o que você já passou é cancelado, e arquivos
+pesados deixados para trás não atrasam a próxima pasta ou busca.
+
+**EPS, InDesign, PSB e CorelDRAW**: o macOS não faz miniatura deles. O programa que gravou o arquivo quase sempre deixou uma prévia dentro;
+o app a lê e mostra na miniatura e no painel lateral (o PSB, com a imagem inteira). Arquivo gravado sem prévia fica com o ícone, assim como
+projetos do After Effects, ZIP, RAR e MKV.
+
 ## Rolagem automática: miniaturas sem invadir a segurança da Apple
 
 Em discos externos grandes, as miniaturas só existem depois que o macOS as gera, e ele as gera quando
