@@ -164,7 +164,8 @@ final class PreviewViewer: FlippedView {
     /// the file (Word, Excel, Pages, fonts…), else its icon.
     private func loadPicture(_ url: URL, gen: Int) {
         DispatchQueue.global(qos: .userInitiated).async {
-            let image = Self.decode(url)
+            // Krenaktron fork: or the one inside the file (EPS, InDesign, PSB, CorelDRAW)
+            let image = Self.decode(url) ?? EmbeddedPictures.picture(url, large: true).map { NSImage(cgImage: $0, size: NSSize(width: $0.width, height: $0.height)) }
             DispatchQueue.main.async {
                 MainActor.assumeIsolated { [weak self] in
                     guard let self, gen == self.generation else { return }

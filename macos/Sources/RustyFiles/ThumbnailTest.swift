@@ -81,6 +81,22 @@ enum ThumbnailTest {
         check(whole(), String(format: "the next folder: %d of %d pictures, %.1f s more", pictured(), seen().count, all))
         let rest = until(patience) { ThumbnailCache.shared.waiting == 0 }
         check(ThumbnailCache.shared.waiting == 0, String(format: "nothing left waiting: %d, %.1f s", ThumbnailCache.shared.waiting, rest))
+        // files macOS makes no picture of: a large Photoshop document with only its flattened picture, and a JPEG called HEIC
+        let odd = top.appendingPathComponent("odd", isDirectory: true)
+        try? fm.createDirectory(at: odd, withIntermediateDirectories: true)
+        var psb = Data("8BPS".utf8) + [0, 2, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 40, 0, 0, 0, 60, 0, 8, 0, 3]
+        psb += Data(count: 4 + 4 + 8) // no colour table, resources or layers
+        psb += [0, 0] + Data(repeating: 255, count: 2400) + Data(count: 4800) // red
+        try? psb.write(to: odd.appendingPathComponent("a.psb"))
+        try? fm.copyItem(at: made("jpeg", count: 1, side: 64).appendingPathComponent("0000.jpg"), to: odd.appendingPathComponent("b.heic"))
+        try? "%!PS-Adobe-3.0 EPSF-3.0".write(to: odd.appendingPathComponent("c.eps"), atomically: false, encoding: .utf8)
+        open(odd)
+        until(8) { pictured() == 2 && ThumbnailCache.shared.waiting == 0 }
+        let with = seen().filter(\.tile.isThumbnail).map { ($0.path as NSString).lastPathComponent }.sorted()
+        check(with == ["a.psb", "b.heic"], "pictures inside files: \(with)")
+        if let cg = EmbeddedPictures.picture(odd.appendingPathComponent("a.psb"), large: true), let c = NSBitmapImageRep(cgImage: cg).colorAt(x: 30, y: 20) {
+            check(cg.width == 60 && cg.height == 40 && c.redComponent > 0.9 && c.greenComponent < 0.1, "the PSB in its own size and colour")
+        } else { check(false, "the PSB in its own size and colour") }
         try? fm.removeItem(at: top)
         print(failed == 0 ? "ALL PASSED" : "\(failed) FAILED")
         exit(failed == 0 ? 0 : 1)

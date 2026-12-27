@@ -147,7 +147,8 @@ final class ThumbnailQueue {
         let request = QLThumbnailGenerator.Request(
             fileAt: file, size: CGSize(width: side, height: side), scale: scale, representationTypes: .thumbnail)
         QLThumbnailGenerator.shared.generateBestRepresentation(for: request) { rep, _ in
-            let cg = rep?.cgImage
+            // (none: the program that wrote the file may have left one in it)
+            let cg = rep?.cgImage ?? EmbeddedPictures.thumbnail(file, side: side * scale)
             Task { @MainActor in done(cg) }
         }
         return request
