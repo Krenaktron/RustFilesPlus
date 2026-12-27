@@ -3544,7 +3544,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
             let phone = archive.flatMap { $0.place.isPhone ? (archive: $0.archive, inner: innerPath(row) ?? $0.place.child(entry.name)) : nil }
             if !entry.isDir && AppSettings.showThumbnails && (archive == nil || phone != nil) {
                 let scale = collectionView.window?.backingScaleFactor ?? 2
-                ThumbnailCache.shared.request(path, key: thumbKey, scale: scale, phone: phone) { [weak item] image in
+                ThumbnailCache.shared.request(path, key: thumbKey, scale: scale, for: item, phone: phone) { [weak item] image in
                     guard let item, item.thumbKey == thumbKey else { return }
                     item.tile.picture.image = image
                     item.tile.isThumbnail = true

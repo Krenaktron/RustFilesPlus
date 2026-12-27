@@ -48,7 +48,10 @@ final class ThumbnailCache {
     /// The paths pictures were kept for (NSCache can't be walked): `forget(under:)` finds a
     /// folder's among them without listing the folder again (issue 1693).
     private var keys: Set<String> = []
-    private var pending: [String: [(NSImage) -> Void]] = [:]
+    // Krenaktron fork: what is asked for and not yet here waits in ThumbnailQueue.swift
+    private let queue = ThumbnailQueue()
+    var waiting: Int { queue.count }
+    func isWaiting(_ key: String) -> Bool { queue.has(key) }
 
     /// What a picture is kept under: the path with the size and modification time the listing
     /// has, so a file replaced in place (Finder's Replace) is pictured again and not shown with
@@ -62,49 +65,25 @@ final class ThumbnailCache {
 
     /// Calls `done` with the thumbnail of the file at `path` when there is one (not at all when
     /// there is none). `key` comes from `key(_:size:modifiedMs:)`.
+    /// `item`: the tile it is for (Krenaktron fork): the tiles on screen go first, and a tile that went on to another file no longer
+    /// waits for this one.
     /// `phone`: the file is in one (Krenaktron fork): its own small picture is asked for.
-    func request(_ path: String, key: String, scale: CGFloat, phone: (archive: Archive, inner: String)? = nil, done: @escaping (NSImage) -> Void) {
+    func request(_ path: String, key: String, scale: CGFloat, for item: TileItem, phone: (archive: Archive, inner: String)? = nil, done: @escaping (NSImage) -> Void) {
         if let image = cached(key) { return done(image) }
         guard !failed.contains(key) else { return }
-        if pending[key] != nil {
-            pending[key]?.append(done)
-            return
-        }
-        pending[key] = [done]
-        if let phone {
-            Phones.picture(phone.archive, phone.inner) { cg in Task { @MainActor in ThumbnailCache.shared.arrived(cg, key, scale) } }
-            return
-        }
-        generate(URL(fileURLWithPath: path, isDirectory: false), scale) { cg in
-            // Krenaktron fork: a file macOS lists on a Windows share but cannot open (ApartFiles.swift)
-            guard cg == nil, ApartFiles.may(path) else { return ThumbnailCache.shared.arrived(cg, key, scale) }
-            ApartFiles.copy(path, look: false) { file in
-                guard let file else { return ThumbnailCache.shared.arrived(nil, key, scale) }
-                ThumbnailCache.shared.generate(file, scale) { ThumbnailCache.shared.arrived($0, key, scale) }
-            }
-        }
+        queue.add(path, key: key, scale: scale, item: item, phone: phone, done: done)
     }
 
-    private func generate(_ file: URL, _ scale: CGFloat, done: @escaping @MainActor (CGImage?) -> Void) {
-        let side = TileMetrics.visual
-        let request = QLThumbnailGenerator.Request(
-            fileAt: file, size: CGSize(width: side, height: side), scale: scale, representationTypes: .thumbnail)
-        QLThumbnailGenerator.shared.generateBestRepresentation(for: request) { rep, _ in
-            let cg = rep?.cgImage
-            Task { @MainActor in done(cg) }
-        }
-    }
-
-    private func arrived(_ cg: CGImage?, _ key: String, _ scale: CGFloat) {
-        let waiting = pending.removeValue(forKey: key) ?? []
+    /// What came for `key`: the picture kept, or nil when there is none to be had.
+    func arrived(_ cg: CGImage?, _ key: String, _ scale: CGFloat) -> NSImage? {
         guard let cg else {
             failed.insert(key)
-            return
+            return nil
         }
         let image = NSImage(cgImage: cg, size: NSSize(width: CGFloat(cg.width) / scale, height: CGFloat(cg.height) / scale))
         images.setObject(image, forKey: key as NSString, cost: cg.bytesPerRow * cg.height)
         keys.insert(key)
-        waiting.forEach { $0(image) }
+        return image
     }
 
     /// Forgets every thumbnail (Advanced › Cache › Clear).

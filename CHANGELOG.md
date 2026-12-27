@@ -42,6 +42,9 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 - **Emptying the Trash takes the connected disks' too**, as the Finder does; the question says how many items go.
 
 ### Fixed
+- **Thumbnails: what is on screen comes first.** Every tile scrolled past asked macOS for its picture and was never taken back, so heavy files
+  left behind held up the next folder or search (measured on a share with forty layered files ahead: 27 seconds to the first picture, 0.5 when
+  they are cancelled). Six are now made at a time, those on screen first, and one no tile waits for any more is cancelled.
 - In Columns, a folder selected inside an archive said "Empty" at its right; what is in it is shown.
 - **The tags are the ones the files have.** macOS names its tags in the language they were made in, so a Mac could have files tagged
   "Verde" and "Azul" while the sidebar, Home and the menus offered only "Green" and "Blue", with 0 items. The tags in use now take the

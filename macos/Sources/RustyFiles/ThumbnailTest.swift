@@ -1,0 +1,88 @@
+import AppKit
+
+/// Krenaktron fork, development aid (RF_THUMBS=1): the thumbnails on screen come first, what was scrolled past does not hold up the next
+/// folder, and no tile is left without its picture. RF_THUMBS_HEAVY and RF_THUMBS_LIGHT: two real folders to use (only read) in place of
+/// pictures made for the test.
+@MainActor
+enum ThumbnailTest {
+    static func run() {
+        setbuf(stdout, nil)
+        var failed = 0
+        func check(_ ok: Bool, _ what: String) {
+            print((ok ? "PASS " : "FAIL ") + what)
+            if !ok { failed += 1 }
+        }
+        func spin(_ s: Double) { RunLoop.main.run(until: Date().addingTimeInterval(s)) }
+        @discardableResult func until(_ s: Double, _ ok: () -> Bool) -> Double {
+            let from = Date()
+            while !ok(), Date().timeIntervalSince(from) < s { spin(0.03) }
+            return Date().timeIntervalSince(from)
+        }
+        let env = ProcessInfo.processInfo.environment, fm = FileManager.default
+        let top = fm.temporaryDirectory.resolvingSymlinksInPath().appendingPathComponent("rf-thumbs-\(getpid())", isDirectory: true)
+        func made(_ name: String, count: Int, side: Int) -> URL {
+            let dir = top.appendingPathComponent(name, isDirectory: true)
+            try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+            var bytes = [UInt8](repeating: 0, count: side * side * 4)
+            arc4random_buf(&bytes, bytes.count)
+            let ctx = CGContext(data: &bytes, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4, space: CGColorSpaceCreateDeviceRGB(),
+                                bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+            let first = dir.appendingPathComponent("0000.jpg")
+            let to = CGImageDestinationCreateWithURL(first as CFURL, "public.jpeg" as CFString, 1, nil)!
+            CGImageDestinationAddImage(to, ctx.makeImage()!, nil)
+            CGImageDestinationFinalize(to)
+            // (each a file of its own for macOS, which keeps thumbnails by file)
+            for i in 1..<count { try? fm.copyItem(at: first, to: dir.appendingPathComponent(String(format: "%04d.jpg", i))) }
+            return dir
+        }
+        let heavy = env["RF_THUMBS_HEAVY"].map { URL(fileURLWithPath: $0, isDirectory: true) } ?? made("heavy", count: 900, side: 5000)
+        let light = env["RF_THUMBS_LIGHT"].map { URL(fileURLWithPath: $0, isDirectory: true) } ?? made("light", count: 40, side: 64)
+        let patience = env["RF_THUMBS_HEAVY"] == nil ? 20.0 : 60.0
+        let wc = BrowserWindowController(url: heavy)
+        wc.window?.setContentSize(NSSize(width: 1100, height: 700))
+        wc.window?.orderBack(nil)
+        until(10) { (wc.list.folder?.count() ?? 0) > 0 }
+        let list = wc.list
+        // (a folder may open in the view it was last shown in, a moment later)
+        spin(1.5)
+        list.setViewMode(.tiles)
+        func open(_ dir: URL) {
+            wc.navigate(to: dir)
+            until(10) { (list.folder?.count() ?? 0) > 0 && list.folder?.childPath(row: 0)?.hasPrefix(dir.path + "/") == true }
+            if list.viewMode != .tiles { list.setViewMode(.tiles) }
+        }
+        func seen() -> [TileItem] {
+            list.tiles.visibleItems().compactMap { $0 as? TileItem }.filter { !$0.view.visibleRect.isEmpty && !$0.thumbKey.isEmpty && !URL(fileURLWithPath: $0.path).hasDirectoryPath }
+        }
+        func pictured() -> Int { seen().count(where: { $0.tile.isThumbnail }) }
+        // (in a real folder some files have no picture: answered is enough)
+        let real = env["RF_THUMBS_HEAVY"] != nil
+        func whole() -> Bool { !seen().isEmpty && seen().allSatisfy { $0.tile.isThumbnail || real && !ThumbnailCache.shared.isWaiting($0.thumbKey) } }
+        func scroll(_ part: Double) {
+            let clip = list.tiles.enclosingScrollView!.contentView
+            clip.scroll(to: NSPoint(x: 0, y: (list.tiles.frame.height - clip.bounds.height) * part))
+            list.tiles.enclosingScrollView!.reflectScrolledClipView(clip)
+        }
+        spin(0.3)
+        for step in 1...60 { scroll(Double(step) / 60); spin(0.03) }
+        let asked = ThumbnailCache.shared.waiting
+        print("scrolled through \(list.folder?.count() ?? 0) files: \(asked) waiting")
+        let bottom = until(patience) { whole() }
+        check(whole(), String(format: "where the scrolling stopped: %d of %d pictures, %.1f s", pictured(), seen().count, bottom))
+        for step in 1...60 { scroll(1 - Double(step) / 60); spin(0.03) }
+        let back = until(patience) { whole() }
+        check(whole(), String(format: "back at the top: %d of %d pictures, %.1f s", pictured(), seen().count, back))
+        for step in 1...30 { scroll(Double(step) / 60); spin(0.03) }
+        open(light)
+        spin(0.05)
+        let first = until(patience) { pictured() > 0 }
+        let all = until(patience) { whole() }
+        check(first < 2, String(format: "the next folder, first picture: %.2f s", first))
+        check(whole(), String(format: "the next folder: %d of %d pictures, %.1f s more", pictured(), seen().count, all))
+        let rest = until(patience) { ThumbnailCache.shared.waiting == 0 }
+        check(ThumbnailCache.shared.waiting == 0, String(format: "nothing left waiting: %d, %.1f s", ThumbnailCache.shared.waiting, rest))
+        try? fm.removeItem(at: top)
+        print(failed == 0 ? "ALL PASSED" : "\(failed) FAILED")
+        exit(failed == 0 ? 0 : 1)
+    }
+}
