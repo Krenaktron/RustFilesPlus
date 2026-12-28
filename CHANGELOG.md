@@ -64,7 +64,14 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
   place of the ones with the same colour, and any other tag found on the files is listed after them.
 
 ### Not tried
-- Android: tried on one phone (Redmi Note 9S, its memory and its card). Not yet: other makers, the cable pulled in the middle of a copy,
+- Thumbnails: EPS, InDesign and CorelDRAW files were read outside the app, by the same code, not seen in its window. An EPS without a preview
+  inside keeps its icon.
+- Files macOS cannot open on a share: the server sends them (compared with the originals); their thumbnails were not seen in the app.
+- Columns: a network folder, the dual pane. In a phone or an archive a new folder still goes to the open folder. A paste was tried by the
+  automatic test only.
+- Cutting here and pasting elsewhere: a destination in a network folder; ⌘V while a name is edited in the Finder.
+- Android: the preview pane and the search on a real phone, after the last changes.
+- Android: tried on one phone (its memory and its card). Not yet: other makers, the cable pulled in the middle of a copy,
   dragging by hand, files over 4 GB.
 
 ### Tests
