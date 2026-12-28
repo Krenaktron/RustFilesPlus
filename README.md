@@ -12,7 +12,7 @@
 ![license](https://img.shields.io/badge/license-MIT-2b2b2b)
 ![platform](https://img.shields.io/badge/platform-macOS%2026%2B-2b2b2b)
 ![arch](https://img.shields.io/badge/Apple%20silicon-arm64-2b2b2b)
-![version](https://img.shields.io/badge/version-1.3.0-2b2b2b)
+![version](https://img.shields.io/badge/version-1.4.0-2b2b2b)
 ![based on](https://img.shields.io/badge/based%20on-rustyfiles%201.2.1-2b2b2b)
 ![ntfs](https://img.shields.io/badge/NTFS-read--only-2b2b2b)
 [![support](https://img.shields.io/badge/support-Patreon-2b2b2b)](https://www.patreon.com/krenaktron)
@@ -26,7 +26,7 @@ RustFilesPlus is a **fork of [rustyfiles](https://github.com/gelenmedya/rustyfil
 fast Rust + Swift/AppKit file manager and adds what a designer who lives on big external drives
 missed every single day.
 
-> **Download:** [RustFilesPlus 1.3.0 for macOS](https://github.com/Krenaktron/RustFilesPlus/releases/latest) ·
+> **Download:** [RustFilesPlus 1.4.0 for macOS](https://github.com/Krenaktron/RustFilesPlus/releases/latest) ·
 > **For a Windows PC on your network:** RustFilesPlus Server, on the same page ([how](#search-the-disks-of-a-windows-pc-too)) ·
 > **Português:** [docs/LEIA-ME.pt-BR.md](docs/LEIA-ME.pt-BR.md) ·
 > **Read first:** [DISCLAIMER.md](DISCLAIMER.md) (provided as is, without warranty)
@@ -155,6 +155,11 @@ Every feature with the reason behind it: **[docs/FEATURES.md](docs/FEATURES.md)*
 - **Scripts from a folder** you own (`/Users/Shared/rustyfiles/Scripts`), as a menu that follows its
   subfolders. Samples: project structures for design, photography and motion design (After Effects),
   image copies, lists. Samples only create, never move or overwrite.
+- **Android phones on the USB cable**, browsed and copied to and from as any folder (iPhone and iPad: not yet).
+- **Thumbnails and previews of EPS, InDesign, PSB and CorelDRAW** files, which macOS does not make, from the picture saved inside them. What is
+  on screen comes first.
+- **Cut here, paste in the Finder**: ⌘V moves the files (Settings › Files and folders, off by default).
+- **Columns**: a new folder and a paste go to the column you clicked.
 - **Auto scroll**, to let macOS make the thumbnails (below).
 - **Pinned with sections**, colours of their own, spacers and aliases; **Finder tag colours** in every
   view; **name truncation that keeps the extension**; **letter counters** in bulk rename (`{a}`,
@@ -171,7 +176,7 @@ Every feature with the reason behind it: **[docs/FEATURES.md](docs/FEATURES.md)*
 A network share gives files, never the raw disk, so the map has to be read where the disk is. **RustFilesPlus Server**
 (Windows 10/11, 64-bit) does that and answers your Mac:
 
-1. On the PC, open `RustFilesPlus-Server-1.3.0-windows-x64.exe` and choose **Install**.
+1. On the PC, open `RustFilesPlus-Server-1.4.0-windows-x64.exe` and choose **Install**.
 2. On the Mac, connect to one of the PC's shared disks.
 3. In RustFilesPlus, right-click it › **Include in Instant Search**. Nothing to type.
 

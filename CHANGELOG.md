@@ -6,6 +6,12 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 
 ## Unreleased
 
+## 1.4.0 (2026-12-28)
+
+Based on rustyfiles 1.2.1 (`0b490c3`) by Özer Güzel. A version about your phone and your artwork.
+**RustFilesPlus Server changed and is 1.4.0 too.** A PC with 1.3.0 goes on working; the new one writes far less to the PC's disk and sends the
+thumbnails of files macOS cannot open. To update it, open the new `.exe` on the PC and choose Update: the Macs already included stay included.
+
 ### Added
 - **Thumbnail and preview of EPS, InDesign, Photoshop's large documents (PSB) and CorelDRAW files.** macOS makes no picture of them; the
   program that wrote them usually left one inside, and that is shown, read from its place in the file (about 0.1 s on a share, whatever the
