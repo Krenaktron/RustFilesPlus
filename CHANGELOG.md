@@ -78,7 +78,7 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 - `RF_COLUMNS=1`: where a new folder and a paste go in Columns, both selection modes (`ColumnsTest.swift`).
 - `RF_THUMBS=1`: what is on screen first, nothing left waiting, pictures inside files (`ThumbnailTest.swift`; `RF_THUMBS_HEAVY` and `RF_THUMBS_LIGHT`: real folders).
 - `PhoneTest.swift` (`RF_PHONE_TEST=1`, with a core built with `RF_CORE_FEATURES=virtual-phone`) and the tests of `phone.rs`: a phone
-  browsed, files copied both ways (on a Redmi Note 9S over USB 2: 33 to 40 MB/s to the Mac, 27 MB/s to the phone), folders made, renamed and deleted, names with accents, names that are taken.
+  browsed, files copied both ways (on a phone over USB 2: 33 to 40 MB/s to the Mac, 27 MB/s to the phone), folders made, renamed and deleted, names with accents, names that are taken.
 - `PlacesTest.swift` (`RF_PLACES=1`): the places, the Trash in sight, the order of Recents, the tags in use. Nothing is emptied or sent.
 
 ## 1.3.0 (2026-12-23)

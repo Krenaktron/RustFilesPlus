@@ -36,7 +36,7 @@ const APPLE: u16 = 0x05ac;
 fn info(d: &MtpDeviceInfo) -> PhoneInfo {
     let maker = d.manufacturer.clone().unwrap_or_default().trim().to_string();
     let model = d.product.clone().unwrap_or_default().trim().to_string();
-    // "Redmi Note 9S" says enough; a bare "MTP" or "Android" does not
+    // "Phone 9S" says enough; a bare "MTP" or "Android" does not
     let plain = model.is_empty() || ["mtp", "android", "mtp device"].contains(&model.to_lowercase().as_str());
     let name = if !plain { model } else if maker.is_empty() { "Android".into() } else { maker };
     // (it becomes part of a path)
@@ -110,7 +110,7 @@ pub(crate) struct Phone {
 }
 
 /// Ends the talk with every phone, once what is under way has ended: cut half way, Android's service stops answering until the cable is
-/// pulled (Redmi Note 9S, 2026-12-23). Called when the app quits; waits a few seconds at most.
+/// pulled (measured on a phone, 2026-12-23). Called when the app quits; waits a few seconds at most.
 #[uniffi::export]
 pub fn close_phones() {
     let all: Vec<Arc<Phone>> = lock(&OPENED).values().filter_map(Weak::upgrade).collect();
@@ -564,7 +564,7 @@ impl Phone {
             let pieces = Pieces { file: std::fs::File::open(src).map_err(io)?, phone: self };
             let upload = async { Ok(storage.upload(parent, what.clone(), futures::stream::iter(pieces)).await) };
             self.wait_moving(upload)?.map(|_| 1).map_err(|e| {
-                // what was sent of it stays in the phone under the file's name, as if it were whole (Redmi Note 9S, 2026-12-23): taken
+                // what was sent of it stays in the phone under the file's name, as if it were whole (measured on a phone, 2026-12-23): taken
                 // away. The name was free before this file was sent, so what has it now is this file.
                 let left = e.partial.or_else(|| {
                     let there = wait(TO_LIST, storage.list_objects(parent)).ok()?;
