@@ -19,7 +19,7 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
   from an old Mac) are listed, but macOS asks for them in the other form and Windows finds nothing. RustFilesPlus Server now sends such a
   file, of any size, to the paired Mac, to be looked at only (a large one is given up when another item is chosen); opening and copying it still need the PC. It refuses every file the Mac can
   open by itself. Needs the new server.
-- **Android phones on the USB cable** (also tablets and other MTP devices), which the Finder does not show and of which macOS has only
+- **Android phones on the USB cable** (also tablets and other MTP devices; not iPhone or iPad yet), which the Finder does not show and of which macOS has only
   the photos, in Image Capture. The phone appears in Drives and on Home when it is plugged in with *File transfer* chosen on it, and is
   browsed as any folder: its storages, their folders, thumbnails of photos and videos, the preview pane (files up to 100 MB are fetched
   for it; a larger one shows the phone's own small picture) and the magnifier, which searches the phone too. Copy, drag and *Copy to…* bring files to the

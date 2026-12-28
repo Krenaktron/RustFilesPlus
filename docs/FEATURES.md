@@ -93,6 +93,9 @@ size, for its thumbnail and the preview pane only. Details: [SECURITY.md](../SEC
 
 ## Android phones on the USB cable
 
+**Android only: an iPhone or iPad on the cable is not shown yet.** They don't speak the same language (MTP). For those, AirDrop and iCloud Drive
+are in the sidebar.
+
 1. Plug the phone in and unlock it.
 2. In its USB notification choose **File transfer** (some say *Transferring files* or *MTP*).
 3. It appears in **Drives** and on Home. Click it.

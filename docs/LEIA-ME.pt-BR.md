@@ -31,7 +31,7 @@ estado em que se encontra, sem garantia de qualquer tipo.
   a **Lixeira** sempre à vista, acima dos Ajustes, com menu próprio (clique direito: esvaziar, Lixeira de cada disco conectado); e as
   **etiquetas** que os seus arquivos têm de verdade, na língua em que foram criadas. No menu Go: Recents (⇧⌘F), AirDrop (⇧⌘R), iCloud Drive
   (⇧⌘I), Utilities (⇧⌘U); em File: Empty Trash… (⇧⌘⌫).
-- **Celular Android no cabo USB** (o Finder não mostra): desbloqueie o celular, escolha **Transferência de arquivos** na notificação de USB e
+- **Celular Android no cabo USB** (o Finder não mostra; **só Android: iPhone e iPad ainda não aparecem**): desbloqueie o celular, escolha **Transferência de arquivos** na notificação de USB e
   ele aparece em Drives e no Home. Copiar, colar e arrastar nos dois sentidos, criar pasta, renomear e apagar (o celular não tem Lixeira:
   o app pergunta antes). A prévia lateral e a lupa também funcionam nele. Se o app disser que o celular **parou de responder**, tire o
   cabo, ponha de novo e escolha Transferência de arquivos. Nada é substituído. Motor: [mtp-rs](https://github.com/vdavid/mtp-rs) (MIT/Apache-2.0).
