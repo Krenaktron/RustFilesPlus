@@ -47,6 +47,8 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 - **Emptying the Trash takes the connected disks' too**, as the Finder does; the question says how many items go.
 
 ### Fixed
+- **A new folder's name stays in edition** in Details and Columns: when the folder's tag colours arrived, a moment later, the field was
+  closed and what was typed went to the list.
 - **Columns: a new folder and a paste go to the column clicked**, not to the folder above it. As in the Finder, a folder clicked is the one
   worked in (its contents stand at the right), and a click on the empty part of any column goes to that column; before, it did nothing. A
   thin line over a column shows which one it is. What the app marks by itself (the first row of a folder just opened) doesn't count, and

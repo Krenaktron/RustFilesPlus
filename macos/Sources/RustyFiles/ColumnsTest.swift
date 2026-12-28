@@ -81,6 +81,8 @@ enum ColumnsTest {
             list.newFolder()
             var editing = false
             until(4) { editing = editing || list.isRenaming; return list.url == x && editing }
+            spin(1.5)
+            editing = list.isRenaming
             check(names(x).count == 3 && names(m).count == 4, "\(mode): new folder is in the folder clicked: \(names(x).sorted())")
             check(list.url == x && list.selectedNames.count == 1 && editing, "\(mode): shown there, its name being edited: \(list.selectedNames)")
 
@@ -88,6 +90,8 @@ enum ColumnsTest {
             list.newFolder()
             var edited = false
             until(3) { edited = edited || list.isRenaming; return edited }
+            spin(1.5)
+            edited = list.isRenaming
             check(names(m).count == 5 && list.url == m && edited, "\(mode): with nothing clicked, new folder is in the open one; its name being edited: \(edited)")
 
             home()
@@ -114,6 +118,11 @@ enum ColumnsTest {
             check(names(m).count == 5 && names(x).count == 2, "\(mode): a folder copied and pasted while selected: beside itself: \(names(m).sorted())")
 
             home()
+            row("X")
+            try? "n".write(to: m.appendingPathComponent("new.txt"), atomically: false, encoding: .utf8)
+            until(4) { list.folder?.count() == 5 }
+            spin(0.5)
+            check(list.workURL == x && list.selectedNames == ["X"], "\(mode): the folder is listed again meanwhile: still the one clicked")
             row("file.txt")
             check(list.workURL == m, "\(mode): a file clicked: its own folder")
             row("X")

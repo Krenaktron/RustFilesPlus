@@ -847,6 +847,8 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
             reloadAfterRename = true
             return
         }
+        selecting = true
+        defer { selecting = false }
         Self.volumeUsedCache.removeAll()
         computeGroups()
         listWidths = nil
@@ -3562,7 +3564,9 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
             }
         } else if table.numberOfRows > 0 {
             let rows = table.rows(in: table.visibleRect), selected = table.selectedRowIndexes
-            table.reloadData(forRowIndexes: IndexSet(integersIn: rows.location..<rows.location + rows.length), columnIndexes: IndexSet(integersIn: 0..<table.numberOfColumns))
+            selecting = true
+            defer { selecting = false }
+            table.reloadData(forRowIndexes: notEdited(IndexSet(integersIn: rows.location..<rows.location + rows.length)), columnIndexes: IndexSet(integersIn: 0..<table.numberOfColumns))
             if table.selectedRowIndexes != selected { table.selectRowIndexes(selected, byExtendingSelection: false) }
         }
         millerLeft.forEach { $0.needsDisplay = true; $0.documentView?.needsDisplay = true }
@@ -4199,13 +4203,22 @@ extension FileListController {
         }
     }
 
+    /// Without the row whose name is being typed: asked for again, its field let go of the keyboard in the middle of the name (a new
+    /// folder's, as soon as the folder's tag colours were read; owner's report, 2026-12-28). It is listed again when the name is done.
+    private func notEdited(_ rows: IndexSet) -> IndexSet {
+        guard editingName, let r = renaming else { return rows }
+        return rows.subtracting([r.row])
+    }
+
     /// Krenaktron fork: every cell of the table asks for its contents again (tags, Git, properties,
     /// tag colours), the rows and the selection staying as they are.
     private func redrawCellsKeepingSelection() {
         let selected = table.selectedRowIndexes
         let rows = table.numberOfRows, cols = table.numberOfColumns
         guard rows > 0, cols > 0 else { return }
-        table.reloadData(forRowIndexes: IndexSet(integersIn: 0..<rows), columnIndexes: IndexSet(integersIn: 0..<cols))
+        selecting = true
+        defer { selecting = false }
+        table.reloadData(forRowIndexes: notEdited(IndexSet(integersIn: 0..<rows)), columnIndexes: IndexSet(integersIn: 0..<cols))
         if table.selectedRowIndexes != selected { table.selectRowIndexes(selected, byExtendingSelection: false) }
     }
 
