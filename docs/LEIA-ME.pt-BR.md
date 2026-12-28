@@ -90,6 +90,9 @@ estado em que se encontra, sem garantia de qualquer tipo.
 
 - **Maiúsculas e acentos não contam**: `criacao` acha "Criação", e vice-versa.
 - O **×** da caixa sai da busca e volta à pasta; trocar entre o raio e a lupa mantém o texto digitado.
+- **Colunas: onde você clica é para onde vai.** A pasta clicada é a pasta de trabalho, como no Finder: *New folder* e *Paste* vão para dentro
+  dela. Clicar no vazio de uma coluna vai para a pasta dela, e o botão direito ali tem *New folder* e *Paste*. Um traço fino no alto
+  mostra qual coluna está valendo.
 - **Digitar seleciona o item, como no Finder, nas cinco vistas** (antes só em Detalhes e Colunas): "a" vai ao
   primeiro nome que começa com a, as letras seguintes vão afinando, e cerca de 1,1 s depois da última a próxima
   letra começa de novo. Maiúsculas e acentos não contam. Ajustes › Arquivos e pastas › **Typing in a folder**

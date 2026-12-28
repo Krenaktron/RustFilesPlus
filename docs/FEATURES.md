@@ -313,6 +313,9 @@ section moves with its items), and menus on the "Pinned" title, each section, sp
 - **Duplicate shortcuts** card at the top of the Shortcuts page.
 - **Bulk rename with letter counters**: `{a}` (a, b … z, aa, ab) and `{A}`; Start accepts a number or a
   letter ("c" = 3, "aa" = 27).
+- **Columns: what you click is where things go.** A folder clicked is the one worked in, as in the Finder: *New folder* and *Paste* go into
+  it. A click on the empty part of a column goes to that column's folder, and a right click there has *New folder* and *Paste*. A thin
+  line over a column shows which one it is.
 - **Typing selects the item, as in the Finder, in the five views** (rustyfiles had it in Details and Columns): "a" selects the
   first name in alphabetical order that starts with a, the next letters narrow it down, and about 1.1 s after the last one the
   next letter starts afresh. Capitals and accents do not count. Settings › Files and folders › **Typing in a folder** chooses

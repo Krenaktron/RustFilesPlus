@@ -47,6 +47,11 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
 - **Emptying the Trash takes the connected disks' too**, as the Finder does; the question says how many items go.
 
 ### Fixed
+- **Columns: a new folder and a paste go to the column clicked**, not to the folder above it. As in the Finder, a folder clicked is the one
+  worked in (its contents stand at the right), and a click on the empty part of any column goes to that column; before, it did nothing. A
+  thin line over a column shows which one it is. What the app marks by itself (the first row of a folder just opened) doesn't count, and
+  a folder copied and pasted while still selected is copied beside itself. A right click on the empty part of a side column has *New
+  folder* and *Paste*, and the side columns follow what is made, moved or undone in them.
 - **Thumbnails: what is on screen comes first.** Every tile scrolled past asked macOS for its picture and was never taken back, so heavy files
   left behind held up the next folder or search (measured on a share with forty layered files ahead: 27 seconds to the first picture, 0.5 when
   they are cancelled). Six are now made at a time, those on screen first, and one no tile waits for any more is cancelled (Auto scroll still
@@ -61,6 +66,7 @@ changes; how a version is put together is in [docs/RELEASING.md](docs/RELEASING.
   dragging by hand, files over 4 GB.
 
 ### Tests
+- `RF_COLUMNS=1`: where a new folder and a paste go in Columns, both selection modes (`ColumnsTest.swift`).
 - `RF_THUMBS=1`: what is on screen first, nothing left waiting, pictures inside files (`ThumbnailTest.swift`; `RF_THUMBS_HEAVY` and `RF_THUMBS_LIGHT`: real folders).
 - `PhoneTest.swift` (`RF_PHONE_TEST=1`, with a core built with `RF_CORE_FEATURES=virtual-phone`) and the tests of `phone.rs`: a phone
   browsed, files copied both ways (on a Redmi Note 9S over USB 2: 33 to 40 MB/s to the Mac, 27 MB/s to the phone), folders made, renamed and deleted, names with accents, names that are taken.

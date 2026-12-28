@@ -17,6 +17,10 @@ final class MillerColumn: NSScrollView {
     var onOpenFolder: ((URL) -> Void)?
     /// A file clicked: its folder, with it selected.
     var onPick: ((URL) -> Void)?
+    /// Krenaktron fork: a click where no item is: the column's own folder is the one to work in.
+    var onEmpty: ((URL) -> Void)?
+    /// Krenaktron fork: a right click there: that folder's menu.
+    var onEmptyMenu: ((URL) -> NSMenu?)?
     /// A middle click on a folder: a new tab (issue 325).
     var onOpenInNewTab: ((URL) -> Void)?
     /// A right click on an item: its menu (folder_view.rs, issue 183).
@@ -58,6 +62,17 @@ final class MillerColumn: NSScrollView {
         resize()
         guard let dir else { return }
         tagColors = [:]
+        list(dir, showHidden: showHidden, id: id)
+    }
+
+    /// Krenaktron fork: lists the same folder again (something was made or moved in it); what is shown stays until then.
+    func refresh(showHidden: Bool) {
+        guard let dir else { return }
+        loadID += 1
+        list(dir, showHidden: showHidden, id: loadID)
+    }
+
+    private func list(_ dir: URL, showHidden: Bool, id: Int) {
         Task.detached(priority: .userInitiated) {
             // Krenaktron fork: a folder in a phone or in an archive is listed by it; on this Mac's disk there is none, and the column
             // said "Empty" (owner's report, 2026-12-23)
@@ -162,6 +177,16 @@ final class MillerDivider: NSView {
     }
 }
 
+/// Krenaktron fork: a line over the column that a new folder and a paste go to.
+@MainActor
+final class MillerTargetLine: NSView {
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+    override func draw(_ dirtyRect: NSRect) {
+        Palette.of(self).accent.setFill()
+        bounds.fill()
+    }
+}
+
 @MainActor
 final class MillerRows: HoverView {
     weak var column: MillerColumn?
@@ -219,7 +244,11 @@ final class MillerRows: HoverView {
     }
 
     override func mouseUp(with event: NSEvent) {
-        guard let i = index(at: convert(event.locationInWindow, from: nil)) else { return }
+        guard let i = index(at: convert(event.locationInWindow, from: nil)) else {
+            // Krenaktron fork: as in the Finder, a click on a column's empty part goes to that column (owner's report, 2026-12-28)
+            if event.clickCount == 1, let column, let dir = column.dir { column.onEmpty?(dir) }
+            return
+        }
         column?.clicked(i, double: event.clickCount >= 2, modifiers: event.modifierFlags)
     }
 
@@ -232,7 +261,8 @@ final class MillerRows: HoverView {
 
     /// A right click in another column opens that item's menu.
     override func menu(for event: NSEvent) -> NSMenu? {
-        guard let column, let i = index(at: convert(event.locationInWindow, from: nil)), let dir = column.dir, let item = column.item(i) else { return nil }
+        guard let column, let dir = column.dir else { return nil }
+        guard let i = index(at: convert(event.locationInWindow, from: nil)), let item = column.item(i) else { return column.onEmptyMenu?(dir) }
         return column.onMenu?(dir.appendingPathComponent(item.name), item.isDir, column.isPackage(item))
     }
 }

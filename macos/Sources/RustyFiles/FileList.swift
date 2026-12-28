@@ -889,6 +889,8 @@ final class FileTableView: NSTableView, NSServicesMenuRequestor {
             return
         }
         super.mouseDown(with: event)
+        // Krenaktron fork: Columns: a folder clicked is the one worked in, also when the app had marked it already
+        if r >= 0 { list?.pickColumn() }
         // a ⌘-click moves the anchor too (Explorer)
         if r >= 0, !event.modifierFlags.contains(.shift) { list?.clickAnchor = r }
     }

@@ -20,6 +20,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if ProcessInfo.processInfo.environment["RF_CUT"] != nil { return CutTest.run() }
         if ProcessInfo.processInfo.environment["RF_PHONE_TEST"] != nil { return PhoneTest.run() }
         if ProcessInfo.processInfo.environment["RF_THUMBS"] != nil { return ThumbnailTest.run() }
+        if ProcessInfo.processInfo.environment["RF_COLUMNS"] != nil { return ColumnsTest.run() }
         setShowSystemFiles(show: AppSettings.showSystemFiles)
         Updater.start()
         Support.countStart()

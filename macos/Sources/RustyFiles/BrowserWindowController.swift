@@ -653,6 +653,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
         l.onOpenFolder = { url in pane { $0.navigate(to: url) }() }
         l.onColumnFolder = { url in pane { $0.navigateTakingKeyboard(to: url, markFirst: true, markOrigin: true) }() }
         l.onColumnFile = { url in pane { $0.navigateTakingKeyboard(to: url.deletingLastPathComponent(), selecting: url.lastPathComponent, markFirst: false) }() }
+        l.onColumnMade = { dir, names, rename in pane { $0.openColumn(dir, selecting: names, rename: rename) }() }
         l.onOpenInNewTab = { [weak self] url in self?.openTab(url) }
         l.onOpenInBackgroundTab = { [weak self] url in self?.openTab(url, activate: false) }
         l.onReveal = { url in pane { $0.navigate(to: url.deletingLastPathComponent(), selecting: url.lastPathComponent) }() }
@@ -1160,6 +1161,19 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
             }
         }
         navigate(to: url, selecting: name)
+        if !tab.isPage { list.focus() }
+    }
+
+    /// Krenaktron fork: Columns: goes to a column's folder with these items of it selected, the keyboard in it; `rename`: the first one's
+    /// name is edited, as after a new folder.
+    func openColumn(_ dir: URL, selecting names: [String], rename: Bool) {
+        if dir.standardizedFileURL == tab.url {
+            if !names.isEmpty { reload(selecting: names, rename: rename) }
+        } else {
+            navigate(to: dir, selecting: names.first)
+            tab.selection = names
+            pendingRename = rename && !names.isEmpty
+        }
         if !tab.isPage { list.focus() }
     }
 
@@ -1709,6 +1723,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
         var shown: [URL] = []
         for (t, _) in panes where t.url.isFileURL && !t.isPage && !shown.contains(t.url) && touched(t.url) { shown.append(t.url) }
         for u in shown { folderChanged(u) }
+        for (_, l) in panes { l.refreshSideColumns(changed) }
         let all = tabs.flatMap { [$0] + ($0.right.map { [$0] } ?? []) }
         for t in all where t.url.isFileURL && !t.isPage && t.loadID != 0 && touched(t.url) && !panes.contains(where: { $0.0 === t }) {
             t.stale = true

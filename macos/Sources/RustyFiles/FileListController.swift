@@ -278,12 +278,16 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
             col.icon = { [weak self] item, path in self?.display.icon(item, path: path) ?? NSImage() }
             col.onOpenFolder = { [weak self] u in (self?.onColumnFolder ?? self?.onOpenFolder)?(u) }
             col.onPick = { [weak self] u in (self?.onColumnFile ?? self?.onReveal)?(u) }
+            col.onEmpty = { [weak self] u in self?.onColumnMade?(u, [], false) }
+            col.onEmptyMenu = { [weak self] u in self?.sideColumnEmptyMenu(u) }
             col.onMenu = { [weak self] u, isDir, isPackage in self?.sideColumnMenu(u, isDir: isDir, isPackage: isPackage) }
             col.onOpenInNewTab = { [weak self] u in self?.onOpenInNewTab?(u) }
             card.addSubview(col)
         }
         millerDivider.isHidden = true
         card.addSubview(millerDivider)
+        millerTarget.isHidden = true
+        card.addSubview(millerTarget)
         // Krenaktron fork: a handle over each divider of Columns, its whole height
         for (i, h) in millerHandles.enumerated() {
             h.slot = i
@@ -350,6 +354,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
     let millerLeft = [MillerColumn(), MillerColumn()]
     let millerNext = MillerColumn()
     private let millerDivider = MillerDivider()
+    let millerTarget = MillerTargetLine()
     private let millerHandles = [MillerResizeHandle(), MillerResizeHandle(), MillerResizeHandle()]
 
     /// The open folder's parents and the selected folder, in the side columns.
@@ -383,7 +388,68 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         card.needsLayout = true
     }
 
+    // MARK: Krenaktron fork: the column worked in
+
+    /// Columns: the folder the user picked in the open folder's column (a click, the arrows, letters typed). One the app marked by itself
+    /// (the first row of a folder just opened, the folder just left, something just made) is not a choice of where to work.
+    private var pickedColumn: URL?
+    /// The app is setting the selection.
+    private var selecting = false
+
+    /// Where a new folder, a new document and a paste go: the folder shown; in Columns, as in the Finder, the folder picked in it, whose
+    /// contents stand at its right.
+    var workURL: URL? {
+        guard viewMode == .columns, archive == nil, let picked = pickedColumn, picked == millerNext.dir else { return url }
+        return picked
+    }
+
+    /// The selection was made by hand.
+    func pickColumn() {
+        pickedColumn = viewMode == .columns ? millerNext.dir : nil
+        placeMillerTarget()
+    }
+
+    private func placeMillerTarget() {
+        let on = viewMode == .columns && !pageShown && archive == nil && !scroll.isHidden && url?.isFileURL == true
+        millerTarget.isHidden = !on
+        guard on else { return }
+        let f = workURL == url ? scroll.frame : millerNext.frame
+        millerTarget.frame = NSRect(x: f.minX, y: f.minY, width: max(f.width - 1, 0), height: 2)
+    }
+
+    /// Something was made in `dir` by a command given in `from`: shown there, unless another folder is being looked at by now.
+    private func made(_ names: [String], in dir: URL, from: URL?, rename: Bool = false) {
+        guard dir != from, dir != url else { return reloadSelecting(names, rename: rename) }
+        guard url == from, workURL == dir else { return }
+        onColumnMade?(dir, names, rename)
+    }
+
+    /// The side columns whose folders changed are listed again.
+    func refreshSideColumns(_ changed: Set<String>) {
+        guard viewMode == .columns else { return }
+        for col in millerLeft + [millerNext] {
+            if let d = col.dir, changed.contains(d.standardizedFileURL.path) { col.refresh(showHidden: showHidden) }
+        }
+    }
+
+    /// A right click on the empty part of a side column: that folder's.
+    private func sideColumnEmptyMenu(_ dir: URL) -> NSMenu? {
+        guard archive == nil else { return nil }
+        let b = MenuBuilder()
+        b.add(String(localized: "New folder"), "folder-plus") { [weak self] in self?.newFolder(in: dir) }
+        b.add(String(localized: "Paste (⌘V)"), "clipboard-paste", enabled: Self.canPaste) { [weak self] in
+            self?.onColumnMade?(dir, [], false)
+            self?.pasteItems(into: dir)
+        }
+        b.separator()
+        b.add(String(localized: "Open in new tab"), "plus") { [weak self] in self?.onOpenInNewTab?(dir) }
+        b.add(String(localized: "Copy path"), "clipboard-copy") { MenuActions.copyPaths([dir]) }
+        b.add(String(localized: "Properties"), "wrench") { PropertiesWindow.show([dir]) }
+        return b.done()
+    }
+
     private func updateMillerNext() {
+        defer { placeMillerTarget() }
         guard viewMode == .columns else { return }
         var next: URL?
         if selectedRows.count == 1, let row = selectedRows.first, let item = folder?.item(row: UInt32(row)), item.isDir, !display.isPackage(item),
@@ -402,6 +468,8 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
     /// a click in a side column (Columns view): the window opens the folder / shows the file and focuses the list
     var onColumnFolder: ((URL) -> Void)?
     var onColumnFile: ((URL) -> Void)?
+    /// Krenaktron fork: goes to a column's folder, with these items of it selected (the first being renamed).
+    var onColumnMade: ((URL, [String], Bool) -> Void)?
 
     /// The shelf pane (shelf_view.rs), at the right of the list, left of the preview pane.
     let shelfPane = ShelfPane()
@@ -525,6 +593,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
             // Krenaktron fork: never wider than what is left, or it runs under the preview pane
             millerNext.frame = NSRect(x: x, y: barH, width: max(0, b.width - x), height: h)
         }
+        placeMillerTarget()
         tileScroll.frame = NSRect(x: 0, y: barH, width: b.width, height: b.height - statusH - barH)
         if listByColumns {
             // List: filled column by column, each column as wide as its longest name
@@ -729,6 +798,8 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
     }
 
     private func selectRows(_ rows: IndexSet, scrollToFirst: Bool) {
+        selecting = true
+        defer { selecting = false }
         switch viewMode {
         case .details, .columns:
             let rows = rows.subtracting(IndexSet(foldedRows))
@@ -743,6 +814,13 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
                 tiles.scrollToItems(at: [gridPath(first)], scrollPosition: tileLayout.scrollDirection == .horizontal ? .nearestVerticalEdge : .nearestHorizontalEdge)
             }
         }
+    }
+
+    /// For ColumnsTest.swift.
+    func selectNamesForTest(_ names: [String]) {
+        selectRows(IndexSet(names.compactMap { folder?.rowOf(name: $0).map(Int.init) }), scrollToFirst: false)
+        selectionChanged()
+        pickColumn()
     }
 
     // MARK: the command bar's selection buttons (Windows issue 403)
@@ -1013,6 +1091,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         if !same {
             renaming = nil
             reloadAfterRename = false
+            pickedColumn = nil
         }
         displayedFolder = folder
         self.url = url
@@ -1521,7 +1600,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
 
     /// Pastes here, or into `target` (a folder that was right-clicked).
     func pasteItems(into target: URL? = nil) {
-        guard let dest = target ?? url else { return }
+        guard var dest = target ?? workURL else { return }
         if archive != nil {
             // into the archive: a copy of the files on the clipboard (a cut stays where it is)
             let pb = NSPasteboard.general
@@ -1529,7 +1608,9 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
             return
         }
         guard let (urls, move) = Clipboard.take() else { return pasteAsFile(into: dest) }
-        transfer(urls, into: dest, kind: move ? .move : .copy, selectHere: target == nil)
+        // Krenaktron fork: a folder copied and pasted while still selected is copied beside itself, not into itself
+        if target == nil, let url, dest != url, urls.contains(where: { $0.standardizedFileURL == dest.standardizedFileURL }) { dest = url }
+        transfer(urls, into: dest, kind: move ? .move : .copy, selectHere: target == nil || target == self.url)
     }
 
     /// Text or a picture on the clipboard (no files): a new file with it, "Pasted text.txt"
@@ -1553,13 +1634,14 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
             ext = "txt"
         }
         guard let data else { return }
+        let from = url
         run { [name, ext] in
             let target = FileOps.unique(name, ext: ext, in: dest)
             try data.write(to: target, options: .withoutOverwriting)
             return target
         } done: { [weak self] made in
             FileUndo.shared.record(.trash([made]), title: String(localized: "Paste"))
-            self?.reloadSelecting([made.lastPathComponent], rename: true)
+            self?.made([made.lastPathComponent], in: dest, from: from, rename: true)
         }
     }
 
@@ -1577,22 +1659,24 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
 
     /// Copies or moves `urls` into `dest` with progress, conflicts asked, undo recorded.
     func transfer(_ urls: [URL], into dest: URL, kind: Transfer.Kind, selectHere: Bool) {
+        let from = url
         Transfer(kind, urls, into: dest).start(window: card.window) { [weak self] made in
-            if selectHere { self?.reloadSelecting(made.map(\.lastPathComponent)) }
+            if selectHere { self?.made(made.map(\.lastPathComponent), in: dest, from: from) }
         }
     }
 
-    func newFolder() {
-        guard let url else { return }
+    func newFolder(in given: URL? = nil) {
+        guard let url = given ?? workURL else { return }
         if let archive, archive.place.isPhone {
             guard archiveEditable else { return }
             let (a, inner) = (archive.archive, archive.place.inner)
             let name = String(localized: "New folder")
             return runArchive { try a.makeFolder(innerDir: inner, name: name) } done: { [weak self] made in self?.reloadSelecting([made], rename: true) }
         }
+        let from = self.url
         run { try FileOps.newFolder(in: url) } done: { [weak self] made in
             FileUndo.shared.record(.discard([made]), title: String(localized: "New Folder"))
-            self?.reloadSelecting([made.lastPathComponent], rename: true)
+            if given != nil, given != from { self?.onColumnMade?(url, [made.lastPathComponent], true) } else { self?.made([made.lastPathComponent], in: url, from: from, rename: true) }
         }
     }
 
@@ -3173,7 +3257,10 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
     /// Krenaktron fork: the folders picked, watched for Ungroup folder (`watchPickedFolders`).
     private var pickedWatchers: [URL: DirectoryWatcher] = [:]
 
-    func tableViewSelectionDidChange(_ notification: Notification) { selectionChanged() }
+    func tableViewSelectionDidChange(_ notification: Notification) {
+        selectionChanged()
+        if !selecting { pickColumn() }
+    }
 
     func tableView(_ tableView: NSTableView, pasteboardWriterForRow row: Int) -> NSPasteboardWriting? {
         dragWriter(row: row)
@@ -3338,7 +3425,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         typedItem = folder.itemsAt(rows: [row]).first
         guard selectedRows != IndexSet(integer: Int(row)) else { return true }
         selectRows(IndexSet(integer: Int(row)), scrollToFirst: true)
-        if viewMode.isGrid { selectionChanged() }
+        if viewMode.isGrid { selectionChanged() } else { pickColumn() }
         return true
     }
 
